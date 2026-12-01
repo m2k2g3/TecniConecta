@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TecniConecta - Solicitar Cotización</title>
+
+  <!-- Bootstrap 5 & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-main: #070d19;
+      --bg-navbar: #091122;
+      --bg-card: #0e172a;
+      --bg-surface-2: #132038;
+      --bg-input: #14223b;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --accent-blue: #0095ff;
+      --accent-cyan: #00d2ff;
+      --text-muted-custom: #8b9bb4;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .text-muted-custom {
+      color: var(--text-muted-custom);
+    }
+
+    /* Navbar y Subnav */
+    .navbar-top {
+      background-color: var(--bg-navbar);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.75rem 2rem;
+    }
+
+    .brand-logo {
+      font-weight: 700;
+      font-size: 1.25rem;
+      color: #fff;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .brand-logo span {
+      color: var(--accent-cyan);
+    }
+
+    .brand-icon-glow {
+      color: var(--accent-blue);
+      filter: drop-shadow(0 0 8px rgba(0, 149, 255, 0.7));
+      font-size: 1.4rem;
+    }
+
+    .nav-top-link {
+      color: var(--text-muted-custom);
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      text-decoration: none;
+    }
+
+    .nav-top-link.active {
+      background-color: rgba(0, 149, 255, 0.12);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(0, 210, 255, 0.3);
+    }
+
+    .user-pill {
+      background-color: #111c33;
+      border: 1px solid var(--border-subtle);
+      border-radius: 50px;
+      padding: 0.35rem 0.9rem;
+      color: #fff;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+
+    .notif-btn {
+      position: relative;
+      background-color: #111c33;
+      border: 1px solid var(--border-subtle);
+      color: #fbbf24;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .notif-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      background-color: #ef4444;
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .subnav-container {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 0.65rem 1rem;
+      margin-top: 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .subnav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .subnav-pill {
+      color: #cbd5e1;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.45rem 0.95rem;
+      border-radius: 50px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .subnav-pill.active {
+      background: linear-gradient(90deg, #0084ff 0%, #00b4ff 100%);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 0 15px rgba(0, 149, 255, 0.35);
+    }
+
+    .pill-counter {
+      background-color: #00b4ff;
+      color: #041024;
+      font-weight: 700;
+      font-size: 0.7rem;
+      padding: 0.05rem 0.45rem;
+      border-radius: 50px;
+    }
+
+    .client-badge {
+      background-color: rgba(0, 180, 255, 0.08);
+      border: 1px solid rgba(0, 180, 255, 0.25);
+      color: #38bdf8;
+      font-size: 0.75rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 50px;
+    }
+
+    /* Tarjeta principal de cotización */
+    .quote-card {
+      background: linear-gradient(180deg, #0e182d 0%, #0b1324 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 2rem;
+    }
+
+    .tech-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--accent-cyan);
+    }
+
+    .badge-specialty {
+      background-color: rgba(0, 149, 255, 0.16);
+      color: #38bdf8;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.2rem 0.65rem;
+      border-radius: 50px;
+    }
+
+    .btn-change-tech {
+      background-color: rgba(0, 149, 255, 0.14);
+      border: 1px solid rgba(0, 180, 255, 0.35);
+      color: #38bdf8;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 0.45rem 0.95rem;
+    }
+
+    .btn-change-tech:hover {
+      background-color: rgba(0, 149, 255, 0.24);
+      color: #fff;
+    }
+
+    .btn-cancel-outline {
+      background-color: transparent;
+      border: 1px solid var(--border-subtle);
+      color: #cbd5e1;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      padding: 0.45rem 0.9rem;
+    }
+
+    .btn-cancel-outline:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+      color: #fff;
+    }
+
+    .info-banner {
+      background-color: rgba(14, 116, 144, 0.16);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+    }
+
+    .info-icon-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background-color: rgba(34, 211, 238, 0.18);
+      color: #22d3ee;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 0.85rem;
+    }
+
+    .summary-box {
+      background-color: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1.15rem 1.35rem;
+    }
+
+    /* Inputs y controles */
+    .tc-input {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: #f8fafc;
+      font-size: 0.85rem;
+      border-radius: 8px;
+      padding: 0.6rem 0.85rem;
+    }
+
+    .tc-input:focus {
+      background-color: #172744;
+      border-color: var(--accent-cyan);
+      color: #fff;
+      box-shadow: 0 0 0 3px rgba(0, 210, 255, 0.14);
+    }
+
+    .tc-input.highlight-border {
+      border-color: rgba(0, 210, 255, 0.55);
+    }
+
+    .tc-input::placeholder {
+      color: #6f809b;
+    }
+
+    .btn-search-addon {
+      background-color: #1a2d4d;
+      border: 1px solid var(--border-subtle);
+      color: #38bdf8;
+      border-radius: 0 8px 8px 0;
+    }
+
+    /* Estado del presupuesto y botones finales */
+    .budget-status-bar {
+      background-color: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.9rem 1.2rem;
+    }
+
+    .badge-pending-quote {
+      background-color: rgba(245, 158, 11, 0.14);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 6px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .btn-other-techs {
+      background-color: rgba(0, 149, 255, 0.12);
+      border: 1px solid rgba(0, 180, 255, 0.28);
+      color: #38bdf8;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 0.55rem 1rem;
+    }
+
+    .btn-back-dark {
+      background-color: #162238;
+      border: 1px solid var(--border-subtle);
+      color: #cbd5e1;
+      font-size: 0.82rem;
+      border-radius: 8px;
+      padding: 0.55rem 1.1rem;
+    }
+
+    .btn-submit-quote {
+      background: linear-gradient(90deg, #0084ff 0%, #00b4ff 100%);
+      border: none;
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 0.55rem 1.25rem;
+      box-shadow: 0 4px 14px rgba(0, 149, 255, 0.35);
+    }
+
+    .btn-submit-quote:hover {
+      opacity: 0.92;
+      color: #fff;
+    }
+
+    /* Modal y Footer */
+    .tc-modal {
+      background-color: #0e172a;
+      border: 1px solid var(--border-subtle);
+      color: #f8fafc;
+    }
+
+    .tech-quick-card {
+      background-color: #132038;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1rem;
+      height: 100%;
+    }
+
+    .tc-footer {
+      background-color: #060b16;
+      border-top: 1px solid var(--border-subtle);
+      margin-top: 4rem;
+      padding-top: 3rem;
+      padding-bottom: 1.5rem;
+      font-size: 0.85rem;
+      color: var(--text-muted-custom);
+    }
+
+    .footer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 50px;
+      font-size: 0.75rem;
+      background-color: #0e172a;
+      border: 1px solid var(--border-subtle);
+      color: #cbd5e1;
+    }
+
+    .footer-link {
+      color: var(--text-muted-custom);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .footer-link:hover {
+      color: #38bdf8;
+    }
+
+    .btn-footer-panel {
+      border: 1px solid rgba(0, 180, 255, 0.35);
+      color: #cbd5e1;
+      background-color: rgba(0, 149, 255, 0.05);
+      border-radius: 8px;
+      padding: 0.55rem 1rem;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .scroll-top-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0084ff, #00b4ff);
+      color: #fff;
+      border: none;
+      box-shadow: 0 4px 15px rgba(0, 149, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR PRINCIPAL -->
+  <nav class="navbar-top d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center gap-4">
+      <a href="../../index.html" class="brand-logo">
+        <i class="bi bi-cpu-fill brand-icon-glow"></i>
+        <div>Tecni<span>Conecta</span></div>
+      </a>
+      <div class="d-none d-md-flex align-items-center gap-2">
+        <a href="../../index.html" class="nav-top-link"><i class="bi bi-house-door me-1"></i> Inicio</a>
+        <a href="#" class="nav-top-link"><i class="bi bi-tools me-1"></i> Catálogo de Técnicos</a>
+        <a href="dashboardCliente.html" class="nav-top-link active"><i class="bi bi-speedometer2 me-1"></i> Mi Panel</a>
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-3">
+      <button type="button" class="notif-btn" title="Notificaciones">
+        <i class="bi bi-bell-fill"></i>
+        <span class="notif-badge">1</span>
+      </button>
+      <div class="dropdown">
+        <div class="user-pill dropdown-toggle" data-bs-toggle="dropdown">
+          <i class="bi bi-person-circle text-info"></i>
+          <span>Ricardo Espitia</span>
+        </div>
+        <ul class="dropdown-menu dropdown-menu-end bg-dark border-secondary">
+          <li><a class="dropdown-item text-light" href="profile-client.html">Mi Perfil</a></li>
+          <li><hr class="dropdown-divider border-secondary"></li>
+          <li><a class="dropdown-item text-danger" href="../../login.html">Cerrar Sesión</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="container-xl pb-4">
+
+    <!-- SUB-NAVBAR -->
+    <div class="subnav-container">
+      <div class="subnav-tabs">
+        <a href="dashboardCliente.html" class="subnav-pill"><i class="bi bi-speedometer2"></i> Panel Principal</a>
+        <a href="dashboardCliente.html#solicitudes" class="subnav-pill"><i class="bi bi-journal-text"></i> Mis Solicitudes</a>
+        <a href="cotizacion-rapida.html" class="subnav-pill active"><i class="bi bi-wrench-adjustable"></i> Solicitar Servicio</a>
+        <a href="#" class="subnav-pill"><i class="bi bi-bell"></i> Notificaciones <span class="pill-counter">1</span></a>
+        <a href="#" class="subnav-pill"><i class="bi bi-chat-dots"></i> Mensajes</a>
+        <a href="profile-client.html" class="subnav-pill"><i class="bi bi-person"></i> Mi Perfil</a>
+      </div>
+      <div class="client-badge">
+        <i class="bi bi-shield-check me-1"></i> Sesión de Cliente
+      </div>
+    </div>
+
+    <!-- TARJETA PRINCIPAL DE COTIZACIÓN -->
+    <section class="quote-card mt-4">
+
+      <!-- CABECERA DEL TÉCNICO -->
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+        <div class="d-flex align-items-center gap-3">
+          <img id="techAvatar"
+               src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=160&q=80"
+               alt="Carlos Mendoza"
+               class="tech-avatar">
+          <div>
+            <span class="badge-specialty" id="techSpecialtyBadge">Plomería</span>
+            <h1 class="h4 fw-bold mb-1 mt-1" id="techTitle">Solicitar Cotización a Carlos Mendoza</h1>
+            <p class="mb-0 small text-muted-custom">
+              Ingresa tus especificaciones técnicas para recibir un presupuesto formal
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTONES SUPERIORES -->
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        <button type="button" class="btn btn-change-tech" id="btnOpenQuickModal" data-bs-toggle="modal" data-bs-target="#quickViewModal">
+          <i class="bi bi-people-fill me-1"></i> Cambiar Técnico (<span id="availableCount">8</span> disponibles)
+        </button>
+        <a href="dashboardCliente.html" class="btn btn-cancel-outline">
+          <i class="bi bi-x-lg me-1"></i> Cancelar
+        </a>
+      </div>
+
+      <!-- ALERTA INFORMATIVA -->
+      <div class="info-banner mb-4 d-flex align-items-start gap-3">
+        <div class="info-icon-circle">
+          <i class="bi bi-info-lg"></i>
+        </div>
+        <div>
+          <div class="fw-bold text-info small mb-1">Cotización Previa sin Costo Inmediato</div>
+          <p class="mb-0 small text-muted-custom">
+            No se te cobrará ningún valor en este paso. Envía las especificaciones técnicas del trabajo y
+            <strong class="text-white" id="infoTechName">Carlos Mendoza</strong> evaluará el requerimiento para enviarte una cotización formal y transparente directamente a tu panel.
+          </p>
+        </div>
+      </div>
+
+      <!-- RESUMEN DE MODALIDAD Y RESPALDO -->
+      <div class="summary-box mb-4">
+        <div class="row g-4">
+          <div class="col-md-6">
+            <div class="small fw-semibold text-white mb-2">
+              <i class="bi bi-geo-alt-fill text-danger me-1"></i> Modalidad de Atención Disponible:
+            </div>
+            <div class="small text-info fw-semibold mb-1" id="workshopAddress">
+              <i class="bi bi-building me-1"></i> Taller Físico: Carrera 14 # 16-32, Centro, Duitama
+            </div>
+            <div class="small text-muted-custom">
+              Puedes solicitar visita técnica a domicilio o llevar tu equipo al taller.
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="small fw-semibold text-white mb-2">
+              <i class="bi bi-award-fill text-info me-1"></i> Respaldo Profesional:
+            </div>
+            <ul class="list-unstyled small mb-0">
+              <li class="mb-1"><span class="text-muted-custom">Experiencia:</span> <strong id="techExp">6 años</strong></li>
+              <li class="mb-1"><span class="text-muted-custom">Calificación:</span> <span class="text-warning fw-semibold">★ <span id="techRating">4,9</span>/5.0</span></li>
+              <li>
+                <i class="bi bi-cash-coin text-success me-1"></i>
+                <span class="text-muted-custom">Tarifa visita ref:</span>
+                <strong class="text-success" id="techBaseFee">$40.000 COP</strong>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- FORMULARIO DE SOLICITUD -->
+      <form id="quoteForm" novalidate>
+        <div class="row g-3">
+          <!-- Especialidad -->
+          <div class="col-md-6">
+            <label for="serviceSelect" class="form-label small fw-semibold">
+              <i class="bi bi-wrench text-info me-1"></i> Servicio o Especialidad que Necesitas
+            </label>
+            <div class="input-group">
+              <select id="serviceSelect" name="especialidad" class="form-select tc-input" required>
+                <option value="Plomería" selected>Plomería</option>
+                <option value="Electricidad">Electricidad</option>
+                <option value="Soporte Técnico">Soporte Técnico</option>
+                <option value="Cerrajería">Cerrajería</option>
+                <option value="Pintura y Acabados">Pintura y Acabados</option>
+                <option value="Refrigeración">Refrigeración</option>
+              </select>
+              <button type="button" class="btn btn-search-addon" data-bs-toggle="modal" data-bs-target="#quickViewModal" title="Buscar técnicos por especialidad">
+                <i class="bi bi-search"></i>
+              </button>
+            </div>
+            <div class="form-text text-muted-custom" style="font-size: 0.72rem;">
+              Al cambiar de área puedes ver en la ventana qué técnicos la atienden.
+            </div>
+          </div>
+
+          <!-- Urgencia -->
+          <div class="col-md-6">
+            <label for="urgencySelect" class="form-label small fw-semibold">
+              <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Nivel de Urgencia
+            </label>
+            <select id="urgencySelect" name="urgencia" class="form-select tc-input" required>
+              <option value="Normal (Atención en 24 a 48 horas)" selected>Normal (Atención en 24 a 48 horas)</option>
+              <option value="Prioritaria (Hoy mismo)">Prioritaria (Hoy mismo)</option>
+              <option value="Emergencia (Atención inmediata)">Emergencia (Atención inmediata)</option>
+            </select>
+          </div>
+
+          <!-- Modalidad -->
+          <div class="col-md-6">
+            <label for="modalitySelect" class="form-label small fw-semibold">
+              <i class="bi bi-house-gear text-info me-1"></i> Modalidad del Servicio Deseada
+            </label>
+            <select id="modalitySelect" name="modalidad" class="form-select tc-input highlight-border" required>
+              <option value="A Domicilio" selected>A Domicilio (El profesional acude a tu ubicación)</option>
+              <option value="En Taller">En Taller (Llevas el equipo al punto físico)</option>
+            </select>
+          </div>
+
+          <!-- Método de pago -->
+          <div class="col-md-6">
+            <label for="paymentSelect" class="form-label small fw-semibold">
+              <i class="bi bi-wallet2 text-success me-1"></i> Método de Pago Previsto
+            </label>
+            <select id="paymentSelect" name="metodo_pago" class="form-select tc-input" required>
+              <option value="Nequi / Daviplata" selected>Nequi / Daviplata</option>
+              <option value="Efectivo">Efectivo</option>
+              <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+            </select>
+          </div>
+
+          <!-- Descripción del daño -->
+          <div class="col-12">
+            <label for="damageDescription" class="form-label small fw-semibold">
+              <i class="bi bi-chat-left-text text-info me-1"></i> Descripción del Requerimiento o Falla Principal <span class="text-danger">*</span>
+            </label>
+            <textarea id="damageDescription" name="descripcion_falla" rows="3" class="form-control tc-input"
+                      placeholder="Ej: La lavadora no centrifuga y hace un ruido fuerte al desaguar..." required></textarea>
+          </div>
+
+          <!-- Especificaciones técnicas -->
+          <div class="col-12">
+            <label for="techSpecs" class="form-label small fw-semibold">
+              <i class="bi bi-sliders text-info me-1"></i> Especificaciones Técnicas del Equipo / Instalación
+            </label>
+            <textarea id="techSpecs" name="especificaciones_tecnicas" rows="3" class="form-control tc-input"
+                      placeholder="Ingresa detalles como: Marca, Modelo, Capacidad (ej: 18 lbs, 110V/220V), síntomas observados, tiempo de uso o cualquier dato técnico relevante para cotizar con precisión..."></textarea>
+            <div class="form-text text-muted-custom" style="font-size: 0.72rem;">
+              * Entre más precisas sean tus especificaciones, más exacta y rápida será la cotización del técnico.
+            </div>
+          </div>
+
+          <!-- Dirección -->
+          <div class="col-md-6">
+            <label for="addressInput" class="form-label small fw-semibold">
+              <i class="bi bi-geo-alt text-warning me-1"></i> Dirección donde se requiere la atención <span class="text-danger">*</span>
+            </label>
+            <input type="text" id="addressInput" name="direccion" class="form-control tc-input"
+                   value="Calle 15 # 12-45" placeholder="Ej: Calle 15 # 12-45, Duitama" required>
+          </div>
+
+          <!-- Fecha y hora -->
+          <div class="col-md-6">
+            <label for="dateInput" class="form-label small fw-semibold">
+              <i class="bi bi-calendar-event text-info me-1"></i> Fecha y Hora Deseada
+            </label>
+            <input type="datetime-local" id="dateInput" name="fecha_hora" class="form-control tc-input" value="2026-12-02T09:00">
+          </div>
+        </div>
+
+        <!-- ESTADO DEL PRESUPUESTO -->
+        <div class="budget-status-bar mt-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div>
+            <div class="small fw-semibold text-white">Estado del Presupuesto:</div>
+            <div class="small text-muted-custom">
+              <i class="bi bi-file-earmark-text me-1"></i> Cotización formal por elaborar por el técnico
+            </div>
+          </div>
+          <span class="badge-pending-quote">
+            <i class="bi bi-hourglass-split me-1"></i> Por Cotizar (<span id="initialCopDisplay">$0 COP inicial</span>)
+          </span>
+        </div>
+
+        <!-- ACCIONES INFERIORES -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4 pt-2">
+          <button type="button" class="btn btn-other-techs" data-bs-toggle="modal" data-bs-target="#quickViewModal">
+            <i class="bi bi-people me-1"></i> Ver otros técnicos disponibles
+          </button>
+
+          <div class="d-flex flex-wrap gap-2">
+            <a href="dashboardCliente.html" class="btn btn-back-dark">Regresar</a>
+            <button type="submit" class="btn btn-submit-quote" id="btnSubmitQuote">
+              <i class="bi bi-send-fill me-1"></i> Solicitar Cotización a <span id="submitTechName">Carlos Mendoza</span>
+            </button>
+          </div>
+        </div>
+      </form>
+
+    </section>
+  </main>
+
+  <!-- MODAL DE VISTA RÁPIDA DE TÉCNICOS -->
+  <div class="modal fade" id="quickViewModal" tabindex="-1" aria-labelledby="quickViewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content tc-modal">
+        <div class="modal-header border-secondary border-opacity-25">
+          <h5 class="modal-title fw-bold" id="quickViewModalLabel">
+            <i class="bi bi-person-check-fill text-info me-2"></i>Vista Rápida — Técnicos Disponibles
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3" id="techniciansQuickList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="tc-footer">
+    <div class="container-xl">
+      <div class="row g-4 pb-4">
+        <div class="col-lg-4">
+          <a href="../../index.html" class="brand-logo mb-3">
+            <i class="bi bi-cpu-fill brand-icon-glow"></i>
+            <div>Tecni<span>Conecta</span></div>
+          </a>
+          <p class="mb-3" style="max-width: 320px; line-height: 1.6;">
+            Plataforma líder para la intermediación y solicitud de servicios técnicos verificados a domicilio y en punto físico en Duitama, Boyacá.
+          </p>
+          <div class="d-flex flex-wrap gap-2">
+            <span class="footer-pill"><i class="bi bi-shield-fill-check text-warning"></i> Técnicos Auditados</span>
+            <span class="footer-pill"><i class="bi bi-geo-alt-fill text-danger"></i> Duitama</span>
+          </div>
+        </div>
+
+        <div class="col-6 col-lg-2">
+          <h3 class="h6 text-white fw-bold mb-3"><i class="bi bi-compass text-info me-2"></i>Explorar</h3>
+          <a href="../../index.html" class="footer-link"><i class="bi bi-chevron-right small"></i> Inicio</a>
+          <a href="#" class="footer-link"><i class="bi bi-chevron-right small"></i> Catálogo</a>
+          <a href="cotizacion-rapida.html" class="footer-link"><i class="bi bi-chevron-right small"></i> Solicitar Cita</a>
+          <a href="#" class="footer-link"><i class="bi bi-chevron-right small"></i> Mensajes</a>
+        </div>
+
+        <div class="col-6 col-lg-3">
+          <h3 class="h6 text-white fw-bold mb-3"><i class="bi bi-tools text-warning me-2"></i>Servicios</h3>
+          <a href="#" class="footer-link"><i class="bi bi-droplet text-info"></i> Plomería</a>
+          <a href="#" class="footer-link"><i class="bi bi-lightning-charge text-warning"></i> Electricidad</a>
+          <a href="#" class="footer-link"><i class="bi bi-laptop text-primary"></i> Soporte Técnico</a>
+          <a href="#" class="footer-link"><i class="bi bi-key text-success"></i> Cerrajería</a>
+        </div>
+
+        <div class="col-lg-3">
+          <h3 class="h6 text-white fw-bold mb-3"><i class="bi bi-headset text-info me-2"></i>Soporte y Cuenta</h3>
+          <p class="mb-3">Atención personalizada y acompañamiento técnico local en Boyacá.</p>
+          <a href="dashboardCliente.html" class="btn-footer-panel"><i class="bi bi-speedometer2 me-2"></i>Ir a Mi Panel de Control</a>
+        </div>
+      </div>
+
+      <hr class="border-secondary opacity-25">
+
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center pt-2 small">
+        <div>© 2026 <strong class="text-white">TecniConecta</strong>. Todos los derechos reservados.</div>
+        <div>Red Oficial de Servicios Técnicos Profesionales en Duitama.</div>
+      </div>
+    </div>
+  </footer>
+
+  <button type="button" class="scroll-top-btn" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="Volver arriba">
+    <i class="bi bi-chevron-up"></i>
+  </button>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/cliente/cotizacion-rapida.js"></script>
+</body>
+</html>
