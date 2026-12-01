@@ -3,364 +3,222 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registro de Técnico - TecniConecta</title>
+    <title>Registro - TecniConecta</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', sans-serif;
-        }
-
         body {
-            background: linear-gradient(135deg, #0a1628 0%, #1a2c47 100%);
-            min-height: 100vh;
-            padding: 40px 20px;
-            color: #fff;
+            background-color: #060b14;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
-
-        .register-wrapper {
-            max-width: 520px;
-            margin: 0 auto;
+        .navbar-custom {
+            background-color: #09101d;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
-
-        .logo-header {
-            text-align: center;
-            margin-bottom: 30px;
+        .card-custom {
+            background-color: #0b1324;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
         }
-
-        .logo-header h1 {
-            font-size: 26px;
-            color: #00d4ff;
-            margin-bottom: 5px;
+        .form-control, .form-select {
+            background-color: #111a2e !important;
+            border: 1px solid #1e293b !important;
+            color: #ffffff !important;
+            border-radius: 8px;
+            padding: 10px 14px;
         }
-
-        .logo-header p {
+        .form-control:focus, .form-select:focus {
+            border-color: #0d6efd !important;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+        .role-group .btn {
+            background-color: #111a2e;
+            border: 1px solid #1e293b;
             color: #94a3b8;
-            font-size: 14px;
+            font-weight: 600;
         }
-
-        .tabs {
-            display: flex;
-            background: #1e293b;
+        .role-group .btn.active-role {
+            background-color: #0f2d26;
+            border-color: #198754;
+            color: #20c997;
+        }
+        .alert-custom-info {
+            background-color: rgba(25, 135, 84, 0.1);
+            border: 1px solid rgba(25, 135, 84, 0.3);
+            color: #20c997;
+            font-size: 13px;
+        }
+        .box-requisitos {
+            background-color: #0f172a;
+            border: 1px solid #1e293b;
             border-radius: 10px;
-            margin-bottom: 25px;
-            overflow: hidden;
         }
-
-        .tab {
-            flex: 1;
-            padding: 12px;
-            text-align: center;
-            cursor: pointer;
-            font-size: 14px;
-            color: #94a3b8;
-            transition: all 0.3s;
-        }
-
-        .tab.active {
-            background: #0e9f6e;
-            color: #fff;
-            font-weight: 600;
-        }
-
-        .info-banner {
-            background: rgba(14, 159, 110, 0.15);
-            border-left: 3px solid #0e9f6e;
-            padding: 12px 15px;
-            border-radius: 6px;
-            margin-bottom: 25px;
-            font-size: 13px;
-            color: #b2f2dd;
-        }
-
-        .form-card {
-            background: #111827;
-            border-radius: 12px;
-            padding: 30px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-        }
-
-        .form-group {
-            margin-bottom: 18px;
-        }
-
-        label {
-            display: block;
-            font-size: 13px;
-            color: #cbd5e1;
-            margin-bottom: 6px;
-        }
-
-        input, select, textarea {
-            width: 100%;
-            padding: 12px 14px;
-            background: #1f2937;
-            border: 1px solid #374151;
-            border-radius: 6px;
-            color: #fff;
-            font-size: 14px;
-        }
-
-        input:focus, select:focus, textarea:focus {
-            outline: none;
-            border-color: #00d4ff;
-        }
-
-        .form-row {
-            display: flex;
-            gap: 15px;
-        }
-
-        .form-row .form-group {
-            flex: 1;
-        }
-
-        .document-box {
-            background: #1e293b;
-            border-radius: 8px;
-            padding: 20px;
-            margin: 20px 0;
-        }
-
-        .document-box h3 {
-            font-size: 15px;
-            margin-bottom: 10px;
-            color: #fbbf24;
-        }
-
-        .document-box ul {
-            margin: 10px 0 10px 20px;
-            font-size: 13px;
-            color: #cbd5e1;
-            line-height: 1.6;
-        }
-
-        .document-formats {
+        .alert-custom-warning {
+            background-color: rgba(255, 193, 7, 0.08);
+            border: 1px solid rgba(255, 193, 7, 0.3);
+            color: #ffc107;
             font-size: 12px;
-            color: #94a3b8;
-            margin: 8px 0 15px;
         }
-
-        .upload-area {
-            border: 2px dashed #374151;
-            border-radius: 8px;
-            padding: 25px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s;
+        .dropzone-box {
+            border: 2px dashed #2a374a;
+            background-color: #09101d;
+            border-radius: 10px;
+            transition: all 0.3s ease;
         }
-
-        .upload-area:hover {
-            border-color: #00d4ff;
-            background: rgba(0, 212, 255, 0.05);
-        }
-
-        .upload-area input {
-            display: none;
-        }
-
-        .upload-icon {
-            font-size: 28px;
-            margin-bottom: 8px;
-        }
-
-        .warning-box {
-            background: rgba(245, 158, 11, 0.1);
-            border-left: 3px solid #f59e0b;
-            padding: 12px 15px;
-            border-radius: 6px;
-            margin: 15px 0;
-            font-size: 13px;
-            color: #fcd34d;
-            line-height: 1.6;
-        }
-
-        .btn-primary {
-            width: 100%;
-            padding: 14px;
-            background: linear-gradient(90deg, #00b4d8, #0077b6);
-            border: none;
-            border-radius: 8px;
-            color: white;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            margin-top: 10px;
-            transition: transform 0.2s;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-        }
-
-        .login-link {
-            text-align: center;
-            margin-top: 20px;
-            font-size: 14px;
-            color: #94a3b8;
-        }
-
-        .login-link a {
-            color: #00d4ff;
-            text-decoration: none;
-            font-weight: 500;
-        }
-
-        .success-box {
-            text-align: center;
-            padding: 30px 20px;
-            display: none;
-        }
-
-        .success-box h2 {
-            color: #4ade80;
-            margin: 15px 0;
-        }
-
-        .file-name {
-            margin-top: 10px;
-            font-size: 13px;
-            color: #4ade80;
+        .dropzone-box:hover {
+            border-color: #0d6efd;
         }
     </style>
 </head>
 <body>
 
-<div class="register-wrapper">
-    <div class="logo-header">
-        <h1>⚡ TecniConecta</h1>
-        <h2>Crear Cuenta en TecniConecta</h2>
-        <p>Registro de profesional técnico para ofrecer servicios</p>
+    <nav class="navbar navbar-expand-lg navbar-custom py-3">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-info d-flex align-items-center gap-2" href="../index.html">
+                <i class="bi bi-tools fs-4"></i> TecniConecta
+            </a>
+            <div class="navbar-nav me-auto ms-4 d-flex flex-row gap-4">
+                <a class="nav-link text-light" href="../index.html"><i class="bi bi-house me-1"></i> Inicio</a>
+                <a class="nav-link text-light" href="#"><i class="bi bi-wrench me-1"></i> Catálogo de Técnicos</a>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="../login.html" class="btn btn-outline-secondary text-light btn-sm px-3 rounded-pill">Ingresar</a>
+                <a href="register-technician.html" class="btn btn-primary btn-sm px-3 rounded-pill fw-bold">Registrarse</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        <div class="row justify-content-center">
+            <div class="col-md-9 col-lg-7">
+                <div class="card card-custom p-4 p-md-5">
+                    
+                    <div class="text-center mb-4">
+                        <div class="text-info fs-1 mb-1"><i class="bi bi-tools"></i></div>
+                        <h3 class="fw-bold text-white m-0">Crear Cuenta en TecniConecta</h3>
+                        <p class="text-secondary small mt-1">Registro de profesional técnico para ofrecer servicios</p>
+                    </div>
+
+                    <!-- Pestañas de rol -->
+                    <div class="btn-group w-100 mb-4 role-group" role="group">
+                        <button type="button" class="btn py-2"><i class="bi bi-person me-1"></i> Cliente</button>
+                        <button type="button" class="btn active-role py-2"><i class="bi bi-tools me-1"></i> Técnico</button>
+                        <button type="button" class="btn py-2"><i class="bi bi-shield-lock me-1"></i> Admin</button>
+                    </div>
+
+                    <div class="alert alert-custom-info d-flex align-items-center mb-4 p-3 rounded" role="alert">
+                        <i class="bi bi-info-circle-fill fs-5 me-2 flex-shrink-0"></i>
+                        <div>
+                            Como <strong class="text-success">Técnico</strong> tu perfil será enviado a validación para que el Administrador apruebe tus credenciales.
+                        </div>
+                    </div>
+
+                    <form id="formRegistro" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label class="form-label text-light small fw-bold"><i class="bi bi-person me-1"></i> Nombre Completo *</label>
+                            <input type="text" class="form-control" name="nombre" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-light small fw-bold"><i class="bi bi-envelope me-1"></i> Correo Electrónico *</label>
+                            <input type="email" class="form-control" name="correo" required>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6 mb-3 mb-md-0">
+                                <label class="form-label text-light small fw-bold"><i class="bi bi-lock me-1"></i> Contraseña *</label>
+                                <input type="password" class="form-control" name="password" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-light small fw-bold"><i class="bi bi-shield-check me-1"></i> Confirmar Contraseña *</label>
+                                <input type="password" class="form-control" name="confirmar_password" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-light small fw-bold"><i class="bi bi-telephone me-1"></i> Teléfono Móvil</label>
+                            <input type="tel" class="form-control" name="telefono">
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-7 mb-3 mb-md-0">
+                                <label class="form-label text-light small fw-bold"><i class="bi bi-tools me-1"></i> Especialidad Principal / Categoría *</label>
+                                <select class="form-select" name="categoria" required>
+                                    <option value="Plomeria" selected>Plomería</option>
+                                    <option value="Electricidad">Electricidad</option>
+                                    <option value="Carpinteria">Carpintería</option>
+                                    <option value="Refrigeracion">Refrigeración</option>
+                                </select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label text-light small fw-bold"><i class="bi bi-award me-1"></i> Años de Experiencia</label>
+                                <input type="number" class="form-control" name="experiencia" value="3">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-light small fw-bold"><i class="bi bi-wrench-adjustable me-1"></i> Especialidad Detallada</label>
+                            <input type="text" class="form-control" name="especialidad_detallada">
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label text-light small fw-bold"><i class="bi bi-currency-dollar me-1"></i> Tarifa Base por Visita (COP)</label>
+                            <input type="number" class="form-control" name="tarifa" value="40000">
+                        </div>
+
+                        <!-- Aviso de documentos -->
+                        <div class="box-requisitos p-3 p-md-4 mb-4">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="bi bi-shield-fill-exclamation text-warning fs-4 me-2"></i>
+                                <span class="text-white fw-bold small">Subir Documentos Legítimos de Identidad y Acreditación</span>
+                            </div>
+                            <span class="badge bg-warning text-dark mb-3 fw-bold" style="font-size: 11px;">Revisión Obligatoria</span>
+                            <p class="text-secondary small mb-2" style="line-height: 1.5;">
+                                Para validar tu idoneidad y proteger a los usuarios de la plataforma, debes adjuntar tus documentos oficiales y legítimos:
+                            </p>
+                            <ul class="text-secondary small mb-3 ps-3" style="line-height: 1.5;">
+                                <li><strong>Copia legible de tu Cédula de Ciudadanía</strong> (ambas caras).</li>
+                                <li><strong>Títulos técnicos, diplomas profesionales o certificaciones laborales</strong> (ej. SENA, Matrícula Profesional, RETIE, etc.) que acrediten tu especialidad.</li>
+                            </ul>
+                            <div class="alert alert-custom-warning p-2 mb-0 rounded d-flex align-items-start gap-2">
+                                <i class="bi bi-exclamation-triangle-fill fs-5 flex-shrink-0"></i>
+                                <div>
+                                    <strong>Control de Acceso:</strong> El Administrador revisará primero la autenticidad de tus documentos. Mientras el administrador no los acepte, <strong>no podrás ingresar a la plataforma</strong>.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Subida de archivo -->
+                        <div class="mb-4">
+                            <label class="form-label text-light small fw-bold"><i class="bi bi-file-earmark-arrow-up me-1"></i> Adjuntar Documentos Legítimos (PDF o Imagen) *</label>
+                            <div class="dropzone-box p-4 text-center">
+                                <i class="bi bi-cloud-arrow-up-fill fs-1 text-info mb-2 d-block"></i>
+                                <span class="text-white small fw-bold d-block mb-1">Haz clic aquí o arrastra tu archivo (PDF o Imagen)</span>
+                                <span class="text-secondary d-block" style="font-size: 11px;">Formatos permitidos: PDF, JPG, PNG, WEBP • Tamaño máx: 20 MB</span>
+                                <input type="file" class="form-control form-control-sm mt-3" name="documentos" accept=".pdf,.jpg,.jpeg,.png,.webp" required>
+                            </div>
+                        </div>
+
+                        <div class="d-grid mb-3">
+                            <button type="submit" id="btnRegistrar" class="btn btn-primary btn-lg rounded-pill fw-bold py-3 fs-6 shadow">
+                                <i class="bi bi-check-circle-fill me-2"></i> Completar Registro
+                            </button>
+                        </div>
+
+                        <div class="text-center">
+                            <span class="text-secondary small">¿Ya tienes una cuenta registrada? </span>
+                            <a href="../login.html" class="text-info small text-decoration-none fw-bold">Iniciar Sesión</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <div class="tabs">
-        <div class="tab">👤 Cliente</div>
-        <div class="tab active">🔧 Técnico</div>
-        <div class="tab">🔒 Admin</div>
-    </div>
-
-    <div class="info-banner">
-        ℹ️ Como Técnico tu perfil será enviado a validación para que el Administrador apruebe tus credenciales.
-    </div>
-
-    <!-- ✅ Mensaje de éxito (oculto al inicio) -->
-    <div id="successMessage" class="form-card success-box">
-        <h2>✅ ¡Registro completado!</h2>
-        <p>Tu cuenta está en <strong>proceso de revisión</strong>.</p>
-        <p style="margin-top:10px;color:#94a3b8;">El administrador revisará tu documentación. Te notificaremos por correo cuando sea aprobada.</p>
-        <a href="../login.html" class="btn-primary" style="display:inline-block;text-decoration:none;margin-top:20px;">Ir a Iniciar Sesión</a>
-    </div>
-
-    <form id="technicianForm" enctype="multipart/form-data" method="post">
-    <div id="formContent" class="form-card">
-
-        <div class="form-group">
-            <label>✏️ Nombre Completo *</label>
-            <input type="text" id="NombreCompleto" name="NombreCompleto" required>
-        </div>
-
-        <div class="form-group">
-            <label>✉️ Correo Electrónico *</label>
-            <input type="email" id="CorreoElectronico" name="CorreoElectronico" required>
-        </div>
-
-        <div class="form-row">
-            <div class="form-group">
-                <label>🔒 Contraseña *</label>
-                <input type="password" id="Contrasena" name="Contrasena" required>
-            </div>
-            <div class="form-group">
-                <label>🔒 Confirmar Contraseña *</label>
-                <input type="password" id="ConfirmarContrasena" name="ConfirmarContrasena" required>
-            </div>
-        </div>
-
-        <div class="form-group">
-            <label>📱 Teléfono Móvil</label>
-            <input type="tel" id="Telefono" name="Telefono">
-        </div>
-
-        <div class="form-group">
-            <label>🏠 Dirección</label>
-            <input type="text" id="Direccion" name="Direccion">
-        </div>
-
-        <div class="form-group">
-            <label>📍 Ciudad</label>
-            <input type="text" id="Ciudad" name="Ciudad">
-        </div>
-
-        <div class="form-row">
-            <div class="form-group">
-                <label>🔧 Categoría Principal *</label>
-                <select id="CategoriaId" name="CategoriaId" required>
-                    <option value="">Selecciona una categoría</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>📌 Años de Experiencia *</label>
-                <input type="number" id="AnosExperiencia" name="AnosExperiencia" min="0" required value="0">
-            </div>
-        </div>
-
-        <div class="form-group">
-            <label>🛠️ Especialidad Específica</label>
-            <select id="EspecialidadId" name="EspecialidadId">
-                <option value="">Selecciona una especialidad (opcional)</option>
-            </select>
-        </div>
-
-        <div class="form-group">
-            <label>📝 Servicios Ofrecidos / Descripción</label>
-            <input type="text" id="ServiciosOfrecidos" name="ServiciosOfrecidos" placeholder="Describe tus servicios específicos...">
-        </div>
-
-        <div class="form-group">
-            <label>💰 Tarifa Base por Visita (COP)</label>
-            <input type="number" id="PrecioBaseVisita" name="PrecioBaseVisita" min="0" step="500" value="0">
-        </div>
-
-        <!-- 📄 Sección de Documentos -->
-        <div class="document-box">
-            <h3>🛡️ Subir Documentos de Identidad y Acreditación</h3>
-            <p style="font-size:13px;color:#94a3b8;margin-bottom:8px;"><strong>Revisión Obligatoria</strong></p>
-            <p style="font-size:13px;color:#cbd5e1;">Para validar tu identidad y proteger a los usuarios de la plataforma, debes adjuntar tus documentos oficiales:</p>
-            <ul>
-                <li>Copia legible de tu Cédula de Ciudadanía (ambas caras)</li>
-                <li>Títulos técnicos, diplomas o certificaciones laborales (ej: SENA, Matrícula Profesional, RETIE)</li>
-            </ul>
-            
-            <div class="document-formats">
-                📎 Formatos permitidos: <strong>PDF, JPG, PNG, WEBP</strong> — Tamaño máximo: <strong>20 MB</strong>
-            </div>
-
-            <div class="upload-area" id="uploadArea">
-                <input type="file" id="DocumentoVerificacion" name="DocumentoVerificacion" 
-                       accept=".pdf,.jpg,.jpeg,.png,.webp" required>
-                <div class="upload-icon">☁️</div>
-                <p>Haz clic aquí o arrastra tu archivo</p>
-                <p class="file-name" id="fileName"></p>
-                <div id="fileInfo" style="margin-top:8px; font-size:13px; color:#10b981;"></div>
-                <div id="fileError" style="margin-top:8px; font-size:13px; color:#ef4444; display:none;"></div>
-            </div>
-        </div>
-
-        <!-- ⚠️ Aviso de Control de Acceso -->
-        <div class="warning-box">
-            ⚠️ <strong>Control de Acceso:</strong> El Administrador revisará primero la autenticidad de tus documentos. <strong>Mientras no sea aprobado, no podrás ingresar a la plataforma.</strong> Te notificaremos por correo cuando sea aprobado.
-        </div>
-
-        <button type="submit" class="btn-primary">✅ Completar Registro</button>
-
-        <div class="login-link">
-            ¿Ya tienes una cuenta registrada? <a href="../login.html">Iniciar Sesión</a>
-            <span style="display:block;margin-top:8px;"><a href="../index.html" style="color:#94a3b8;font-size:13px;">← Volver al portal principal</a></span>
-        </div>
-    </div>
-    </form>
-</div>
-
-<script src="../../assets/js/tecnico/register-technician.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../../assets/js/tecnico/register-technician.js"></script>
 </body>
 </html>

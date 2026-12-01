@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel del Técnico - TecniConecta</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        body { background-color: #060b14; color: #ffffff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .navbar-custom { background-color: #09101d; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .card-panel { background-color: #0b1324; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; }
+        .box-interno { background-color: #111a2e; border: 1px solid #1e293b; border-radius: 10px; }
+        .subnav-panel { background-color: #0b1324; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; }
+        .subnav-panel .btn-tab { color: #94a3b8; font-size: 13px; font-weight: 600; border-radius: 8px; text-decoration: none; }
+        .subnav-panel .btn-tab.active { background-color: #0d6efd; color: #ffffff; }
+        .stat-card { background-color: #0b1324; border: 1px solid #1e293b; border-radius: 12px; transition: transform 0.2s; }
+        .stat-card:hover { transform: translateY(-3px); }
+        .table-custom { color: #e2e8f0; }
+        .table-custom th { background-color: #111a2e !important; color: #94a3b8; font-size: 11px; text-transform: uppercase; border-color: #1e293b; }
+        .table-custom td { background-color: #0b1324 !important; border-color: #1e293b; vertical-align: middle; font-size: 13px; }
+        .footer-custom { background-color: #050911; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-custom py-3">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-info d-flex align-items-center gap-2" href="../index.html">
+                <i class="bi bi-tools fs-4"></i> TecniConecta
+            </a>
+            <div class="navbar-nav me-auto ms-4 d-flex flex-row gap-3 align-items-center">
+                <a class="nav-link text-light small" href="../index.html"><i class="bi bi-house me-1"></i> Inicio</a>
+                <a class="btn btn-sm rounded-pill px-3 fw-bold" style="background-color: #0f2d26; color: #20c997; border: 1px solid #198754;" href="panel_technician.html">
+                    <i class="bi bi-tools me-1"></i> Mi Panel de Técnico
+                </a>
+            </div>
+            <div class="dropdown">
+                <button class="btn btn-dark btn-sm dropdown-toggle rounded-pill px-3 border-secondary" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-person-circle me-1 text-info"></i> Carlos Mendoza
+                </button>
+                <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+                    <li><a class="dropdown-item" href="perfil.html">Mi Perfil</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="../login.html">Cerrar Sesión</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+
+        <!-- Submenú con enlaces conectados -->
+        <div class="subnav-panel p-2 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex flex-wrap gap-2">
+                <a href="panel_technician.html" class="btn btn-tab active px-3 py-2"><i class="bi bi-grid-1x2 me-1"></i> Panel del Técnico</a>
+                <a href="servicios.html" class="btn btn-tab px-3 py-2"><i class="bi bi-sliders me-1"></i> Servicios y Tarifas</a>
+                <a href="mensajes.html" class="btn btn-tab px-3 py-2"><i class="bi bi-chat-dots me-1"></i> Centro de Mensajes</a>
+                <a href="catalogo.html" class="btn btn-tab px-3 py-2"><i class="bi bi-briefcase me-1"></i> Mi Catálogo de Trabajos</a>
+                <a href="perfil.html" class="btn btn-tab px-3 py-2"><i class="bi bi-person-gear me-1"></i> Mi Perfil y Cuenta</a>
+            </div>
+            <span class="badge rounded-pill px-3 py-2" style="background-color: #0f2d26; color: #20c997; border: 1px solid #198754;">
+                <i class="bi bi-tools me-1"></i> Modo Profesional Técnico
+            </span>
+        </div>
+
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <i class="bi bi-tools text-info fs-1"></i>
+            <div>
+                <h3 class="fw-bold text-white m-0">Panel del Profesional Técnico</h3>
+                <p class="text-secondary small m-0">Gestiona tus solicitudes de servicio, agenda y estado de verificación en Duitama.</p>
+            </div>
+        </div>
+
+        <!-- Tarjeta Perfil Rápido -->
+        <div class="card-panel p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="Foto técnico" class="rounded-circle border border-info border-2" width="65" height="65">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <h4 class="fw-bold text-white m-0">Carlos Mendoza</h4>
+                        <span class="badge rounded-pill" style="background-color: #0f2d26; color: #20c997; border: 1px solid #198754;">
+                            <i class="bi bi-patch-check-fill me-1"></i> Verificado
+                        </span>
+                    </div>
+                    <p class="text-light small mb-1">
+                        <i class="bi bi-wrench text-info me-1"></i> <strong>Especialidad:</strong> Plomería - Reparación de Fugas y Lavadoras
+                    </p>
+                    <div class="d-flex flex-wrap gap-3 text-secondary small">
+                        <span><i class="bi bi-star-fill text-warning me-1"></i> Calificación: <strong class="text-white">4,9 / 5.0</strong></span>
+                        <span><i class="bi bi-award text-info me-1"></i> Experiencia: <strong class="text-white">6 Años</strong></span>
+                        <span><i class="bi bi-telephone text-success me-1"></i> Tel: <strong class="text-white">+57 311 456 7890</strong></span>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="mensajes.html" class="btn btn-outline-secondary text-light btn-sm px-3 py-2 rounded-3 text-decoration-none">
+                    <i class="bi bi-chat-text me-1"></i> Mensajes / Chat
+                </a>
+                <a href="servicios.html" class="btn btn-primary btn-sm px-3 py-2 rounded-3 fw-bold text-decoration-none">
+                    <i class="bi bi-gear me-1"></i> Configurar Servicios y Tarifas
+                </a>
+            </div>
+        </div>
+
+        <!-- Modalidad y Tarifas -->
+        <div class="row g-4 mb-4" id="servicios">
+            <div class="col-lg-6">
+                <div class="card-panel p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-bold text-white m-0"><i class="bi bi-geo-alt-fill text-info me-2"></i> Modalidad y Punto Físico</h6>
+                            <span class="badge bg-primary bg-opacity-25 text-info border border-primary">Taller Físico Activo</span>
+                        </div>
+                        <div class="box-interno p-3 mb-3 d-flex align-items-start gap-3">
+                            <i class="bi bi-building text-info fs-3"></i>
+                            <div>
+                                <span class="text-secondary d-block" style="font-size: 11px;">Dirección del Taller / Local:</span>
+                                <strong class="text-white small d-block">Carrera 14 # 16-32, Centro, Duitama</strong>
+                                <span class="text-secondary" style="font-size: 11px;"><i class="bi bi-info-circle me-1"></i> Los clientes pueden acudir a este punto o solicitar visita.</span>
+                            </div>
+                        </div>
+                        <span class="text-light small fw-bold d-block mb-2"><i class="bi bi-list-check text-info me-1"></i> Servicios que Ofreces</span>
+                        <div class="box-interno p-3 d-flex flex-wrap gap-2">
+                            <span class="badge bg-dark border border-secondary text-light py-2 px-3 fw-normal"><i class="bi bi-check2 text-success me-1"></i> Reparación de tuberías y fugas</span>
+                            <span class="badge bg-dark border border-secondary text-light py-2 px-3 fw-normal"><i class="bi bi-check2 text-success me-1"></i> Mantenimiento e instalación de lavadoras</span>
+                            <span class="badge bg-dark border border-secondary text-light py-2 px-3 fw-normal"><i class="bi bi-check2 text-success me-1"></i> Destape de cañerías con sonda</span>
+                        </div>
+                    </div>
+                    <div class="text-end mt-3">
+                        <a href="servicios.html" class="btn btn-outline-info btn-sm rounded-pill px-3 text-decoration-none"><i class="bi bi-pencil me-1"></i> Modificar Ubicación y Servicios</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card-panel p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-bold text-white m-0"><i class="bi bi-wallet2 text-success me-2"></i> Pago Esperado y Tarifas</h6>
+                            <span class="badge bg-success bg-opacity-25 text-success border border-success">$ Tarifas Visibles al Cliente</span>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-6">
+                                <div class="box-interno p-3">
+                                    <span class="text-secondary d-block" style="font-size: 11px;">Tarifa Base de Visita / Diagnóstico</span>
+                                    <h4 class="fw-bold text-info my-1">$40.000 COP</h4>
+                                    <span class="text-secondary" style="font-size: 11px;">Cobro mínimo por revisión</span>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="box-interno p-3">
+                                    <span class="text-secondary d-block" style="font-size: 11px;">Tarifa Estimada por Hora</span>
+                                    <h4 class="fw-bold text-warning my-1">$70.000 COP</h4>
+                                    <span class="text-secondary" style="font-size: 11px;">Para mano de obra adicional</span>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="text-light small fw-bold d-block mb-2"><i class="bi bi-file-text text-info me-1"></i> Condiciones y Explicación del Cobro</span>
+                        <div class="box-interno p-3 text-secondary small">
+                            <i class="bi bi-info-circle-fill text-info me-1"></i> Tarifa base de visita y diagnóstico $40.000 COP. Acepta Efectivo, Nequi y Daviplata.
+                        </div>
+                    </div>
+                    <div class="text-end mt-3">
+                        <a href="servicios.html" class="btn btn-outline-info btn-sm rounded-pill px-3 text-decoration-none"><i class="bi bi-currency-dollar me-1"></i> Ajustar Tarifas</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Estadísticas -->
+        <div class="row g-3 mb-4 text-center">
+            <div class="col-6 col-md-3"><div class="stat-card p-3"><i class="bi bi-clipboard-check text-info fs-3"></i><h3 class="fw-bold text-info my-1">4</h3><span class="text-secondary small">Solicitudes Totales</span></div></div>
+            <div class="col-6 col-md-3"><div class="stat-card p-3"><i class="bi bi-clock text-warning fs-3"></i><h3 class="fw-bold text-warning my-1">1</h3><span class="text-secondary small">Pendientes</span></div></div>
+            <div class="col-6 col-md-3"><div class="stat-card p-3"><i class="bi bi-grid-fill text-primary fs-3"></i><h3 class="fw-bold text-primary my-1">3</h3><span class="text-secondary small">Trabajos Publicados</span></div></div>
+            <div class="col-6 col-md-3"><div class="stat-card p-3"><i class="bi bi-cash-coin text-success fs-3"></i><h3 class="fw-bold text-success my-1">$0</h3><span class="text-secondary small">Ingresos del Mes</span></div></div>
+        </div>
+
+        <!-- Catálogo de Venta -->
+        <div class="card-panel p-4 mb-4" id="catalogo">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="badge bg-info bg-opacity-25 text-info border border-info">Portafolio en Vivo</span>
+                        <h5 class="fw-bold text-white m-0">Catálogo de Venta y Trabajos Realizados</h5>
+                    </div>
+                    <p class="text-secondary small m-0">Publica y exhibe tus servicios terminados, reparaciones destacadas y productos disponibles.</p>
+                </div>
+                <a href="catalogo.html" class="btn btn-primary btn-sm rounded-pill px-3 py-2 fw-bold text-decoration-none">
+                    <i class="bi bi-plus-circle me-1"></i> Publicar Nuevo Trabajo
+                </a>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="box-interno overflow-hidden h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="position-relative">
+                                <img src="https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=600&q=80" class="w-100" style="height: 170px; object-fit: cover;">
+                                <span class="badge bg-dark bg-opacity-75 position-absolute top-0 end-0 m-2">15/09/2026</span>
+                            </div>
+                            <div class="p-3">
+                                <h6 class="fw-bold text-white mb-2">Destape de Cañerías con Sonda Eléctrica Rotativa</h6>
+                                <p class="text-secondary small mb-0">Destape y sondeo electromecánico sin romper pisos ni enchapes.</p>
+                            </div>
+                        </div>
+                        <div class="p-3 pt-0 d-flex justify-content-between align-items-center">
+                            <strong class="text-success fs-5">$85.000 COP</strong>
+                            <button class="btn btn-outline-danger btn-sm rounded-circle"><i class="bi bi-trash"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de Solicitudes -->
+        <div class="card-panel p-4 mb-5">
+            <h5 class="fw-bold text-white mb-1"><i class="bi bi-card-checklist text-info me-2"></i> Solicitudes de Clientes</h5>
+            <p class="text-secondary small mb-3">Administra los trabajos asignados y actualiza su estado en tiempo real.</p>
+            <div class="table-responsive">
+                <table class="table table-custom mb-0">
+                    <thead>
+                        <tr>
+                            <th># Código</th>
+                            <th>Cliente</th>
+                            <th>Modalidad & Dir.</th>
+                            <th>Requerimiento & Especificaciones</th>
+                            <th>Fecha</th>
+                            <th>Valor / Cotización</th>
+                            <th>Estado</th>
+                            <th>Gestionar / Cotizar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="badge bg-info bg-opacity-25 text-info">#5</span></td>
+                            <td><strong class="d-block text-white">Juan Esteban Galvis</strong><span class="text-secondary small">Nequi / Daviplata</span></td>
+                            <td><span class="text-info small d-block">A Domicilio</span><span class="text-secondary small">SENA CIUDADELA</span></td>
+                            <td><strong class="text-white">Plomería de baños</strong><span class="badge bg-warning text-dark">Urgente</span></td>
+                            <td class="text-secondary small">05/10/2026<br>09:00 a.m.</td>
+                            <td><span class="badge bg-warning text-dark">Por Cotizar</span></td>
+                            <td><span class="badge bg-warning text-dark">Solicitada</span></td>
+                            <td><a href="mensajes.html" class="btn btn-warning btn-sm fw-bold w-100 text-dark text-decoration-none">Cotizar</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <footer class="footer-custom py-5 mt-5">
+        <div class="container text-secondary small">
+            <div class="row g-4 pb-4 border-bottom border-secondary border-opacity-25">
+                <div class="col-lg-4">
+                    <h5 class="fw-bold text-info mb-3">TecniConecta</h5>
+                    <p>Plataforma líder para servicios técnicos verificados en Duitama, Boyacá.</p>
+                </div>
+            </div>
+            <div class="pt-3 d-flex justify-content-between">
+                <span>© 2026 <strong>TecniConecta</strong>. Todos los derechos reservados.</span>
+                <span>Duitama, Boyacá</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../../assets/js/tecnico/dashboard.js"></script>
+</body>
+</html>

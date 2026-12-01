@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centro de Mensajes - TecniConecta</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #060b14; color: #ffffff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .navbar-custom { background-color: #09101d; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+        .card-panel { background-color: #0b1324; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; }
+        .box-interno { background-color: #111a2e; border: 1px solid #1e293b; border-radius: 10px; }
+        .subnav-panel { background-color: #0b1324; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; }
+        .subnav-panel .btn-tab { color: #94a3b8; font-size: 13px; font-weight: 600; border-radius: 8px; text-decoration: none; }
+        .subnav-panel .btn-tab.active { background-color: #0d6efd; color: #ffffff; }
+        .form-control { background-color: #111a2e !important; border: 1px solid #1e293b !important; color: #ffffff !important; }
+        .footer-custom { background-color: #050911; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-custom py-3">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-info d-flex align-items-center gap-2" href="../index.html">
+                <i class="bi bi-tools fs-4"></i> TecniConecta
+            </a>
+            <div class="navbar-nav me-auto ms-4 d-flex flex-row gap-3 align-items-center">
+                <a class="nav-link text-light small" href="../index.html"><i class="bi bi-house me-1"></i> Inicio</a>
+                <a class="btn btn-sm rounded-pill px-3 fw-bold" style="background-color: #0f2d26; color: #20c997; border: 1px solid #198754;" href="panel_technician.html">
+                    <i class="bi bi-tools me-1"></i> Mi Panel de Técnico
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        <!-- Submenú -->
+        <div class="subnav-panel p-2 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex flex-wrap gap-2">
+                <a href="panel_technician.html" class="btn btn-tab px-3 py-2"><i class="bi bi-grid-1x2 me-1"></i> Panel del Técnico</a>
+                <a href="servicios.html" class="btn btn-tab px-3 py-2"><i class="bi bi-sliders me-1"></i> Servicios y Tarifas</a>
+                <a href="mensajes.html" class="btn btn-tab active px-3 py-2"><i class="bi bi-chat-dots me-1"></i> Centro de Mensajes</a>
+                <a href="catalogo.html" class="btn btn-tab px-3 py-2"><i class="bi bi-briefcase me-1"></i> Mi Catálogo de Trabajos</a>
+                <a href="perfil.html" class="btn btn-tab px-3 py-2"><i class="bi bi-person-gear me-1"></i> Mi Perfil y Cuenta</a>
+            </div>
+        </div>
+
+        <div class="card-panel p-4">
+            <h4 class="fw-bold text-white mb-2"><i class="bi bi-chat-dots text-info me-2"></i> Centro de Mensajes y Chat</h4>
+            <p class="text-secondary small mb-4">Comunícate directamente con tus clientes sobre sus solicitudes.</p>
+            
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="box-interno p-3" style="height: 400px; overflow-y: auto;">
+                        <h6 class="fw-bold text-white mb-3">Conversaciones</h6>
+                        <div class="p-2 rounded bg-dark border border-secondary mb-2" style="cursor: pointer;">
+                            <strong class="text-white d-block">Juan Esteban Galvis</strong>
+                            <span class="text-secondary small">Perfecto, aquí te espero...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="box-interno p-3 d-flex flex-column justify-content-between" style="height: 400px;">
+                        <div>
+                            <h6 class="fw-bold text-white border-bottom border-secondary pb-2 mb-3">Chat con Juan Esteban Galvis</h6>
+                            <div class="text-secondary small">
+                                <p class="bg-dark p-2 rounded w-75 text-light">Hola Pedro, ¿puedes venir hoy en la mañana?</p>
+                                <p class="bg-primary bg-opacity-25 text-info p-2 rounded w-75 ms-auto">Hola María, claro que sí, estaré allá sobre las 10:00 AM.</p>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <input type="text" class="form-control" placeholder="Escribe un mensaje...">
+                            <button class="btn btn-primary"><i class="bi bi-send-fill"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer-custom py-4 mt-5 text-center text-secondary small">
+        © 2026 <strong>TecniConecta</strong>. Duitama, Boyacá.
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
