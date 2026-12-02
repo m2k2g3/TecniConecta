@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TecniConecta - Mis Solicitudes y Cotizaciones</title>
+
+  <!-- Bootstrap 5 & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-main: #070d19;
+      --bg-navbar: #091122;
+      --bg-card: #0e172a;
+      --bg-card-hover: #132038;
+      --bg-input: #14223b;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --accent-blue: #0095ff;
+      --accent-cyan: #00d2ff;
+      --text-muted-custom: #8b9bb4;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .text-muted-custom {
+      color: var(--text-muted-custom);
+    }
+
+    /* Navbar y Subnav */
+    .navbar-top {
+      background-color: var(--bg-navbar);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.75rem 2rem;
+    }
+
+    .brand-logo {
+      font-weight: 700;
+      font-size: 1.25rem;
+      color: #fff;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .brand-logo span {
+      color: var(--accent-cyan);
+    }
+
+    .brand-icon-glow {
+      color: var(--accent-blue);
+      filter: drop-shadow(0 0 8px rgba(0, 149, 255, 0.7));
+      font-size: 1.4rem;
+    }
+
+    .nav-top-link {
+      color: var(--text-muted-custom);
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      text-decoration: none;
+    }
+
+    .nav-top-link.active {
+      background-color: rgba(0, 149, 255, 0.12);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(0, 210, 255, 0.3);
+    }
+
+    .user-pill {
+      background-color: #111c33;
+      border: 1px solid var(--border-subtle);
+      border-radius: 50px;
+      padding: 0.35rem 0.9rem;
+      color: #fff;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+
+    .notif-btn {
+      position: relative;
+      background-color: #111c33;
+      border: 1px solid var(--border-subtle);
+      color: #fbbf24;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .notif-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      background-color: #ef4444;
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .subnav-container {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 0.65rem 1rem;
+      margin-top: 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .subnav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .subnav-pill {
+      color: #cbd5e1;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.45rem 0.95rem;
+      border-radius: 50px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .subnav-pill.active {
+      background: linear-gradient(90deg, #0084ff 0%, #00b4ff 100%);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 0 15px rgba(0, 149, 255, 0.35);
+    }
+
+    .pill-counter {
+      background-color: #00b4ff;
+      color: #041024;
+      font-weight: 700;
+      font-size: 0.7rem;
+      padding: 0.05rem 0.45rem;
+      border-radius: 50px;
+    }
+
+    .client-badge {
+      background-color: rgba(0, 180, 255, 0.08);
+      border: 1px solid rgba(0, 180, 255, 0.25);
+      color: #38bdf8;
+      font-size: 0.75rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 50px;
+    }
+
+    /* Encabezado y KPIs */
+    .page-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(0, 149, 255, 0.14);
+      border: 1px solid rgba(0, 210, 255, 0.25);
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    .kpi-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 1.1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      height: 100%;
+    }
+
+    .kpi-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+
+    .kpi-blue { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+    .kpi-amber { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .kpi-cyan { background: rgba(6, 182, 212, 0.16); color: #22d3ee; }
+    .kpi-green { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+
+    /* Filtros y buscador */
+    .filter-pill {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: #cbd5e1;
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 0.42rem 0.95rem;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-pill:hover {
+      border-color: rgba(0, 180, 255, 0.35);
+      color: #fff;
+    }
+
+    .filter-pill.active {
+      background: linear-gradient(90deg, #0084ff 0%, #00b4ff 100%);
+      border-color: transparent;
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 0 12px rgba(0, 149, 255, 0.35);
+    }
+
+    .search-input-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.5rem 0.95rem;
+      color: #fff;
+      font-size: 0.82rem;
+      min-width: 270px;
+    }
+
+    .search-input-box::placeholder {
+      color: var(--text-muted-custom);
+    }
+
+    .search-input-box:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+      background-color: var(--bg-input);
+    }
+
+    /* Tarjeta de solicitud */
+    .request-item-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 1.25rem;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .request-item-card:hover {
+      border-color: rgba(0, 180, 255, 0.35);
+      background-color: var(--bg-card-hover);
+    }
+
+    .request-thumb-wrap {
+      position: relative;
+      width: 120px;
+      height: 82px;
+      border-radius: 10px;
+      overflow: hidden;
+      background-color: #162238;
+      flex-shrink: 0;
+    }
+
+    .request-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .request-id-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background-color: #0284c7;
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.1rem 0.45rem;
+      border-radius: 6px;
+    }
+
+    .meta-item {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .meta-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted-custom);
+    }
+
+    .status-pill-top {
+      background-color: rgba(245, 158, 11, 0.14);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.22rem 0.65rem;
+      border-radius: 50px;
+    }
+
+    .budget-amount {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    .btn-chat-outline {
+      background-color: rgba(0, 149, 255, 0.12);
+      border: 1px solid rgba(0, 180, 255, 0.35);
+      color: #38bdf8;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 0.38rem 0.85rem;
+      text-decoration: none;
+    }
+
+    .btn-chat-outline:hover {
+      background-color: rgba(0, 149, 255, 0.22);
+      color: #fff;
+    }
+
+    .btn-review-amber {
+      background-color: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fbbf24;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 0.38rem 0.85rem;
+    }
+
+    .btn-review-amber:hover {
+      background-color: rgba(245, 158, 11, 0.26);
+      color: #fde68a;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR PRINCIPAL -->
+  <nav class="navbar-top d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center gap-4">
+      <a href="../../index.html" class="brand-logo">
+        <i class="bi bi-cpu-fill brand-icon-glow"></i>
+        <div>Tecni<span>Conecta</span></div>
+      </a>
+      <div class="d-none d-md-flex align-items-center gap-2">
+        <a href="../../index.html" class="nav-top-link"><i class="bi bi-house-door me-1"></i> Inicio</a>
+        <a href="#" class="nav-top-link"><i class="bi bi-tools me-1"></i> Catálogo de Técnicos</a>
+        <a href="dashboardCliente.html" class="nav-top-link active"><i class="bi bi-speedometer2 me-1"></i> Mi Panel</a>
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-3">
+      <button type="button" class="notif-btn" title="Notificaciones">
+        <i class="bi bi-bell-fill"></i>
+        <span class="notif-badge">1</span>
+      </button>
+      <div class="dropdown">
+        <div class="user-pill dropdown-toggle" data-bs-toggle="dropdown">
+          <i class="bi bi-person-circle text-info"></i>
+          <span>Ricardo Espitia</span>
+        </div>
+        <ul class="dropdown-menu dropdown-menu-end bg-dark border-secondary">
+          <li><a class="dropdown-item text-light" href="profile-client.html">Mi Perfil</a></li>
+          <li><hr class="dropdown-divider border-secondary"></li>
+          <li><a class="dropdown-item text-danger" href="../../login.html">Cerrar Sesión</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="container-xl pb-5">
+
+    <!-- SUB-NAVBAR -->
+    <div class="subnav-container">
+      <div class="subnav-tabs">
+        <a href="dashboardCliente.html" class="subnav-pill"><i class="bi bi-speedometer2"></i> Panel Principal</a>
+        <a href="mis-solicitudes.html" class="subnav-pill active"><i class="bi bi-journal-text"></i> Mis Solicitudes</a>
+        <a href="cotizacion-rapida.html" class="subnav-pill"><i class="bi bi-wrench-adjustable"></i> Solicitar Servicio</a>
+        <a href="#" class="subnav-pill"><i class="bi bi-bell"></i> Notificaciones <span class="pill-counter">1</span></a>
+        <a href="#" class="subnav-pill"><i class="bi bi-chat-dots"></i> Mensajes</a>
+        <a href="profile-client.html" class="subnav-pill"><i class="bi bi-person"></i> Mi Perfil</a>
+      </div>
+      <div class="client-badge">
+        <i class="bi bi-shield-check me-1"></i> Sesión de Cliente
+      </div>
+    </div>
+
+    <!-- ENCABEZADO DE SECCIÓN -->
+    <div class="d-flex align-items-center gap-3 mt-4 mb-3">
+      <div class="page-icon-box">
+        <i class="bi bi-clipboard2-check-fill"></i>
+      </div>
+      <div>
+        <h1 class="h4 fw-bold mb-1">Mis Solicitudes y Cotizaciones</h1>
+        <p class="mb-0 small text-muted-custom">
+          Consulta el estado de tus servicios, cotizaciones y trabajos en curso.
+        </p>
+      </div>
+    </div>
+
+    <!-- 4 TARJETAS DE CONTEO -->
+    <section class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-icon kpi-blue"><i class="bi bi-file-earmark-text"></i></div>
+          <div>
+            <div class="small text-muted-custom">Total solicitudes</div>
+            <div class="fw-bold fs-4" id="kpiTotal">1</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-icon kpi-amber"><i class="bi bi-clock"></i></div>
+          <div>
+            <div class="small text-muted-custom">Pendientes</div>
+            <div class="fw-bold fs-4" id="kpiPendientes">1</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-icon kpi-cyan"><i class="bi bi-tag"></i></div>
+          <div>
+            <div class="small text-muted-custom">Cotizadas</div>
+            <div class="fw-bold fs-4" id="kpiCotizadas">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-icon kpi-green"><i class="bi bi-gear"></i></div>
+          <div>
+            <div class="small text-muted-custom">En proceso</div>
+            <div class="fw-bold fs-4" id="kpiEnProceso">0</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FILTROS Y BUSCADOR -->
+    <section class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+      <div class="d-flex flex-wrap gap-2" id="statusFilters">
+        <button type="button" class="filter-pill active" data-filter="todas">Todas</button>
+        <button type="button" class="filter-pill" data-filter="pendientes">Pendientes</button>
+        <button type="button" class="filter-pill" data-filter="cotizadas">Cotizadas</button>
+        <button type="button" class="filter-pill" data-filter="en proceso">En proceso</button>
+        <button type="button" class="filter-pill" data-filter="finalizadas">Finalizadas</button>
+      </div>
+
+      <div class="position-relative">
+        <i class="bi bi-search position-absolute top-50 translate-middle-y ms-3 text-secondary"></i>
+        <input type="text" id="searchRequestsInput" class="search-input-box ps-5"
+               placeholder="Buscar por servicio, profesional o número...">
+      </div>
+    </section>
+
+    <!-- LISTADO DE SOLICITUDES -->
+    <section id="requestsListContainer" class="d-flex flex-column gap-3">
+      <article class="request-item-card">
+        <div class="row align-items-center gy-3">
+          <div class="col-md-auto">
+            <div class="request-thumb-wrap">
+              <img src="https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=300&q=80" alt="Tubería">
+              <span class="request-id-badge">#1</span>
+            </div>
+          </div>
+
+          <div class="col-md">
+            <h2 class="h6 fw-bold mb-1">Fuga de agua en la tubería principal del baño</h2>
+            <p class="small text-muted-custom mb-2">
+              Servicio técnico integral con diagnóstico en sitio y mano de obra calificada.
+            </p>
+            <div class="d-flex flex-wrap gap-4">
+              <div>
+                <div class="meta-item"><i class="bi bi-person text-info"></i> Carlos Mendoza</div>
+                <div class="meta-sub">Nequi / Daviplata</div>
+              </div>
+              <div>
+                <div class="meta-item"><i class="bi bi-wrench text-info"></i> Plomería</div>
+                <div class="meta-sub">Categoría</div>
+              </div>
+              <div>
+                <div class="meta-item"><i class="bi bi-geo-alt text-info"></i> A Domicilio</div>
+                <div class="meta-sub">18/09/2026 - 06:46 a.m.</div>
+                <div class="meta-sub">Calle 15 # 12-45, Duitama</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-auto text-md-end d-flex flex-column align-items-md-end gap-2">
+            <span class="status-pill-top"><i class="bi bi-hourglass-split me-1"></i>Solicitado</span>
+            <div>
+              <div class="meta-sub"><i class="bi bi-cash-coin text-info me-1"></i>Presupuesto</div>
+              <div class="budget-amount">$55.000 COP</div>
+            </div>
+            <div class="d-flex gap-2">
+              <a href="#" class="btn btn-chat-outline"><i class="bi bi-chat-dots me-1"></i>Chatear</a>
+              <button type="button" class="btn btn-review-amber"><i class="bi bi-hourglass-split me-1"></i>En revisión</button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/cliente/mis-solicitudes.js"></script>
+</body>
+</html>
