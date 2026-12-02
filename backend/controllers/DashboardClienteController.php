@@ -120,26 +120,44 @@ if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
             ];
         }
 
-        // 3. Servicios / técnicos recomendados (ajusta tabla/columnas según tu database/schema.sql)
+        // 3. Técnicos aprobados por el Administrador (EstadoVerificacion = 'Verificado' y cuenta activa)
         $serviciosRows = fetchAllRows(
             $pdoConn,
             $myConn,
-            "SELECT id, nombre AS tecnico, especialidad, experiencia, calificacion, descripcion_servicio AS descripcion, tarifa_visita
-             FROM tecnicos
-             WHERE disponible = 1
-             LIMIT 6"
+            "SELECT t.id AS id,
+                    u.NombreCompleto AS tecnico,
+                    c.Nombre AS categoria,
+                    COALESCE(e.Nombre, c.Nombre) AS especialidad,
+                    COALESCE(u.Ciudad, '') AS ciudad,
+                    t.AnosExperiencia AS experiencia,
+                    COALESCE(v.CalificacionPromedio, 4.8) AS calificacion,
+                    COALESCE(t.ServiciosOfrecidos, '') AS descripcion,
+                    t.PrecioBaseVisita AS tarifa_visita
+             FROM Tecnicos t
+             INNER JOIN Usuarios u ON u.Id = t.UsuarioId
+             INNER JOIN Categorias c ON c.Id = t.CategoriaId
+             LEFT JOIN Especialidades e ON e.Id = t.EspecialidadId
+             LEFT JOIN vw_EstadisticasTecnico v ON v.TecnicoId = t.Id
+             WHERE t.EstadoVerificacion = 'Verificado'
+               AND u.EstaActivo = 1
+             ORDER BY calificacion DESC"
         );
 
         $serviciosFormateados = array_map(function ($t) {
+            $precio = isset($t['tarifa_visita']) ? '$' . number_format((float)$t['tarifa_visita'], 0, ',', '.') . ' COP' : '$0 COP';
+            $exp = isset($t['experiencia']) ? ((int)$t['experiencia'] . ' años exp.') : '';
             return [
                 'id'            => $t['id'],
                 'id_tecnico'    => $t['id'],
+                'categoria'     => $t['categoria'] ?? '',
                 'especialidad'  => $t['especialidad'] ?? '',
-                'calificacion'  => $t['calificacion'] ?? '4,8',
-                'experiencia'   => $t['experiencia'] ?? '',
+                'ciudad'        => $t['ciudad'] ?? '',
+                'calificacion'  => number_format((float)($t['calificacion'] ?? 4.8), 1, ',', ''),
+                'experiencia'   => $exp,
                 'tecnico'       => $t['tecnico'] ?? '',
                 'descripcion'   => $t['descripcion'] ?? '',
-                'tarifa_visita' => $t['tarifa_visita'] ?? '$0 COP'
+                'tarifa_visita' => $precio,
+                'aprobado'      => true
             ];
         }, $serviciosRows);
 

@@ -1,6 +1,6 @@
 const script         = document.currentScript;
-const raiz           = script ? new URL('../../', script.src).href : '../';
-const API            = script ? new URL('../../backend/controllers/AuthController.php', script.src).href : '../backend/controllers/AuthController.php';
+const raiz           = script ? new URL('../../../', script.src).href : '../';
+const API            = script ? new URL('../../../backend/controllers/AuthController.php', script.src).href : '../backend/controllers/AuthController.php';
 const form           = document.getElementById('formLogin');
 const alertContainer = document.getElementById('alertContainer');
 const btnSubmit      = document.getElementById('btnSubmit');

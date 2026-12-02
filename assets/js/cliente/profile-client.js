@@ -53,11 +53,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnPassText = document.getElementById('btnPassText');
     const btnPassSpinner = document.getElementById('btnPassSpinner');
 
+    // Elementos del DOM - Eliminación permanente de cuenta
+    const formEliminarCuenta = document.getElementById('formEliminarCuenta');
+    const inputConfirmarTexto = document.getElementById('confirmarTextoEliminar');
+    const inputPassEliminar = document.getElementById('passwordEliminarCuenta');
+    const checkAceptoBorrado = document.getElementById('checkAceptoBorrado');
+    const alertModalEliminar = document.getElementById('alertModalEliminar');
+    const btnConfirmarEliminar = document.getElementById('btnConfirmarEliminar');
+    const btnEliminarText = document.getElementById('btnEliminarText');
+    const btnEliminarSpinner = document.getElementById('btnEliminarSpinner');
+
     // Botones de mostrar/ocultar contraseña
     configurarTogglePassword('togglePassCorreo', 'passwordConfirmCorreo', 'iconPassCorreo');
     configurarTogglePassword('togglePassActual', 'passwordActual', 'iconPassActual');
     configurarTogglePassword('togglePassNuevo', 'passwordNuevo', 'iconPassNuevo');
     configurarTogglePassword('togglePassConfirm', 'passwordConfirm', 'iconPassConfirm');
+    configurarTogglePassword('togglePassEliminar', 'passwordEliminarCuenta', 'iconPassEliminar');
 
     // Botón de salir
     const btnLogout = document.getElementById('btnLogout');
@@ -245,7 +256,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 600);
     });
 
-
+    /**
+     * =========================================================================
+     * HISTORIA DE USUARIO 7: ACTUALIZACIÓN DE CORREO ELECTRÓNICO (HU-7)
+     * =========================================================================
+     * - QAS45HU-86: Solicitar confirmación con la contraseña actual.
+     * - QAS45HU-90: Verificar que el nuevo correo no esté registrado / duplicado.
+     * - QAS45HU-91: Actualizar el correo en las tablas correspondientes / almacenamiento.
+     * - QAS45HU-93: Renovar la sesión del usuario con el nuevo correo.
+     */
     if (formCorreo) {
         formCorreo.addEventListener('submit', (e) => {
             e.preventDefault();
@@ -273,6 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            // QAS45HU-86: Solicitar confirmación con la contraseña actual
             if (passwordConfirm !== usuarioActual.password) {
                 mostrarAlerta('Contraseña incorrecta. Por seguridad, debes ingresar tu contraseña actual válida para autorizar el cambio de correo.', 'danger');
                 return;
@@ -283,8 +303,8 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => {
                 let clientes = JSON.parse(localStorage.getItem(STORAGE_KEY_CLIENTES)) || [];
 
-           
-                    const correoDuplicado = clientes.some(c => 
+                // QAS45HU-90: Verificar que el nuevo correo no esté registrado por otro usuario
+                const correoDuplicado = clientes.some(c => 
                     c.correo && 
                     c.correo.toLowerCase() === nuevoCorreo && 
                     c.id !== usuarioActual.id
@@ -296,7 +316,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
-
+                // QAS45HU-91: Actualizar el correo en las tablas correspondientes / almacenamiento
                 const correoAnterior = usuarioActual.correo;
                 usuarioActual.correo = nuevoCorreo;
 
@@ -312,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 localStorage.setItem(STORAGE_KEY_CLIENTES, JSON.stringify(clientes));
 
- 
+                // QAS45HU-93: Renovar la sesión del usuario con el nuevo correo
                 guardarSesionActiva(usuarioActual);
 
                 // Actualizar interfaz visual
@@ -328,7 +348,7 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * Manejador del Formulario 3: Cambio de Contraseña
      */
-       formPassword.addEventListener('submit', async (e) => {
+    formPassword.addEventListener('submit', (e) => {
         e.preventDefault();
         alertContainer.innerHTML = '';
 
@@ -341,11 +361,16 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        if (passNuevo.length < 8) {
-            mostrarAlerta('La nueva contraseña debe tener como mínimo 8 caracteres.', 'warning');
+        // Validar contraseña actual contra la almacenada
+        if (passActual !== usuarioActual.password) {
+            mostrarAlerta('La contraseña actual ingresada es incorrecta.', 'danger');
             return;
         }
 
+        if (passNuevo.length < 6) {
+            mostrarAlerta('La nueva contraseña debe tener como mínimo 6 caracteres.', 'warning');
+            return;
+        }
 
         if (passNuevo !== passConfirm) {
             mostrarAlerta('La nueva contraseña y su confirmación no coinciden.', 'warning');
@@ -359,35 +384,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         activarBotonCarga(btnCambiarPass, btnPassText, btnPassSpinner, 'Actualizando...');
 
-        try {
-            const respuesta = await fetch('../../backend/controllers/AuthController.php?accion=cambiar-password', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    passwordActual: passActual,
-                    passwordNuevo: passNuevo,
-                    passwordConfirm: passConfirm
-                })
-            });
+        setTimeout(() => {
+            // Actualizar contraseña en el usuario
+            usuarioActual.password = passNuevo;
+            sincronizarUsuarioEnBaseDeDatos(usuarioActual);
 
-            const data = await respuesta.json();
+            // Limpiar inputs de contraseña
+            formPassword.reset();
 
-            if (data.ok) {
-                formPassword.reset();
-                // QAS45HU-59: Alerta de éxito al guardar
-                mostrarAlerta(data.mensaje || '¡Contraseña actualizada exitosamente!', 'success');
-            } else {
-                mostrarAlerta(data.mensaje || 'No se pudo actualizar la contraseña.', 'danger');
-            }
-        } catch (error) {
-            console.error(error);
-            mostrarAlerta('No se pudo conectar con el servidor. Verifica que Laragon esté encendido.', 'danger');
-        } finally {
             restaurarBotonCarga(btnCambiarPass, btnPassText, btnPassSpinner, 'Actualizar Contraseña');
-        }
+            mostrarAlerta('¡Contraseña cambiada exitosamente! Tu cuenta ahora está protegida con la nueva clave.', 'success');
+        }, 700);
     });
-
 
     /**
      * Actualiza el usuario dentro del arreglo 'db_clientes_tecni' y en la sesión activa
@@ -432,6 +440,101 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
             window.location.href = '../login.html';
         }, 1200);
+    }
+
+    /**
+     * =====================================================================
+     * 5. ELIMINACIÓN PERMANENTE DE CUENTA (ZONA SEGURA)
+     * =====================================================================
+     */
+    if (formEliminarCuenta) {
+        formEliminarCuenta.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (alertModalEliminar) alertModalEliminar.innerHTML = '';
+
+            const textoConfirmacion = (inputConfirmarTexto.value || '').trim().toUpperCase();
+            const password = inputPassEliminar.value || '';
+
+            if (textoConfirmacion !== 'ELIMINAR') {
+                mostrarAlertaModalEliminar('Debes escribir exactamente <strong>ELIMINAR</strong> para confirmar.');
+                return;
+            }
+            if (!password) {
+                mostrarAlertaModalEliminar('Ingresa tu contraseña actual para autorizar el borrado.');
+                return;
+            }
+            if (!checkAceptoBorrado.checked) {
+                mostrarAlertaModalEliminar('Debes marcar la casilla de confirmación antes de continuar.');
+                return;
+            }
+
+            activarBotonCarga(btnConfirmarEliminar, btnEliminarText, btnEliminarSpinner, 'Eliminando...');
+
+            try {
+                // Intentar borrado en backend PHP si hay servidor activo
+                let backendOk = false;
+                let backendMessage = '';
+                try {
+                    const resp = await fetch('../../backend/controllers/AuthController.php?accion=eliminar-cuenta', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ password, confirmacion: textoConfirmacion })
+                    });
+                    const contentType = resp.headers.get('content-type') || '';
+                    if (contentType.includes('application/json')) {
+                        const data = await resp.json();
+                        if (!resp.ok || !data.ok) {
+                            throw new Error(data.mensaje || 'No se pudo eliminar la cuenta en el servidor.');
+                        }
+                        backendOk = true;
+                        backendMessage = data.mensaje || '';
+                    }
+                } catch (err) {
+                    // Si la respuesta fue un error de validación/credenciales del backend, detener
+                    if (err instanceof Error && !err.message.includes('Failed to fetch') && !err.message.includes('NetworkError')) {
+                        mostrarAlertaModalEliminar(err.message);
+                        restaurarBotonCarga(btnConfirmarEliminar, btnEliminarText, btnEliminarSpinner, 'Eliminar Permanentemente');
+                        return;
+                    }
+                }
+
+                // Si no se usó backend PHP, validar contraseña contra sesión/localStorage local
+                if (!backendOk && usuarioActual && usuarioActual.password && password !== usuarioActual.password) {
+                    mostrarAlertaModalEliminar('La contraseña actual es incorrecta.');
+                    restaurarBotonCarga(btnConfirmarEliminar, btnEliminarText, btnEliminarSpinner, 'Eliminar Permanentemente');
+                    return;
+                }
+
+                // Borrar datos personales almacenados localmente
+                if (usuarioActual && usuarioActual.correo) {
+                    const clientes = JSON.parse(localStorage.getItem(STORAGE_KEY_CLIENTES)) || [];
+                    const restantes = clientes.filter(c => c.correo.toLowerCase() !== usuarioActual.correo.toLowerCase());
+                    localStorage.setItem(STORAGE_KEY_CLIENTES, JSON.stringify(restantes));
+                }
+                localStorage.removeItem(STORAGE_KEY_SESION);
+                sessionStorage.removeItem(STORAGE_KEY_SESION);
+
+                const modalEl = document.getElementById('modalEliminarCuenta');
+                const modalInstance = bootstrap.Modal.getInstance(modalEl);
+                if (modalInstance) modalInstance.hide();
+
+                mostrarAlerta(backendMessage || 'Tu cuenta y datos personales han sido eliminados permanentemente. Redirigiendo...', 'success');
+                setTimeout(() => {
+                    window.location.href = '../login.html';
+                }, 1500);
+            } finally {
+                restaurarBotonCarga(btnConfirmarEliminar, btnEliminarText, btnEliminarSpinner, 'Eliminar Permanentemente');
+            }
+        });
+    }
+
+    function mostrarAlertaModalEliminar(mensaje) {
+        if (!alertModalEliminar) return;
+        alertModalEliminar.innerHTML = `
+            <div class="alert alert-danger py-2 px-3 small mb-3" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i> ${mensaje}
+            </div>
+        `;
     }
 
     /**

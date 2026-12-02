@@ -242,7 +242,7 @@
                                 <div class="col-md-6">
                                     <label for="passwordNuevo" class="form-label form-label-tecni">Nueva Contraseña <span class="text-danger">*</span></label>
                                     <div class="input-group">
-                                        <input type="password" class="form-control form-control-tecni border-end-0" id="passwordNuevo" placeholder="Mínimo 8 caracteres" required>
+                                        <input type="password" class="form-control form-control-tecni border-end-0" id="passwordNuevo" placeholder="Mínimo 6 caracteres" required>
                                         <button class="btn btn-eye border-start-0" type="button" id="togglePassNuevo">
                                             <i class="bi bi-eye-slash" id="iconPassNuevo"></i>
                                         </button>
@@ -269,9 +269,90 @@
                         </form>
                     </div>
 
+                    <!-- CARD 4: ZONA SEGURA - ELIMINACIÓN PERMANENTE DE CUENTA -->
+                    <div class="card card-tecni p-4 border-danger border-opacity-50" style="background-color: rgba(127, 29, 29, 0.14);">
+                        <div class="card-tecni-header mb-3" style="border-bottom-color: rgba(239, 68, 68, 0.25);">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <h5 class="fw-bold text-danger mb-1">
+                                    <i class="bi bi-exclamation-octagon-fill me-2"></i>Zona Segura: Eliminación de Cuenta
+                                </h5>
+                                <span class="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-50 px-2 py-1 small">
+                                    Acción Irreversible
+                                </span>
+                            </div>
+                            <p class="text-secondary small mb-0">Ejerce tu derecho al borrado definitivo de datos personales.</p>
+                        </div>
+
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                            <p class="small text-light opacity-75 mb-0">
+                                Al eliminar tu cuenta se borrarán de forma permanente tu perfil, credenciales, dirección, fotografía y datos asociados. Esta operación no se puede deshacer.
+                            </p>
+                            <button type="button" class="btn btn-outline-danger fw-semibold text-nowrap px-4" data-bs-toggle="modal" data-bs-target="#modalEliminarCuenta">
+                                <i class="bi bi-trash3-fill me-1"></i> Eliminar mi cuenta
+                            </button>
+                        </div>
+                    </div>
+
                 </div>
             </div>
 
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN SEGURA PARA ELIMINAR CUENTA -->
+    <div class="modal fade" id="modalEliminarCuenta" tabindex="-1" aria-labelledby="modalEliminarCuentaLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content card-tecni border-danger border-opacity-50 text-white">
+                <div class="modal-header border-bottom border-danger border-opacity-25">
+                    <h5 class="modal-title fw-bold text-danger" id="modalEliminarCuentaLabel">
+                        <i class="bi bi-shield-exclamation me-2"></i>Confirmar Eliminación Permanente
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <form id="formEliminarCuenta" novalidate>
+                    <div class="modal-body">
+                        <div class="alert alert-danger bg-danger bg-opacity-10 border-danger border-opacity-25 text-light small mb-3">
+                            <strong>Atención:</strong> Todos tus datos personales serán eliminados permanentemente y perderás el acceso a tu cuenta de inmediato.
+                        </div>
+
+                        <div id="alertModalEliminar"></div>
+
+                        <div class="mb-3">
+                            <label for="confirmarTextoEliminar" class="form-label form-label-tecni">
+                                Escribe <strong class="text-danger">ELIMINAR</strong> para confirmar <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control form-control-tecni" id="confirmarTextoEliminar" placeholder="ELIMINAR" autocomplete="off" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="passwordEliminarCuenta" class="form-label form-label-tecni">
+                                Contraseña Actual <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <input type="password" class="form-control form-control-tecni border-end-0" id="passwordEliminarCuenta" placeholder="Ingresa tu contraseña para autorizar" required>
+                                <button class="btn btn-eye border-start-0" type="button" id="togglePassEliminar">
+                                    <i class="bi bi-eye-slash" id="iconPassEliminar"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="checkAceptoBorrado" required>
+                            <label class="form-check-label small text-secondary" for="checkAceptoBorrado">
+                                Entiendo que esta acción es permanente y deseo ejercer mi derecho al borrado de mis datos personales.
+                            </label>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top border-secondary border-opacity-25">
+                        <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" id="btnConfirmarEliminar" class="btn btn-danger btn-sm px-3 d-flex align-items-center gap-2">
+                            <i class="bi bi-trash3-fill"></i>
+                            <span id="btnEliminarText">Eliminar Permanentemente</span>
+                            <span id="btnEliminarSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 

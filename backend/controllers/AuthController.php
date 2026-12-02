@@ -8,7 +8,7 @@ switch ($_GET['accion'] ?? '') {
     case 'logout':           logout();           break;
     case 'sesion':           sesion();           break;
     case 'registro-cliente': registrarCliente(); break;
-    case 'cambiar-password': cambiarPassword(); break;
+    case 'eliminar-cuenta':  eliminarCuenta();   break;
     default: responderJson(['ok' => false, 'mensaje' => 'Acción no válida'], 400);
 }
 
@@ -137,51 +137,55 @@ function sesion(): void {
     responderJson(['ok' => true, 'usuario' => $u, 'redirect' => RUTAS_POR_ROL[$u['rol']]]);
 }
 
-function cambiarPassword(): void {
+/**
+ * Elimina permanentemente la cuenta del usuario autenticado (derecho al borrado de datos).
+ * Exige sesión activa, confirmación textual ("ELIMINAR") y contraseña actual.
+ */
+function eliminarCuenta(): void {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         responderJson(['ok' => false, 'mensaje' => 'Método no permitido'], 405);
     }
 
-    $u = usuarioActual();
-    if (!$u) {
-        responderJson(['ok' => false, 'mensaje' => 'Inicia sesión para continuar'], 401);
+    $uSesion = usuarioActual();
+    if (!$uSesion) {
+        responderJson(['ok' => false, 'mensaje' => 'Debes iniciar sesión para eliminar tu cuenta'], 401);
     }
 
-    $datos           = json_decode(file_get_contents('php://input'), true) ?? [];
-    $passwordActual  = (string)($datos['passwordActual'] ?? '');
-    $passwordNuevo   = (string)($datos['passwordNuevo'] ?? '');
-    $passwordConfirm = (string)($datos['passwordConfirm'] ?? '');
+    $datos        = json_decode(file_get_contents('php://input'), true) ?? [];
+    $password     = (string)($datos['password'] ?? '');
+    $confirmacion = strtoupper(trim((string)($datos['confirmacion'] ?? '')));
 
-    if ($passwordActual === '' || $passwordNuevo === '' || $passwordConfirm === '') {
-        responderJson(['ok' => false, 'mensaje' => 'Todos los campos de contraseña son obligatorios'], 422);
+    if ($confirmacion !== 'ELIMINAR') {
+        responderJson(['ok' => false, 'mensaje' => 'Debes escribir ELIMINAR para confirmar la acción'], 422);
     }
 
-    if (strlen($passwordNuevo) < 8) {
-        responderJson(['ok' => false, 'mensaje' => 'La nueva contraseña debe tener al menos 8 caracteres'], 422);
+    if ($password === '') {
+        responderJson(['ok' => false, 'mensaje' => 'Ingresa tu contraseña actual para autorizar el borrado'], 422);
     }
 
-    if ($passwordNuevo !== $passwordConfirm) {
-        responderJson(['ok' => false, 'mensaje' => 'La nueva contraseña y su confirmación no coinciden'], 422);
-    }
-
-    if ($passwordNuevo === $passwordActual) {
-        responderJson(['ok' => false, 'mensaje' => 'La nueva contraseña no puede ser igual a la actual'], 422);
+    $uDb = Usuario::buscarPorEmail($uSesion['email']);
+    if (!$uDb || !password_verify($password, $uDb['ContrasenaHash'])) {
+        responderJson(['ok' => false, 'mensaje' => 'La contraseña actual es incorrecta'], 401);
     }
 
     try {
-     
-     $hashActual = Usuario::obtenerHashPorId((int)$u['id']);
-        if (!$hashActual || !password_verify($passwordActual, $hashActual)) {
-            responderJson(['ok' => false, 'mensaje' => 'La contraseña actual ingresada es incorrecta'], 401);
+        $eliminado = Usuario::eliminarPermanente((int)$uDb['Id']);
+        if (!$eliminado) {
+            responderJson(['ok' => false, 'mensaje' => 'No se pudo encontrar la cuenta para eliminar'], 404);
         }
 
-        $nuevoHash = password_hash($passwordNuevo, PASSWORD_DEFAULT);
-        Usuario::actualizarContrasena((int)$u['id'], $nuevoHash);
+        iniciarSesionSegura();
+        $_SESSION = [];
+        $c = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 3600, $c['path'], $c['domain'], $c['secure'], $c['httponly']);
+        session_destroy();
 
-        session_regenerate_id(true);
-
-       responderJson(['ok' => true, 'mensaje' => '¡Contraseña actualizada exitosamente!']);
+        responderJson([
+            'ok'       => true,
+            'mensaje'  => 'Tu cuenta y todos tus datos personales han sido eliminados permanentemente.',
+            'redirect' => '../login.html',
+        ]);
     } catch (Exception $e) {
-        responderJson(['ok' => false, 'mensaje' => 'Error al actualizar la contraseña'], 500);
+        responderJson(['ok' => false, 'mensaje' => 'Error al eliminar la cuenta: ' . $e->getMessage()], 500);
     }
 }

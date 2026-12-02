@@ -26,20 +26,56 @@ class Usuario {
         return $st->fetch() ?: null;
     }
 
-        public static function obtenerHashPorId(int $id): ?string {
-        $sql = 'SELECT ContrasenaHash FROM Usuarios WHERE Id = ? LIMIT 1';
+    public static function eliminarPermanente(int $usuarioId): bool {
         $conexion = obtenerConexion();
-        $st = $conexion->prepare($sql);
-        $st->execute([$id]);
-        $fila = $st->fetch();
-        return $fila ? $fila['ContrasenaHash'] : null;
-    }
+        try {
+            $conexion->beginTransaction();
 
-    public static function actualizarContrasena(int $id, string $nuevoHash): bool {
-        $sql = 'UPDATE Usuarios SET ContrasenaHash = ? WHERE Id = ?';
-        $conexion = obtenerConexion();
-        $st = $conexion->prepare($sql);
-        return $st->execute([$nuevoHash, $id]);
+            // Obtener Id de perfil Cliente si existe
+            $stCliente = $conexion->prepare('SELECT Id FROM Clientes WHERE UsuarioId = ? LIMIT 1');
+            $stCliente->execute([$usuarioId]);
+            $cliente = $stCliente->fetch();
+
+            // Eliminar mensajes de chat donde participe el usuario
+            $stChat = $conexion->prepare('DELETE FROM MensajesChat WHERE UsuarioRemitenteId = ? OR UsuarioReceptorId = ?');
+            $stChat->execute([$usuarioId, $usuarioId]);
+
+            if ($cliente) {
+                $clienteId = (int)$cliente['Id'];
+
+                // Eliminar notificaciones asociadas a sus solicitudes
+                $stNotifSol = $conexion->prepare(
+                    'DELETE FROM Notificaciones WHERE SolicitudServicioId IN (SELECT Id FROM SolicitudesServicio WHERE ClienteId = ?)'
+                );
+                $stNotifSol->execute([$clienteId]);
+
+                // Eliminar reseñas y solicitudes del cliente
+                $stResenas = $conexion->prepare('DELETE FROM Resenas WHERE ClienteId = ?');
+                $stResenas->execute([$clienteId]);
+
+                $stSolicitudes = $conexion->prepare('DELETE FROM SolicitudesServicio WHERE ClienteId = ?');
+                $stSolicitudes->execute([$clienteId]);
+            }
+
+            // Eliminar notificaciones directas del usuario
+            $stNotif = $conexion->prepare('DELETE FROM Notificaciones WHERE UsuarioId = ?');
+            $stNotif->execute([$usuarioId]);
+
+            // Eliminar perfil cliente y registro principal de usuario
+            $stDelCliente = $conexion->prepare('DELETE FROM Clientes WHERE UsuarioId = ?');
+            $stDelCliente->execute([$usuarioId]);
+
+            $stDelUsuario = $conexion->prepare('DELETE FROM Usuarios WHERE Id = ?');
+            $stDelUsuario->execute([$usuarioId]);
+
+            $conexion->commit();
+            return $stDelUsuario->rowCount() > 0;
+        } catch (Exception $e) {
+            if ($conexion->inTransaction()) {
+                $conexion->rollBack();
+            }
+            throw $e;
+        }
     }
 }
 
