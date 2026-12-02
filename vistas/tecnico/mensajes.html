@@ -7,15 +7,50 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <style>
-        body { background-color: #060b14; color: #ffffff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        .navbar-custom { background-color: #09101d; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
-        .card-panel { background-color: #0b1324; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; }
-        .box-interno { background-color: #111a2e; border: 1px solid #1e293b; border-radius: 10px; }
-        .subnav-panel { background-color: #0b1324; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; }
-        .subnav-panel .btn-tab { color: #94a3b8; font-size: 13px; font-weight: 600; border-radius: 8px; text-decoration: none; }
-        .subnav-panel .btn-tab.active { background-color: #0d6efd; color: #ffffff; }
-        .form-control { background-color: #111a2e !important; border: 1px solid #1e293b !important; color: #ffffff !important; }
-        .footer-custom { background-color: #050911; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+        body {
+            background-color: #060b14;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar-custom {
+            background-color: #09101d;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .card-panel {
+            background-color: #0b1324;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+        }
+        .box-interno {
+            background-color: #111a2e;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+        }
+        .subnav-panel {
+            background-color: #0b1324;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+        }
+        .subnav-panel .btn-tab {
+            color: #94a3b8;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+        .subnav-panel .btn-tab.active {
+            background-color: #0d6efd;
+            color: #ffffff;
+        }
+        .form-control {
+            background-color: #111a2e !important;
+            border: 1px solid #1e293b !important;
+            color: #ffffff !important;
+        }
+        .footer-custom {
+            background-color: #050911;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
     </style>
 </head>
 <body>
@@ -31,48 +66,59 @@
                     <i class="bi bi-tools me-1"></i> Mi Panel de Técnico
                 </a>
             </div>
+            <div class="dropdown">
+                <button class="btn btn-dark btn-sm dropdown-toggle rounded-pill px-3 border-secondary" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-person-circle me-1 text-info"></i> <span id="navUsuarioNombre">Carlos Mendoza</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+                    <li><a class="dropdown-item" href="perfil.html">Mi Perfil</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="../login.html">Cerrar Sesión</a></li>
+                </ul>
+            </div>
         </div>
     </nav>
 
     <div class="container my-4">
-        <!-- Submenú -->
-        <div class="subnav-panel p-2 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div class="d-flex flex-wrap gap-2">
-                <a href="panel_technician.html" class="btn btn-tab px-3 py-2"><i class="bi bi-grid-1x2 me-1"></i> Panel del Técnico</a>
-                <a href="servicios.html" class="btn btn-tab px-3 py-2"><i class="bi bi-sliders me-1"></i> Servicios y Tarifas</a>
-                <a href="mensajes.html" class="btn btn-tab active px-3 py-2"><i class="bi bi-chat-dots me-1"></i> Centro de Mensajes</a>
-                <a href="catalogo.html" class="btn btn-tab px-3 py-2"><i class="bi bi-briefcase me-1"></i> Mi Catálogo de Trabajos</a>
-                <a href="perfil.html" class="btn btn-tab px-3 py-2"><i class="bi bi-person-gear me-1"></i> Mi Perfil y Cuenta</a>
-            </div>
-        </div>
+        <!-- Barra modular _TechnicianNav -->
+        <div id="technicianNavContainer"></div>
 
-        <div class="card-panel p-4">
+        <div class="card-panel p-4 mb-5">
             <h4 class="fw-bold text-white mb-2"><i class="bi bi-chat-dots text-info me-2"></i> Centro de Mensajes y Chat</h4>
-            <p class="text-secondary small mb-4">Comunícate directamente con tus clientes sobre sus solicitudes.</p>
+            <p class="text-secondary small mb-4">Comunícate directamente con tus clientes acerca de sus solicitudes y cotizaciones.</p>
             
             <div class="row g-3">
                 <div class="col-md-4">
-                    <div class="box-interno p-3" style="height: 400px; overflow-y: auto;">
-                        <h6 class="fw-bold text-white mb-3">Conversaciones</h6>
-                        <div class="p-2 rounded bg-dark border border-secondary mb-2" style="cursor: pointer;">
-                            <strong class="text-white d-block">Juan Esteban Galvis</strong>
-                            <span class="text-secondary small">Perfecto, aquí te espero...</span>
+                    <div class="box-interno p-3" style="height: 420px; overflow-y: auto;">
+                        <h6 class="fw-bold text-white mb-3">Conversaciones Activas</h6>
+                        <div class="p-2 rounded bg-dark border border-info mb-2" style="cursor: pointer;">
+                            <div class="d-flex justify-content-between">
+                                <strong class="text-white small">Juan Esteban Galvis</strong>
+                                <span class="badge bg-info bg-opacity-25 text-info">#5</span>
+                            </div>
+                            <span class="text-secondary small d-block text-truncate">Plomería de los baños dañada</span>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-8">
-                    <div class="box-interno p-3 d-flex flex-column justify-content-between" style="height: 400px;">
-                        <div>
-                            <h6 class="fw-bold text-white border-bottom border-secondary pb-2 mb-3">Chat con Juan Esteban Galvis</h6>
-                            <div class="text-secondary small">
-                                <p class="bg-dark p-2 rounded w-75 text-light">Hola Pedro, ¿puedes venir hoy en la mañana?</p>
-                                <p class="bg-primary bg-opacity-25 text-info p-2 rounded w-75 ms-auto">Hola María, claro que sí, estaré allá sobre las 10:00 AM.</p>
+                    <div class="box-interno p-3 d-flex flex-column justify-content-between" style="height: 420px;">
+                        <div style="overflow-y: auto;">
+                            <h6 class="fw-bold text-white border-bottom border-secondary pb-2 mb-3">
+                                Chat con Juan Esteban Galvis <span class="text-info small">(Orden #5)</span>
+                            </h6>
+                            <div class="text-secondary small d-flex flex-column gap-2" id="chatHistorial">
+                                <div class="bg-dark p-2 rounded w-75 text-light">
+                                    Hola, ¿puedes venir hoy a revisar la tubería del baño?
+                                </div>
+                                <div class="bg-primary bg-opacity-25 text-info p-2 rounded w-75 ms-auto">
+                                    ¡Hola! Sí señor, ya revisé tu solicitud y te envié la cotización desde mi panel.
+                                </div>
                             </div>
                         </div>
-                        <div class="input-group">
-                            <input type="text" class="form-control" placeholder="Escribe un mensaje...">
-                            <button class="btn btn-primary"><i class="bi bi-send-fill"></i></button>
-                        </div>
+                        <form id="formEnviarMensaje" class="input-group mt-3">
+                            <input type="text" id="inputMensajeChat" class="form-control" placeholder="Escribe un mensaje al cliente..." required>
+                            <button type="submit" class="btn btn-primary px-3"><i class="bi bi-send-fill"></i></button>
+                        </form>
                     </div>
                 </div>
             </div>
@@ -80,9 +126,39 @@
     </div>
 
     <footer class="footer-custom py-4 mt-5 text-center text-secondary small">
-        © 2026 <strong>TecniConecta</strong>. Duitama, Boyacá.
+        © 2026 <strong>TecniConecta</strong>. Red Oficial de Servicios Técnicos Profesionales en Duitama.
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const navContainer = document.getElementById('technicianNavContainer');
+            if (navContainer) {
+                const res = await fetch('_TechnicianNav.html');
+                if (res.ok) {
+                    navContainer.innerHTML = await res.text();
+                    navContainer.querySelector('[data-nav="mensajes"]')?.classList.add('active');
+                }
+            }
+
+            const formChat = document.getElementById('formEnviarMensaje');
+            const inputChat = document.getElementById('inputMensajeChat');
+            const historial = document.getElementById('chatHistorial');
+
+            if (formChat && inputChat && historial) {
+                formChat.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const texto = inputChat.value.trim();
+                    if (!texto) return;
+
+                    const burbuja = document.createElement('div');
+                    burbuja.className = 'bg-primary bg-opacity-25 text-info p-2 rounded w-75 ms-auto';
+                    burbuja.textContent = texto;
+                    historial.appendChild(burbuja);
+                    inputChat.value = '';
+                });
+            }
+        });
+    </script>
 </body>
 </html>

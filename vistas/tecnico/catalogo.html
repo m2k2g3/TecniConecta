@@ -7,15 +7,50 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <style>
-        body { background-color: #060b14; color: #ffffff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        .navbar-custom { background-color: #09101d; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
-        .card-panel { background-color: #0b1324; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; }
-        .box-interno { background-color: #111a2e; border: 1px solid #1e293b; border-radius: 10px; }
-        .subnav-panel { background-color: #0b1324; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; }
-        .subnav-panel .btn-tab { color: #94a3b8; font-size: 13px; font-weight: 600; border-radius: 8px; text-decoration: none; }
-        .subnav-panel .btn-tab.active { background-color: #0d6efd; color: #ffffff; }
-        .form-control { background-color: #111a2e !important; border: 1px solid #1e293b !important; color: #ffffff !important; }
-        .footer-custom { background-color: #050911; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+        body {
+            background-color: #060b14;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar-custom {
+            background-color: #09101d;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .card-panel {
+            background-color: #0b1324;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+        }
+        .box-interno {
+            background-color: #111a2e;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+        }
+        .subnav-panel {
+            background-color: #0b1324;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+        }
+        .subnav-panel .btn-tab {
+            color: #94a3b8;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+        .subnav-panel .btn-tab.active {
+            background-color: #0d6efd;
+            color: #ffffff;
+        }
+        .form-control {
+            background-color: #111a2e !important;
+            border: 1px solid #1e293b !important;
+            color: #ffffff !important;
+        }
+        .footer-custom {
+            background-color: #050911;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
     </style>
 </head>
 <body>
@@ -31,78 +66,73 @@
                     <i class="bi bi-tools me-1"></i> Mi Panel de Técnico
                 </a>
             </div>
+            <div class="dropdown">
+                <button class="btn btn-dark btn-sm dropdown-toggle rounded-pill px-3 border-secondary" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-person-circle me-1 text-info"></i> <span id="navUsuarioNombre">Técnico</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+                    <li><a class="dropdown-item" href="perfil.html">Mi Perfil</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="../login.html">Cerrar Sesión</a></li>
+                </ul>
+            </div>
         </div>
     </nav>
 
     <div class="container my-4">
-        <!-- Submenú -->
-        <div class="subnav-panel p-2 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div class="d-flex flex-wrap gap-2">
-                <a href="panel_technician.html" class="btn btn-tab px-3 py-2"><i class="bi bi-grid-1x2 me-1"></i> Panel del Técnico</a>
-                <a href="servicios.html" class="btn btn-tab px-3 py-2"><i class="bi bi-sliders me-1"></i> Servicios y Tarifas</a>
-                <a href="mensajes.html" class="btn btn-tab px-3 py-2"><i class="bi bi-chat-dots me-1"></i> Centro de Mensajes</a>
-                <a href="catalogo.html" class="btn btn-tab active px-3 py-2"><i class="bi bi-briefcase me-1"></i> Mi Catálogo de Trabajos</a>
-                <a href="perfil.html" class="btn btn-tab px-3 py-2"><i class="bi bi-person-gear me-1"></i> Mi Perfil y Cuenta</a>
-            </div>
-        </div>
+        <!-- Barra _TechnicianNav integrada -->
+        <div id="technicianNavContainer"></div>
 
-        <div class="card-panel p-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="card-panel p-4 mb-5">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
                 <div>
-                    <h4 class="fw-bold text-white m-0"><i class="bi bi-briefcase text-info me-2"></i> Mi Catálogo de Trabajos</h4>
-                    <p class="text-secondary small m-0">Administra tus trabajos publicados para atraer más clientes.</p>
+                    <h4 class="fw-bold text-white m-0"><i class="bi bi-briefcase text-info me-2"></i> Mi Catálogo y Portafolio de Trabajos</h4>
+                    <p class="text-secondary small m-0">Publica fotografías, títulos, precios referenciales en COP y descripciones de tus trabajos en Duitama.</p>
                 </div>
-                <button class="btn btn-primary btn-sm rounded-pill px-3 py-2 fw-bold" data-bs-toggle="modal" data-bs-target="#modalNuevoTrabajo">
+                <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 py-2 fw-bold" data-bs-toggle="modal" data-bs-target="#modalNuevoTrabajo">
                     <i class="bi bi-plus-circle me-1"></i> Publicar Nuevo Trabajo
                 </button>
             </div>
 
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <div class="box-interno overflow-hidden h-100 d-flex flex-column justify-content-between">
-                        <div>
-                            <img src="https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=600&q=80" class="w-100" style="height: 170px; object-fit: cover;">
-                            <div class="p-3">
-                                <h6 class="fw-bold text-white mb-2">Destape de Cañerías con Sonda Eléctrica</h6>
-                                <p class="text-secondary small mb-0">Destape y sondeo electromecánico sin romper pisos.</p>
-                            </div>
-                        </div>
-                        <div class="p-3 pt-0 d-flex justify-content-between align-items-center">
-                            <strong class="text-success fs-5">$85.000 COP</strong>
-                            <button class="btn btn-outline-danger btn-sm rounded-circle"><i class="bi bi-trash"></i></button>
-                        </div>
-                    </div>
+            <!-- Galería exclusiva del técnico en sesión -->
+            <div class="row g-4" id="gridCatalogo">
+                <div class="col-12">
+                    <p class="text-secondary text-center py-4 mb-0">Cargando tu portafolio...</p>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Modal Publicar Trabajo -->
-    <div class="modal fade" id="modalNuevoTrabajo" tabindex="-1">
+    <!-- Modal: Formulario con título, descripción, precio en COP y carga de imagen -->
+    <div class="modal fade" id="modalNuevoTrabajo" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content" style="background-color: #0b1324; border: 1px solid #1e293b; color: white;">
+            <div class="modal-content" style="background-color: #0b1324; border: 1px solid #1e293b; color: #ffffff;">
                 <div class="modal-header border-secondary border-opacity-25">
                     <h5 class="modal-title fw-bold">Publicar Nuevo Trabajo</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
-                <form id="formNuevoTrabajo">
+                <form id="formNuevoTrabajo" enctype="multipart/form-data">
                     <div class="modal-body">
                         <div class="mb-3">
                             <label class="form-label text-secondary small">Título del Trabajo *</label>
-                            <input type="text" class="form-control" name="titulo" required>
+                            <input type="text" class="form-control" name="titulo" placeholder="Ej. Instalación de tablero eléctrico" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label text-secondary small">Descripción</label>
-                            <textarea class="form-control" name="descripcion" rows="3"></textarea>
+                            <textarea class="form-control" name="descripcion" rows="3" placeholder="Describe el servicio realizado, materiales o garantía..."></textarea>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label text-secondary small">Precio de Referencia (COP) *</label>
-                            <input type="number" class="form-control" name="precio" required>
+                            <label class="form-label text-secondary small">Precio Referencial (COP) *</label>
+                            <input type="number" class="form-control" name="precio" min="1000" step="500" placeholder="Ej. 85000" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label text-secondary small">Fotografía del Trabajo (JPG, PNG, WEBP - máx. 10 MB)</label>
+                            <input type="file" class="form-control form-control-sm" name="imagen" accept=".jpg,.jpeg,.png,.webp">
                         </div>
                     </div>
                     <div class="modal-footer border-secondary border-opacity-25">
                         <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-4">Publicar</button>
+                        <button type="submit" class="btn btn-primary btn-sm px-4 fw-bold">Publicar</button>
                     </div>
                 </form>
             </div>
@@ -110,9 +140,10 @@
     </div>
 
     <footer class="footer-custom py-4 mt-5 text-center text-secondary small">
-        © 2026 <strong>TecniConecta</strong>. Duitama, Boyacá.
+        © 2026 <strong>TecniConecta</strong>. Red Oficial de Servicios Técnicos Profesionales en Duitama.
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../../assets/js/tecnico/catalogo.js"></script>
 </body>
 </html>

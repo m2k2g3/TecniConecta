@@ -1,137 +1,304 @@
-document.addEventListener("DOMContentLoaded", async () => {
+// assets/js/tecnico/dashboard.js
+const API_DASHBOARD = '../../backend/controllers/TecnicoDashboardController.php';
+
+function formatearCOP(valor) {
+    const numero = Number(valor);
+    if (!Number.isFinite(numero) || numero <= 0) return null;
+    return `$${numero.toLocaleString('es-CO')} COP`;
+}
+
+function obtenerBadgeEstado(estado) {
+    switch (estado) {
+        case 'Pendiente':
+            return '<span class="badge bg-warning bg-opacity-25 text-warning border border-warning rounded-pill">Cotización Pendiente</span>';
+        case 'Aceptado':
+            return '<span class="badge bg-info bg-opacity-25 text-info border border-info rounded-pill">Aceptado / En Ruta</span>';
+        case 'EnProceso':
+            return '<span class="badge bg-primary bg-opacity-25 text-info border border-primary rounded-pill">En Ejecución</span>';
+        case 'Completado':
+            return '<span class="badge bg-success bg-opacity-25 text-success border border-success rounded-pill">Completado</span>';
+        case 'Cancelado':
+            return '<span class="badge bg-danger bg-opacity-25 text-danger border border-danger rounded-pill">Cancelado</span>';
+        default:
+            return `<span class="badge bg-secondary rounded-pill">${estado}</span>`;
+    }
+}
+
+async function cargarBarraNavegacion(navActiva = 'panel') {
+    const contenedorNav = document.getElementById('technicianNavContainer');
+    if (!contenedorNav) return;
+
     try {
-        // Petición al backend para traer los datos del técnico (ID 1 de prueba)
-        const respuesta = await fetch('../../backend/controllers/TecnicoDashboardController.php?id=1');
+        const res = await fetch('_TechnicianNav.html');
+        if (res.ok) {
+            contenedorNav.innerHTML = await res.text();
+            const linkActivo = contenedorNav.querySelector(`[data-nav="${navActiva}"]`);
+            if (linkActivo) {
+                linkActivo.classList.add('active');
+            }
+        }
+    } catch (err) {
+        console.error('Error cargando _TechnicianNav.html:', err);
+    }
+}
+
+async function cargarDashboard(tecnicoId = null) {
+    try {
+        const url = tecnicoId
+            ? `${API_DASHBOARD}?id=${encodeURIComponent(tecnicoId)}`
+            : API_DASHBOARD;
+
+        const respuesta = await fetch(url);
         const resultado = await respuesta.json();
 
         if (!resultado.success) {
-            throw new Error(resultado.message);
+            throw new Error(resultado.message || 'No se pudieron cargar los datos del panel.');
         }
 
         const { tecnico, catalogo, solicitudes, estadisticas } = resultado;
 
-        // 1. Rellenar Información del Perfil
-        document.querySelector("h4.fw-bold.text-white").textContent = tecnico.NombreCompleto;
-        document.querySelector(".text-light.small.mb-1 strong").textContent = `${tecnico.CategoriaNombre} - ${tecnico.ServiciosOfrecidos ?? ''}`;
-        
-        // Actualizar estadísticas de texto en el perfil
-        const spansPerfil = document.querySelectorAll(".card-panel .d-flex.flex-wrap.gap-3.text-secondary.small span");
-        if (spansPerfil.length >= 3) {
-            spansPerfil[0].innerHTML = `<i class="bi bi-star-fill text-warning me-1"></i> Calificación: <strong class="text-white">${Number(tecnico.CalificacionPromedio).toFixed(1)} / 5.0</strong>`;
-            spansPerfil[1].innerHTML = `<i class="bi bi-award text-info me-1"></i> Experiencia: <strong class="text-white">${tecnico.AnosExperiencia} Años</strong>`;
-            spansPerfil[2].innerHTML = `<i class="bi bi-telephone text-success me-1"></i> Tel: <strong class="text-white">${tecnico.Telefono}</strong>`;
+        // 1. Perfil del técnico
+        const nombreEl = document.getElementById('tecnicoNombre');
+        const especialidadEl = document.getElementById('tecnicoEspecialidad');
+        const califEl = document.getElementById('tecnicoCalificacion');
+        const expEl = document.getElementById('tecnicoExperiencia');
+        const telEl = document.getElementById('tecnicoTelefono');
+        const navUsuarioEl = document.getElementById('navUsuarioNombre');
+
+        if (nombreEl) nombreEl.textContent = tecnico.NombreCompleto;
+        if (navUsuarioEl) navUsuarioEl.textContent = tecnico.NombreCompleto;
+        if (especialidadEl) {
+            especialidadEl.textContent = `${tecnico.CategoriaNombre}${tecnico.ServiciosOfrecidos ? ' - ' + tecnico.ServiciosOfrecidos : ''}`;
+        }
+        if (califEl) califEl.textContent = `${Number(tecnico.CalificacionPromedio).toFixed(1)} / 5.0`;
+        if (expEl) expEl.textContent = `${tecnico.AnosExperiencia} Años`;
+        if (telEl) telEl.textContent = tecnico.Telefono || 'No registrado';
+
+        // 2. Ubicación y tarifas
+        const dirEl = document.getElementById('direccionTaller');
+        const tarifaBaseEl = document.getElementById('tarifaBaseVisita');
+        const tarifaHoraEl = document.getElementById('tarifaHoraMax');
+        const notasPagoEl = document.getElementById('notasExpectativaPago');
+
+        if (dirEl) {
+            dirEl.textContent = tecnico.TieneUbicacionFisica == 1
+                ? (tecnico.DireccionFisica || 'Punto físico activo en Duitama')
+                : 'Atención a domicilio en Duitama';
+        }
+        if (tarifaBaseEl) tarifaBaseEl.textContent = formatearCOP(tecnico.PrecioBaseVisita) || '$0 COP';
+        if (tarifaHoraEl) tarifaHoraEl.textContent = formatearCOP(tecnico.TarifaPorHoraMax) || 'No definida';
+        if (notasPagoEl && tecnico.NotasExpectativaPago) {
+            notasPagoEl.textContent = tecnico.NotasExpectativaPago;
         }
 
-        // 2. Rellenar Modalidad y Tarifas
-        if (tecnico.TieneUbicacionFisica == 1) {
-            document.querySelector(".box-interno strong").textContent = tecnico.DireccionFisica || "No especificada";
-        }
-        
-        // Tarifas
-        const h4Tarifas = document.querySelectorAll(".box-interno h4");
-        if (h4Tarifas.length >= 2) {
-            h4Tarifas[0].textContent = `$${Number(tecnico.PrecioBaseVisita).toLocaleString("es-CO")} COP`;
-            h4Tarifas[1].textContent = tecnico.TarifaPorHoraMax ? `$${Number(tecnico.TarifaPorHoraMax).toLocaleString("es-CO")} COP` : "No definida";
-        }
+        // 3. Contadores: Cotizaciones Pendientes y Trabajos en Ejecución
+        const statTotalEl = document.getElementById('statTotalSolicitudes');
+        const statCotPendientesEl = document.getElementById('statCotizacionesPendientes');
+        const statEnEjecucionEl = document.getElementById('statTrabajosEnEjecucion');
+        const statIngresosEl = document.getElementById('statIngresosMes');
 
-        // 3. Rellenar Tarjetas de Resumen (Estadísticas)
-        const statNums = document.querySelectorAll(".stat-card h3");
-        if (statNums.length >= 4) {
-            statNums[0].textContent = estadisticas.totales;
-            statNums[1].textContent = estadisticas.pendientes;
-            statNums[2].textContent = estadisticas.publicados;
-            statNums[3].textContent = `$${estadisticas.ingresosMes.toLocaleString("es-CO")}`;
-        }
+        if (statTotalEl) statTotalEl.textContent = estadisticas.totales;
+        if (statCotPendientesEl) statCotPendientesEl.textContent = estadisticas.cotizacionesPendientes;
+        if (statEnEjecucionEl) statEnEjecucionEl.textContent = estadisticas.trabajosEnEjecucion;
+        if (statIngresosEl) statIngresosEl.textContent = `$${Number(estadisticas.ingresosMes).toLocaleString('es-CO')}`;
 
-        // 4. Renderizar Catálogo Dinámicamente
-        const contenedorCatalogo = document.querySelector("#catalogo .row.g-4");
-        if (contenedorCatalogo) {
-            contenedorCatalogo.innerHTML = ""; // Limpiar estáticos
-            
-            if (catalogo.length === 0) {
-                contenedorCatalogo.innerHTML = `<p class="text-secondary text-center py-3">No tienes trabajos publicados en tu catálogo.</p>`;
-            } else {
-                catalogo.forEach(item => {
-                    const imagenSrc = item.UrlImagen ? `../../${item.UrlImagen}` : "https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=600&q=80";
-                    const col = document.createElement("div");
-                    col.className = "col-md-4";
-                    col.innerHTML = `
-                        <div class="box-interno overflow-hidden h-100 d-flex flex-column justify-content-between">
-                            <div>
-                                <div class="position-relative">
-                                    <img src="${imagenSrc}" class="w-100" style="height: 170px; object-fit: cover;" alt="Trabajo">
-                                    <span class="badge bg-dark bg-opacity-75 position-absolute top-0 end-0 m-2">${item.FechaCreacion.split(' ')[0]}</span>
-                                </div>
-                                <div class="p-3">
-                                    <h6 class="fw-bold text-white mb-2">${item.Titulo}</h6>
-                                    <p class="text-secondary small mb-0">${item.Descripcion ?? ''}</p>
-                                </div>
-                            </div>
-                            <div class="p-3 pt-0 d-flex justify-content-between align-items-center">
-                                <div>
-                                    <span class="text-secondary d-block" style="font-size: 10px;">Precio / Cotización Ref:</span>
-                                    <strong class="text-success fs-5">$${Number(item.Precio).toLocaleString("es-CO")} COP</strong>
-                                </div>
-                                <button class="btn btn-outline-danger btn-sm rounded-circle"><i class="bi bi-trash"></i></button>
-                            </div>
-                        </div>
-                    `;
-                    contenedorCatalogo.appendChild(col);
-                });
-            }
-        }
+        // 4. Renderizar catálogo
+        renderizarCatalogo(catalogo);
 
-        // 5. Renderizar Tabla de Solicitudes Dinámicamente
-        const tbodySolicitudes = document.querySelector(".table-custom tbody");
-        if (tbodySolicitudes) {
-            tbodySolicitudes.innerHTML = ""; // Limpiar estáticas
-
-            if (solicitudes.length === 0) {
-                tbodySolicitudes.innerHTML = `<tr><td colspan="8" class="text-center text-secondary py-3">No tienes solicitudes de clientes asignadas.</td></tr>`;
-            } else {
-                solicitudes.forEach(sol => {
-                    const tr = document.createElement("tr");
-                    tr.innerHTML = `
-                        <td><span class="badge bg-info bg-opacity-25 text-info">#${sol.Id}</span></td>
-                        <td>
-                            <strong class="d-block text-white">${sol.NombreCliente}</strong>
-                            <span class="text-secondary small"><i class="bi bi-wallet2 me-1"></i> ${sol.MetodoPago ?? 'No especificado'}</span>
-                        </td>
-                        <td>
-                            <span class="text-info small d-block"><i class="bi bi-tools me-1"></i> ${sol.TipoServicio}</span>
-                            <span class="text-secondary small"><i class="bi bi-geo-alt text-danger me-1"></i> ${sol.Direccion ?? 'Local'}</span>
-                        </td>
-                        <td>
-                            <strong class="d-block text-white">${sol.DescripcionProblema}</strong>
-                            <span class="text-secondary small d-block">Specs: ${sol.Especificaciones ?? 'Ninguna'}</span>
-                            <span class="badge bg-warning bg-opacity-25 text-warning border border-warning mt-1">${sol.NivelUrgencia}</span>
-                        </td>
-                        <td class="text-secondary small">
-                            <i class="bi bi-clock me-1"></i> ${sol.FechaProgramada ?? 'Por definir'}
-                        </td>
-                        <td>
-                            <strong class="text-success">${sol.CostoEstimado ? '$' + Number(sol.CostoEstimado).toLocaleString("es-CO") : 'Por Cotizar'}</strong>
-                        </td>
-                        <td>
-                            <span class="badge bg-warning bg-opacity-25 text-warning rounded-pill">${sol.Estado}</span>
-                        </td>
-                        <td>
-                            <button class="btn btn-warning btn-sm fw-bold w-100 mb-1 text-dark"><i class="bi bi-calculator me-1"></i> Cotizar</button>
-                            <div class="d-flex gap-1">
-                                <select class="form-select form-select-sm bg-dark text-light border-secondary" style="font-size: 11px;">
-                                    <option>${sol.Estado}</option>
-                                </select>
-                                <button class="btn btn-outline-secondary btn-sm"><i class="bi bi-eye"></i></button>
-                                <button class="btn btn-outline-secondary btn-sm"><i class="bi bi-chat"></i></button>
-                            </div>
-                        </td>
-                    `;
-                    tbodySolicitudes.appendChild(tr);
-                });
-            }
-        }
+        // 5. Renderizar solicitudes con formulario de cotización COP y avance de estado
+        renderizarSolicitudes(solicitudes, resultado.tecnicoId);
 
     } catch (error) {
-        console.error("Error al cargar los datos del panel:", error);
+        console.error('Error al cargar el panel:', error);
+        const tbody = document.getElementById('tbodySolicitudes');
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger py-3">${error.message}</td></tr>`;
+        }
     }
+}
+
+function renderizarCatalogo(catalogo) {
+    const contenedor = document.getElementById('gridCatalogoPanel');
+    if (!contenedor) return;
+
+    if (!Array.isArray(catalogo) || catalogo.length === 0) {
+        contenedor.innerHTML = `<div class="col-12"><p class="text-secondary text-center py-3 mb-0">No tienes trabajos publicados en tu catálogo.</p></div>`;
+        return;
+    }
+
+    contenedor.innerHTML = catalogo.map(item => {
+        const imgSrc = item.UrlImagen
+            ? `../../${item.UrlImagen}`
+            : 'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=600&q=80';
+        const fecha = item.FechaCreacion ? String(item.FechaCreacion).split(' ')[0] : '';
+
+        return `
+            <div class="col-md-4">
+                <div class="box-interno overflow-hidden h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="position-relative">
+                            <img src="${imgSrc}" class="w-100" style="height: 170px; object-fit: cover;" alt="${item.Titulo}">
+                            <span class="badge bg-dark bg-opacity-75 position-absolute top-0 end-0 m-2">${fecha}</span>
+                        </div>
+                        <div class="p-3">
+                            <h6 class="fw-bold text-white mb-2">${item.Titulo}</h6>
+                            <p class="text-secondary small mb-0">${item.Descripcion ?? ''}</p>
+                        </div>
+                    </div>
+                    <div class="p-3 pt-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-secondary d-block" style="font-size: 10px;">Precio / Cotización Ref:</span>
+                            <strong class="text-success fs-5">${formatearCOP(item.Precio) ?? '$0 COP'}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderizarSolicitudes(solicitudes, tecnicoId) {
+    const tbody = document.getElementById('tbodySolicitudes');
+    if (!tbody) return;
+
+    if (!Array.isArray(solicitudes) || solicitudes.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-secondary py-4">No tienes órdenes asignadas actualmente.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = solicitudes.map(sol => {
+        const valorFormateado = formatearCOP(sol.CostoEstimado);
+        const puedeCotizar = sol.Estado !== 'Completado' && sol.Estado !== 'Cancelado';
+        const tieneSiguienteEstado = Boolean(sol.SiguienteEstadoBD);
+
+        const bloqueCotizacion = puedeCotizar ? `
+            <form class="form-cotizacion-cop mb-2" data-solicitud-id="${sol.Id}">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-dark text-success border-secondary">$</span>
+                    <input type="number" min="1000" step="500" name="monto_cop"
+                           class="form-control form-control-sm bg-dark text-white border-secondary"
+                           placeholder="Valor COP" value="${sol.CostoEstimado ? Number(sol.CostoEstimado) : ''}" required>
+                    <button type="submit" class="btn btn-warning btn-sm fw-bold text-dark" title="Emitir cotización en COP">
+                        Cotizar
+                    </button>
+                </div>
+            </form>
+        ` : '';
+
+        const botonAvance = tieneSiguienteEstado ? `
+            <button type="button"
+                    class="btn btn-primary btn-sm fw-bold w-100 btn-avanzar-estado"
+                    data-solicitud-id="${sol.Id}"
+                    data-siguiente-etiqueta="${sol.EtiquetaSiguienteEstado}">
+                <i class="bi bi-arrow-right-circle me-1"></i> ${sol.EtiquetaSiguienteEstado}
+            </button>
+        ` : `<span class="badge bg-success bg-opacity-25 text-success w-100 py-2">Flujo Finalizado</span>`;
+
+        return `
+            <tr data-orden-id="${sol.Id}">
+                <td><span class="badge bg-info bg-opacity-25 text-info">#${sol.Id}</span></td>
+                <td>
+                    <strong class="d-block text-white">${sol.NombreCliente}</strong>
+                    <span class="text-secondary small"><i class="bi bi-wallet2 me-1"></i> ${sol.MetodoPago ?? 'Por acordar'}</span>
+                </td>
+                <td>
+                    <span class="text-info small d-block"><i class="bi bi-tools me-1"></i> ${sol.TipoServicio}</span>
+                    <span class="text-secondary small"><i class="bi bi-geo-alt text-danger me-1"></i> ${sol.Direccion ?? 'Local / Taller'}</span>
+                </td>
+                <td>
+                    <strong class="d-block text-white">${sol.DescripcionProblema}</strong>
+                    <span class="text-secondary small d-block">Specs: ${sol.Especificaciones ?? 'Ninguna'}</span>
+                    <span class="badge bg-warning bg-opacity-25 text-warning border border-warning mt-1">${sol.NivelUrgencia}</span>
+                </td>
+                <td class="text-secondary small">
+                    <i class="bi bi-clock me-1"></i> ${sol.FechaProgramada ?? 'Por definir'}
+                </td>
+                <td>
+                    ${valorFormateado
+                        ? `<strong class="text-success">${valorFormateado}</strong>`
+                        : `<span class="badge bg-warning bg-opacity-10 text-warning border border-warning">Por Cotizar</span>`
+                    }
+                </td>
+                <td>
+                    ${obtenerBadgeEstado(sol.Estado)}
+                </td>
+                <td style="min-width: 190px;">
+                    ${bloqueCotizacion}
+                    ${botonAvance}
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    // Evento: Emitir cotización en COP
+    tbody.querySelectorAll('.form-cotizacion-cop').forEach(formEl => {
+        formEl.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const solicitudId = Number(formEl.dataset.solicitudId);
+            const montoInput = formEl.querySelector('input[name="monto_cop"]');
+            const montoCop = Number(montoInput.value);
+            const btnSubmit = formEl.querySelector('button[type="submit"]');
+
+            if (!Number.isFinite(montoCop) || montoCop <= 0) {
+                alert('Ingresa un monto válido en pesos COP.');
+                return;
+            }
+
+            try {
+                btnSubmit.disabled = true;
+                const res = await fetch(API_DASHBOARD, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        accion: 'cotizar',
+                        tecnico_id: tecnicoId,
+                        solicitud_id: solicitudId,
+                        monto_cop: montoCop
+                    })
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message);
+
+                alert(data.message);
+                await cargarDashboard(tecnicoId);
+            } catch (err) {
+                alert('Error al cotizar: ' + err.message);
+                btnSubmit.disabled = false;
+            }
+        });
+    });
+
+    // Evento: Avanzar estado (En Camino -> En Domicilio -> Completado)
+    tbody.querySelectorAll('.btn-avanzar-estado').forEach(btnEl => {
+        btnEl.addEventListener('click', async () => {
+            const solicitudId = Number(btnEl.dataset.solicitudId);
+
+            try {
+                btnEl.disabled = true;
+                const res = await fetch(API_DASHBOARD, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        accion: 'avanzar_estado',
+                        tecnico_id: tecnicoId,
+                        solicitud_id: solicitudId
+                    })
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message);
+
+                await cargarDashboard(tecnicoId);
+            } catch (err) {
+                alert('No se pudo avanzar el estado: ' + err.message);
+                btnEl.disabled = false;
+            }
+        });
+    });
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    await cargarBarraNavegacion('panel');
+    const params = new URLSearchParams(window.location.search);
+    const tecnicoIdParam = params.get('id');
+    await cargarDashboard(tecnicoIdParam);
 });
