@@ -1,8 +1,8 @@
 (() => {
   const script  = document.currentScript;
   const roles   = script?.dataset?.rol ? script.dataset.rol.split(',').map((r) => r.trim().toLowerCase()) : [];
-  const api     = new URL('../../backend/controllers/AuthController.php', script ? script.src : window.location.href).href;
-  const raiz    = new URL('../../', script ? script.src : window.location.href).href;
+  const api     = new URL('../../../backend/controllers/AuthController.php', script ? script.src : window.location.href).href;
+  const raiz    = new URL('../../../', script ? script.src : window.location.href).href;
   const login   = raiz + 'vistas/login.html';
 
   document.documentElement.style.visibility = 'hidden'; // Evita parpadeo antes de validar rol
