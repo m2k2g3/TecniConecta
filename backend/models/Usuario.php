@@ -25,6 +25,22 @@ class Usuario {
         $st->execute([$id]);
         return $st->fetch() ?: null;
     }
+
+        public static function obtenerHashPorId(int $id): ?string {
+        $sql = 'SELECT ContrasenaHash FROM Usuarios WHERE Id = ? LIMIT 1';
+        $conexion = obtenerConexion();
+        $st = $conexion->prepare($sql);
+        $st->execute([$id]);
+        $fila = $st->fetch();
+        return $fila ? $fila['ContrasenaHash'] : null;
+    }
+
+    public static function actualizarContrasena(int $id, string $nuevoHash): bool {
+        $sql = 'UPDATE Usuarios SET ContrasenaHash = ? WHERE Id = ?';
+        $conexion = obtenerConexion();
+        $st = $conexion->prepare($sql);
+        return $st->execute([$nuevoHash, $id]);
+    }
 }
 
 // Mantener compatibilidad con funciones previas si algún script la llama directamente

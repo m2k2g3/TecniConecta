@@ -8,6 +8,7 @@ switch ($_GET['accion'] ?? '') {
     case 'logout':           logout();           break;
     case 'sesion':           sesion();           break;
     case 'registro-cliente': registrarCliente(); break;
+    case 'cambiar-password': cambiarPassword(); break;
     default: responderJson(['ok' => false, 'mensaje' => 'Acción no válida'], 400);
 }
 
@@ -134,4 +135,53 @@ function sesion(): void {
         responderJson(['ok' => false], 401);
     }
     responderJson(['ok' => true, 'usuario' => $u, 'redirect' => RUTAS_POR_ROL[$u['rol']]]);
+}
+
+function cambiarPassword(): void {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        responderJson(['ok' => false, 'mensaje' => 'Método no permitido'], 405);
+    }
+
+    $u = usuarioActual();
+    if (!$u) {
+        responderJson(['ok' => false, 'mensaje' => 'Inicia sesión para continuar'], 401);
+    }
+
+    $datos           = json_decode(file_get_contents('php://input'), true) ?? [];
+    $passwordActual  = (string)($datos['passwordActual'] ?? '');
+    $passwordNuevo   = (string)($datos['passwordNuevo'] ?? '');
+    $passwordConfirm = (string)($datos['passwordConfirm'] ?? '');
+
+    if ($passwordActual === '' || $passwordNuevo === '' || $passwordConfirm === '') {
+        responderJson(['ok' => false, 'mensaje' => 'Todos los campos de contraseña son obligatorios'], 422);
+    }
+
+    if (strlen($passwordNuevo) < 8) {
+        responderJson(['ok' => false, 'mensaje' => 'La nueva contraseña debe tener al menos 8 caracteres'], 422);
+    }
+
+    if ($passwordNuevo !== $passwordConfirm) {
+        responderJson(['ok' => false, 'mensaje' => 'La nueva contraseña y su confirmación no coinciden'], 422);
+    }
+
+    if ($passwordNuevo === $passwordActual) {
+        responderJson(['ok' => false, 'mensaje' => 'La nueva contraseña no puede ser igual a la actual'], 422);
+    }
+
+    try {
+     
+     $hashActual = Usuario::obtenerHashPorId((int)$u['id']);
+        if (!$hashActual || !password_verify($passwordActual, $hashActual)) {
+            responderJson(['ok' => false, 'mensaje' => 'La contraseña actual ingresada es incorrecta'], 401);
+        }
+
+        $nuevoHash = password_hash($passwordNuevo, PASSWORD_DEFAULT);
+        Usuario::actualizarContrasena((int)$u['id'], $nuevoHash);
+
+        session_regenerate_id(true);
+
+       responderJson(['ok' => true, 'mensaje' => '¡Contraseña actualizada exitosamente!']);
+    } catch (Exception $e) {
+        responderJson(['ok' => false, 'mensaje' => 'Error al actualizar la contraseña'], 500);
+    }
 }

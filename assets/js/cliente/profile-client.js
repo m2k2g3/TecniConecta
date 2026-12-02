@@ -245,15 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 600);
     });
 
-    /**
-     * =========================================================================
-     * HISTORIA DE USUARIO 7: ACTUALIZACIÓN DE CORREO ELECTRÓNICO (HU-7)
-     * =========================================================================
-     * - QAS45HU-86: Solicitar confirmación con la contraseña actual.
-     * - QAS45HU-90: Verificar que el nuevo correo no esté registrado / duplicado.
-     * - QAS45HU-91: Actualizar el correo en las tablas correspondientes / almacenamiento.
-     * - QAS45HU-93: Renovar la sesión del usuario con el nuevo correo.
-     */
+
     if (formCorreo) {
         formCorreo.addEventListener('submit', (e) => {
             e.preventDefault();
@@ -281,7 +273,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // QAS45HU-86: Solicitar confirmación con la contraseña actual
             if (passwordConfirm !== usuarioActual.password) {
                 mostrarAlerta('Contraseña incorrecta. Por seguridad, debes ingresar tu contraseña actual válida para autorizar el cambio de correo.', 'danger');
                 return;
@@ -292,8 +283,8 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => {
                 let clientes = JSON.parse(localStorage.getItem(STORAGE_KEY_CLIENTES)) || [];
 
-                // QAS45HU-90: Verificar que el nuevo correo no esté registrado por otro usuario
-                const correoDuplicado = clientes.some(c => 
+           
+                    const correoDuplicado = clientes.some(c => 
                     c.correo && 
                     c.correo.toLowerCase() === nuevoCorreo && 
                     c.id !== usuarioActual.id
@@ -305,7 +296,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
-                // QAS45HU-91: Actualizar el correo en las tablas correspondientes / almacenamiento
+
                 const correoAnterior = usuarioActual.correo;
                 usuarioActual.correo = nuevoCorreo;
 
@@ -321,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 localStorage.setItem(STORAGE_KEY_CLIENTES, JSON.stringify(clientes));
 
-                // QAS45HU-93: Renovar la sesión del usuario con el nuevo correo
+ 
                 guardarSesionActiva(usuarioActual);
 
                 // Actualizar interfaz visual
@@ -337,7 +328,7 @@ document.addEventListener('DOMContentLoaded', () => {
     /**
      * Manejador del Formulario 3: Cambio de Contraseña
      */
-    formPassword.addEventListener('submit', (e) => {
+       formPassword.addEventListener('submit', async (e) => {
         e.preventDefault();
         alertContainer.innerHTML = '';
 
@@ -350,16 +341,11 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Validar contraseña actual contra la almacenada
-        if (passActual !== usuarioActual.password) {
-            mostrarAlerta('La contraseña actual ingresada es incorrecta.', 'danger');
+        if (passNuevo.length < 8) {
+            mostrarAlerta('La nueva contraseña debe tener como mínimo 8 caracteres.', 'warning');
             return;
         }
 
-        if (passNuevo.length < 6) {
-            mostrarAlerta('La nueva contraseña debe tener como mínimo 6 caracteres.', 'warning');
-            return;
-        }
 
         if (passNuevo !== passConfirm) {
             mostrarAlerta('La nueva contraseña y su confirmación no coinciden.', 'warning');
@@ -373,18 +359,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
         activarBotonCarga(btnCambiarPass, btnPassText, btnPassSpinner, 'Actualizando...');
 
-        setTimeout(() => {
-            // Actualizar contraseña en el usuario
-            usuarioActual.password = passNuevo;
-            sincronizarUsuarioEnBaseDeDatos(usuarioActual);
+        try {
+            const respuesta = await fetch('../../backend/controllers/AuthController.php?accion=cambiar-password', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    passwordActual: passActual,
+                    passwordNuevo: passNuevo,
+                    passwordConfirm: passConfirm
+                })
+            });
 
-            // Limpiar inputs de contraseña
-            formPassword.reset();
+            const data = await respuesta.json();
 
+            if (data.ok) {
+                formPassword.reset();
+                // QAS45HU-59: Alerta de éxito al guardar
+                mostrarAlerta(data.mensaje || '¡Contraseña actualizada exitosamente!', 'success');
+            } else {
+                mostrarAlerta(data.mensaje || 'No se pudo actualizar la contraseña.', 'danger');
+            }
+        } catch (error) {
+            console.error(error);
+            mostrarAlerta('No se pudo conectar con el servidor. Verifica que Laragon esté encendido.', 'danger');
+        } finally {
             restaurarBotonCarga(btnCambiarPass, btnPassText, btnPassSpinner, 'Actualizar Contraseña');
-            mostrarAlerta('¡Contraseña cambiada exitosamente! Tu cuenta ahora está protegida con la nueva clave.', 'success');
-        }, 700);
+        }
     });
+
 
     /**
      * Actualiza el usuario dentro del arreglo 'db_clientes_tecni' y en la sesión activa
