@@ -12,10 +12,21 @@ class RegistroTecnico {
 
     public function registrar($datos, $archivo) {
         try {
+            $nombre   = trim((string)($datos['nombre'] ?? ''));
+            $correo   = strtolower(trim((string)($datos['correo'] ?? '')));
+            $password = (string)($datos['password'] ?? '');
+
+            if ($nombre === '' || !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+                throw new Exception("Nombre y correo electrónico válidos son obligatorios.");
+            }
+            if (strlen($password) < 6) {
+                throw new Exception("La contraseña debe tener al menos 6 caracteres.");
+            }
+
             // 1. Validar si el correo ya existe en la base de datos
-            $sqlCheck = "SELECT COUNT(*) FROM Usuarios WHERE CorreoElectronico = :correo";
+            $sqlCheck = "SELECT COUNT(*) FROM Usuarios WHERE LOWER(TRIM(CorreoElectronico)) = :correo";
             $stmtCheck = $this->conexion->prepare($sqlCheck);
-            $stmtCheck->execute([':correo' => $datos['correo']]);
+            $stmtCheck->execute([':correo' => $correo]);
             if ($stmtCheck->fetchColumn() > 0) {
                 throw new Exception("Este correo electrónico ya está registrado.");
             }
@@ -50,7 +61,7 @@ class RegistroTecnico {
             }
 
             $rutaBD = 'uploads/documents/' . $nombreUnico;
-            $passwordHash = password_hash($datos['password'], PASSWORD_DEFAULT);
+            $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
             // 3. Iniciar transacción segura para insertar en ambas tablas relacionadas
             $this->conexion->beginTransaction();
@@ -60,10 +71,10 @@ class RegistroTecnico {
                            VALUES (:nombre, :correo, :password, 'Tecnico', :telefono, 1)";
             $stmtUsuario = $this->conexion->prepare($sqlUsuario);
             $stmtUsuario->execute([
-                ':nombre' => $datos['nombre'],
-                ':correo' => $datos['correo'],
+                ':nombre' => $nombre,
+                ':correo' => $correo,
                 ':password' => $passwordHash,
-                ':telefono' => $datos['telefono'] ?? null
+                ':telefono' => trim((string)($datos['telefono'] ?? '')) ?: null
             ]);
 
             $usuarioId = $this->conexion->lastInsertId();

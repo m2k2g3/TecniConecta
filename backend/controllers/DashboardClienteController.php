@@ -1,130 +1,79 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-header('Content-Type: application/json; charset=utf-8');
-
+require_once __DIR__ . '/../middleware/guard.php';
 require_once __DIR__ . '/../../config/conexion.php';
-require_once __DIR__ . '/../../middleware/guard.php';
 
 $action = $_GET['action'] ?? '';
-
-function fetchOne($pdo, $conexion, $sql, $params = [], $types = '') {
-    if (isset($pdo) && $pdo instanceof PDO) {
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
-        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
-    }
-    if (isset($conexion) && $conexion instanceof mysqli) {
-        $stmt = $conexion->prepare($sql);
-        if ($types !== '' && !empty($params)) {
-            $stmt->bind_param($types, ...$params);
-        }
-        $stmt->execute();
-        $res = $stmt->get_result();
-        $row = $res ? $res->fetch_assoc() : null;
-        $stmt->close();
-        return $row;
-    }
-    throw new RuntimeException('Conexión de base de datos no disponible.');
-}
-
-function fetchAllRows($pdo, $conexion, $sql, $params = [], $types = '') {
-    if (isset($pdo) && $pdo instanceof PDO) {
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-    }
-    if (isset($conexion) && $conexion instanceof mysqli) {
-        $stmt = $conexion->prepare($sql);
-        if ($types !== '' && !empty($params)) {
-            $stmt->bind_param($types, ...$params);
-        }
-        $stmt->execute();
-        $res = $stmt->get_result();
-        $rows = $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
-        $stmt->close();
-        return $rows;
-    }
-    throw new RuntimeException('Conexión de base de datos no disponible.');
-}
+$uSesion = exigirRol(['cliente']);
+$idUsuario = (int)$uSesion['id'];
+$pdo = obtenerConexion();
 
 if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
-    $idUsuario = $_SESSION['usuario_id'] ?? $_SESSION['id_usuario'] ?? $_SESSION['id'] ?? null;
-
-    if (!$idUsuario) {
-        http_response_code(401);
-        echo json_encode([
-            'ok' => false,
-            'mensaje' => 'No hay sesión de cliente activa.'
-        ]);
-        exit;
-    }
-
     try {
-        $pdoConn = (isset($pdo) && $pdo instanceof PDO) ? $pdo : null;
-        $myConn  = (isset($conexion) && $conexion instanceof mysqli) ? $conexion : null;
-
-        // 1. Usuario autenticado (ajusta tabla/columnas según tu database/schema.sql)
-        $usuario = fetchOne(
-            $pdoConn,
-            $myConn,
-            "SELECT id, nombre, email, direccion FROM usuarios WHERE id = ? LIMIT 1",
-            [$idUsuario],
-            'i'
+        $stUser = $pdo->prepare(
+            'SELECT u.Id, u.NombreCompleto, u.CorreoElectronico, u.Direccion, c.Id AS ClienteId
+             FROM Usuarios u
+             LEFT JOIN Clientes c ON c.UsuarioId = u.Id
+             WHERE u.Id = ?
+             LIMIT 1'
         );
+        $stUser->execute([$idUsuario]);
+        $usuario = $stUser->fetch();
 
         if (!$usuario) {
-            http_response_code(404);
-            echo json_encode([
-                'ok' => false,
-                'mensaje' => 'Cliente no encontrado.'
-            ]);
-            exit;
+            responderJson(['ok' => false, 'mensaje' => 'Cliente no encontrado.'], 404);
         }
 
-        // 2. Solicitudes del cliente (ajusta tabla/columnas según tu database/schema.sql)
-        $solicitudesRows = fetchAllRows(
-            $pdoConn,
-            $myConn,
-            "SELECT id, especialidad AS servicio, direccion, tecnico_asignado, fecha_programada, costo_estimado, estado
-             FROM solicitudes_cotizacion
-             WHERE id_cliente = ?
-             ORDER BY id DESC
-             LIMIT 10",
-            [$idUsuario],
-            'i'
-        );
+        $stNotif = $pdo->prepare('SELECT COUNT(*) FROM Notificaciones WHERE UsuarioId = ? AND Leido = 0');
+        $stNotif->execute([$idUsuario]);
+        $noLeidas = (int)$stNotif->fetchColumn();
+
+        $clienteId = (int)($usuario['ClienteId'] ?? 0);
+        $solicitudesRows = [];
+        if ($clienteId > 0) {
+            $stSol = $pdo->prepare(
+                "SELECT s.Id, c.Nombre AS servicio, s.Direccion, ut.NombreCompleto AS tecnico_asignado,
+                        s.FechaProgramada, s.CostoEstimado, s.Estado
+                 FROM SolicitudesServicio s
+                 INNER JOIN Categorias c ON c.Id = s.CategoriaId
+                 LEFT JOIN Tecnicos t ON t.Id = s.TecnicoId
+                 LEFT JOIN Usuarios ut ON ut.Id = t.UsuarioId
+                 WHERE s.ClienteId = ?
+                 ORDER BY s.Id DESC
+                 LIMIT 10"
+            );
+            $stSol->execute([$clienteId]);
+            $solicitudesRows = $stSol->fetchAll();
+        }
 
         $enCurso = 0;
         $completados = 0;
         $solicitudesFormateadas = [];
 
         foreach ($solicitudesRows as $row) {
-            $estadoLower = strtolower(trim($row['estado'] ?? ''));
-            if (in_array($estadoLower, ['completado', 'completada', 'finalizado', 'finalizada'], true)) {
+            $estadoLower = strtolower(trim((string)($row['Estado'] ?? '')));
+            if ($estadoLower === 'completado') {
                 $completados++;
-            } else {
+            } elseif ($estadoLower !== 'cancelado') {
                 $enCurso++;
             }
 
+            $costo = $row['CostoEstimado'] !== null
+                ? '$' . number_format((float)$row['CostoEstimado'], 0, ',', '.') . ' COP'
+                : 'Por cotizar';
+
             $solicitudesFormateadas[] = [
-                'id'               => $row['id'],
+                'id'               => (int)$row['Id'],
                 'servicio'         => $row['servicio'] ?? '',
-                'direccion'        => $row['direccion'] ?? '',
+                'direccion'        => $row['Direccion'] ?? '',
                 'tecnico_asignado' => $row['tecnico_asignado'] ?? 'Por asignar',
-                'fecha_programada' => $row['fecha_programada'] ?? '',
-                'costo_estimado'   => $row['costo_estimado'] ?? '$0 COP',
-                'estado'           => $row['estado'] ?? 'Solicitado'
+                'fecha_programada' => $row['FechaProgramada'] ?? '',
+                'costo_estimado'   => $costo,
+                'estado'           => $row['Estado'] ?? 'Pendiente',
             ];
         }
 
-        // 3. Técnicos aprobados por el Administrador (EstadoVerificacion = 'Verificado' y cuenta activa)
-        $serviciosRows = fetchAllRows(
-            $pdoConn,
-            $myConn,
-            "SELECT t.id AS id,
+        $stServ = $pdo->query(
+            "SELECT t.Id AS id,
                     u.NombreCompleto AS tecnico,
                     c.Nombre AS categoria,
                     COALESCE(e.Nombre, c.Nombre) AS especialidad,
@@ -142,13 +91,14 @@ if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
                AND u.EstaActivo = 1
              ORDER BY calificacion DESC"
         );
+        $serviciosRows = $stServ->fetchAll();
 
         $serviciosFormateados = array_map(function ($t) {
             $precio = isset($t['tarifa_visita']) ? '$' . number_format((float)$t['tarifa_visita'], 0, ',', '.') . ' COP' : '$0 COP';
             $exp = isset($t['experiencia']) ? ((int)$t['experiencia'] . ' años exp.') : '';
             return [
-                'id'            => $t['id'],
-                'id_tecnico'    => $t['id'],
+                'id'            => (int)$t['id'],
+                'id_tecnico'    => (int)$t['id'],
                 'categoria'     => $t['categoria'] ?? '',
                 'especialidad'  => $t['especialidad'] ?? '',
                 'ciudad'        => $t['ciudad'] ?? '',
@@ -157,72 +107,56 @@ if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
                 'tecnico'       => $t['tecnico'] ?? '',
                 'descripcion'   => $t['descripcion'] ?? '',
                 'tarifa_visita' => $precio,
-                'aprobado'      => true
+                'aprobado'      => true,
             ];
         }, $serviciosRows);
 
-        echo json_encode([
+        responderJson([
             'ok' => true,
             'usuario' => [
-                'id'                       => $usuario['id'],
-                'nombre'                   => $usuario['nombre'],
-                'email'                    => $usuario['email'] ?? '',
-                'direccion'                => $usuario['direccion'] ?? '',
-                'notificaciones_no_leidas' => 1
+                'id'                       => (int)$usuario['Id'],
+                'nombre'                   => $usuario['NombreCompleto'],
+                'email'                    => $usuario['CorreoElectronico'] ?? '',
+                'direccion'                => $usuario['Direccion'] ?? '',
+                'notificaciones_no_leidas' => $noLeidas,
             ],
             'estadisticas' => [
                 'en_curso'          => $enCurso,
                 'completados'       => $completados,
-                'total_solicitudes' => count($solicitudesFormateadas)
+                'total_solicitudes' => count($solicitudesFormateadas),
             ],
             'solicitudes_recientes'  => $solicitudesFormateadas,
-            'servicios_recomendados' => $serviciosFormateados
+            'servicios_recomendados' => $serviciosFormateados,
         ]);
     } catch (Throwable $e) {
-        http_response_code(500);
-        echo json_encode([
-            'ok' => false,
-            'mensaje' => 'Error al cargar el resumen del panel de cliente.'
-        ]);
+        responderJson(['ok' => false, 'mensaje' => 'Error al cargar el resumen del panel de cliente.'], 500);
     }
-    exit;
 }
 
 if ($action === 'detalleSolicitud' && $_SERVER['REQUEST_METHOD'] === 'GET') {
-    $idSolicitud = isset($_GET['id']) ? (int) $_GET['id'] : 0;
-    $idUsuario   = $_SESSION['usuario_id'] ?? $_SESSION['id_usuario'] ?? $_SESSION['id'] ?? null;
-
-    if (!$idUsuario || $idSolicitud <= 0) {
-        http_response_code(400);
-        echo json_encode(['ok' => false, 'mensaje' => 'Solicitud inválida.']);
-        exit;
+    $idSolicitud = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+    if ($idSolicitud <= 0) {
+        responderJson(['ok' => false, 'mensaje' => 'Solicitud inválida.'], 400);
     }
 
     try {
-        $pdoConn = (isset($pdo) && $pdo instanceof PDO) ? $pdo : null;
-        $myConn  = (isset($conexion) && $conexion instanceof mysqli) ? $conexion : null;
-
-        $detalle = fetchOne(
-            $pdoConn,
-            $myConn,
-            "SELECT * FROM solicitudes_cotizacion WHERE id = ? AND id_cliente = ? LIMIT 1",
-            [$idSolicitud, $idUsuario],
-            'ii'
+        $st = $pdo->prepare(
+            'SELECT s.*
+             FROM SolicitudesServicio s
+             INNER JOIN Clientes c ON c.Id = s.ClienteId
+             WHERE s.Id = ? AND c.UsuarioId = ?
+             LIMIT 1'
         );
+        $st->execute([$idSolicitud, $idUsuario]);
+        $detalle = $st->fetch() ?: null;
 
-        echo json_encode([
-            'ok' => (bool) $detalle,
-            'detalle' => $detalle
+        responderJson([
+            'ok'      => (bool)$detalle,
+            'detalle' => $detalle,
         ]);
     } catch (Throwable $e) {
-        http_response_code(500);
-        echo json_encode(['ok' => false, 'mensaje' => 'Error al consultar el detalle.']);
+        responderJson(['ok' => false, 'mensaje' => 'Error al consultar el detalle.'], 500);
     }
-    exit;
 }
 
-http_response_code(404);
-echo json_encode([
-    'ok' => false,
-    'mensaje' => 'Acción no válida.'
-]);
+responderJson(['ok' => false, 'mensaje' => 'Acción no válida.'], 404);

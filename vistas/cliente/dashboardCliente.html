@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <!-- Google Fonts: Inter -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="../../assets/js/auth/guard.js?v=20261203b" data-rol="cliente"></script>
 
   <style>
     :root {
@@ -539,13 +540,13 @@
       <div class="dropdown">
         <div class="user-pill dropdown-toggle" data-bs-toggle="dropdown">
           <i class="bi bi-person-circle text-info"></i>
-          <span>Ricardo Espitia</span>
+          <span>Cargando...</span>
         </div>
         <ul class="dropdown-menu dropdown-menu-end bg-dark border-secondary">
-          <li><a class="dropdown-item text-light" href="#">Mi Perfil</a></li>
-          <li><a class="dropdown-item text-light" href="#">Configuración</a></li>
+          <li><a class="dropdown-item text-light" href="profile-client.html">Mi Perfil</a></li>
+          <li><a class="dropdown-item text-light" href="mis-solicitudes.html">Mis Solicitudes</a></li>
           <li><hr class="dropdown-divider border-secondary"></li>
-          <li><a class="dropdown-item text-danger" href="#">Cerrar Sesión</a></li>
+          <li><button type="button" class="dropdown-item text-danger" onclick="window.cerrarSesion && window.cerrarSesion()">Cerrar Sesión</button></li>
         </ul>
       </div>
     </div>
@@ -557,12 +558,12 @@
     <!-- BARRA DE PESTAÑAS DEL PANEL -->
     <div class="subnav-container">
       <div class="subnav-tabs">
-        <a href="#" class="subnav-pill active"><i class="bi bi-speedometer2"></i> Panel Principal</a>
-        <a href="#" class="subnav-pill"><i class="bi bi-journal-text"></i> Mis Solicitudes</a>
-        <a href="#" class="subnav-pill"><i class="bi bi-wrench-adjustable"></i> Solicitar Servicio</a>
+        <a href="dashboardCliente.html" class="subnav-pill active"><i class="bi bi-speedometer2"></i> Panel Principal</a>
+        <a href="mis-solicitudes.html" class="subnav-pill"><i class="bi bi-journal-text"></i> Mis Solicitudes</a>
+        <a href="cotizacion-rapida.html" class="subnav-pill"><i class="bi bi-wrench-adjustable"></i> Solicitar Servicio</a>
         <a href="#" class="subnav-pill"><i class="bi bi-bell"></i> Notificaciones <span class="pill-counter">1</span></a>
         <a href="#" class="subnav-pill"><i class="bi bi-chat-dots"></i> Mensajes</a>
-        <a href="#" class="subnav-pill"><i class="bi bi-person"></i> Mi Perfil</a>
+        <a href="profile-client.html" class="subnav-pill"><i class="bi bi-person"></i> Mi Perfil</a>
       </div>
       <div class="client-badge">
         <i class="bi bi-shield-check me-1"></i> Sesión de Cliente
@@ -575,11 +576,11 @@
         <div class="col-lg-8">
           <div class="d-flex align-items-center gap-3 mb-3">
             <div class="avatar-circle">
-              RE
+              CL
               <span class="avatar-status"></span>
             </div>
             <div>
-              <h1 class="h4 fw-bold mb-1">¡Hola, Ricardo Espitia! 👋</h1>
+              <h1 class="h4 fw-bold mb-1">¡Hola! 👋</h1>
               <p class="mb-0 small" style="color: var(--text-muted-custom);">
                 Encuentra técnicos expertos y gestiona tus servicios con total tranquilidad.
               </p>
@@ -986,6 +987,6 @@
   <!-- Bootstrap JS -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <!-- Script del Panel de Cliente -->
-  <script src="../../assets/js/cliente/dashboardCliente.js"></script>
+  <script src="../../assets/js/cliente/dashboardCliente.js?v=20261203b"></script>
 </body>
 </html>

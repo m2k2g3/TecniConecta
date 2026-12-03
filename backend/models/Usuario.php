@@ -7,11 +7,11 @@ class Usuario {
                        u.Rol, u.EstaActivo, t.EstadoVerificacion
                 FROM Usuarios u
                 LEFT JOIN Tecnicos t ON t.UsuarioId = u.Id
-                WHERE u.CorreoElectronico = :email
+                WHERE LOWER(TRIM(u.CorreoElectronico)) = :email
                 LIMIT 1';
         $conexion = obtenerConexion();
         $st = $conexion->prepare($sql);
-        $st->execute([':email' => $email]);
+        $st->execute([':email' => strtolower(trim($email))]);
         return $st->fetch() ?: null;
     }
 
@@ -24,6 +24,53 @@ class Usuario {
         $st = $conexion->prepare($sql);
         $st->execute([$id]);
         return $st->fetch() ?: null;
+    }
+
+    public static function obtenerHashPorId(int $id): ?string {
+        $sql = 'SELECT ContrasenaHash FROM Usuarios WHERE Id = ? LIMIT 1';
+        $conexion = obtenerConexion();
+        $st = $conexion->prepare($sql);
+        $st->execute([$id]);
+        $fila = $st->fetch();
+        return $fila ? $fila['ContrasenaHash'] : null;
+    }
+
+    public static function actualizarPerfil(int $id, string $nombre, string $telefono, string $ciudad, string $direccion): bool {
+        $sql = 'UPDATE Usuarios
+                SET NombreCompleto = ?, Telefono = ?, Ciudad = ?, Direccion = ?
+                WHERE Id = ?';
+        $conexion = obtenerConexion();
+        $st = $conexion->prepare($sql);
+        return $st->execute([$nombre, $telefono, $ciudad, $direccion, $id]);
+    }
+
+    public static function actualizarFotoPerfil(int $id, string $urlFoto): bool {
+        $sql = 'UPDATE Usuarios SET UrlFotoPerfil = ? WHERE Id = ?';
+        $conexion = obtenerConexion();
+        $st = $conexion->prepare($sql);
+        return $st->execute([$urlFoto, $id]);
+    }
+
+    public static function existeCorreoEnOtroUsuario(string $email, int $excludeId): bool {
+        $sql = 'SELECT 1 FROM Usuarios WHERE LOWER(TRIM(CorreoElectronico)) = ? AND Id <> ? LIMIT 1';
+        $conexion = obtenerConexion();
+        $st = $conexion->prepare($sql);
+        $st->execute([strtolower(trim($email)), $excludeId]);
+        return (bool)$st->fetchColumn();
+    }
+
+    public static function actualizarCorreo(int $id, string $nuevoCorreo): bool {
+        $sql = 'UPDATE Usuarios SET CorreoElectronico = ? WHERE Id = ?';
+        $conexion = obtenerConexion();
+        $st = $conexion->prepare($sql);
+        return $st->execute([strtolower(trim($nuevoCorreo)), $id]);
+    }
+
+    public static function actualizarContrasena(int $id, string $nuevoHash): bool {
+        $sql = 'UPDATE Usuarios SET ContrasenaHash = ? WHERE Id = ?';
+        $conexion = obtenerConexion();
+        $st = $conexion->prepare($sql);
+        return $st->execute([$nuevoHash, $id]);
     }
 
     public static function eliminarPermanente(int $usuarioId): bool {

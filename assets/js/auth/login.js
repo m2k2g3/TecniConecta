@@ -57,6 +57,12 @@ if (form) {
       });
       const data = await res.json();
       if (data.ok) {
+        try {
+          localStorage.removeItem('db_clientes_tecni');
+          localStorage.removeItem('usuario_activo');
+          sessionStorage.removeItem('db_clientes_tecni');
+          sessionStorage.removeItem('usuario_activo');
+        } catch {}
         location.replace(raiz + data.redirect);
         return;
       }

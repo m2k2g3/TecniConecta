@@ -43,12 +43,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (btnSpinner) btnSpinner.classList.toggle('d-none', !cargando);
     }
 
-    function guardarEnLocalStorage(cliente) {
-        const usuarios = JSON.parse(localStorage.getItem('db_clientes_tecni')) || [];
-        usuarios.push(cliente);
-        localStorage.setItem('db_clientes_tecni', JSON.stringify(usuarios));
-        localStorage.setItem('usuario_activo', JSON.stringify(cliente));
-        sessionStorage.setItem('usuario_activo', JSON.stringify(cliente));
+    function limpiarAlmacenamientoLocalObsoleto() {
+        ['db_clientes_tecni', 'usuario_activo'].forEach((key) => {
+            try { localStorage.removeItem(key); } catch {}
+            try { sessionStorage.removeItem(key); } catch {}
+        });
     }
 
     if (!formRegister) return;
@@ -115,18 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const nuevoCliente = {
-                id: data.usuario?.id || Date.now(),
-                nombre,
-                correo,
-                telefono,
-                ciudad,
-                direccion,
-                rol: data.usuario?.rol || 'Cliente',
-                estado: data.usuario?.estado || 'Activo'
-            };
-
-            guardarEnLocalStorage(nuevoCliente);
+            limpiarAlmacenamientoLocalObsoleto();
             mostrarAlerta(data.mensaje || '¡Registro exitoso! Redirigiendo...', 'success');
             setCargando(true, 'Completado');
 
@@ -136,39 +124,10 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (err) {
             if (err.message === 'RESPUESTA_INVALIDA') {
                 mostrarAlerta('El servidor devolvió una respuesta no válida. Revisa la consola o los logs de PHP.');
-                setCargando(false, 'Registrar Cuenta');
-                return;
+            } else {
+                mostrarAlerta('No se pudo conectar con el servidor. Revisa que Laragon esté encendido.');
             }
-
-            console.warn('Error de conexión con el servidor PHP, usando respaldo local:', err);
-            const usuarios = JSON.parse(localStorage.getItem('db_clientes_tecni')) || [];
-            if (usuarios.some((u) => u.correo === correo)) {
-                mostrarAlerta('Este correo electrónico ya se encuentra registrado.');
-                setCargando(false, 'Registrar Cuenta');
-                return;
-            }
-
-            const nuevoClienteLocal = {
-                id: Date.now(),
-                nombre,
-                correo,
-                telefono,
-                ciudad,
-                direccion,
-                password,
-                rol: 'Cliente',
-                estado: 'Activo',
-                offline: true,
-                fechaRegistro: new Date().toISOString()
-            };
-
-            guardarEnLocalStorage(nuevoClienteLocal);
-            mostrarAlerta('Sin conexión con el servidor: guardado en almacenamiento local.', 'warning');
-            setCargando(true, 'Completado');
-
-            setTimeout(() => {
-                window.location.href = 'profile-client.html';
-            }, 1200);
+            setCargando(false, 'Registrar Cuenta');
         }
     });
 });

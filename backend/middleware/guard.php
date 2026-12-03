@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../config/conexion.php';
 
 const RUTAS_POR_ROL = [
     'admin'   => 'vistas/admin/dashboard.html',
@@ -13,6 +14,20 @@ function iniciarSesionSegura(): void {
     }
 }
 
+function cerrarSesionActual(): void {
+    if (session_status() === PHP_SESSION_NONE) {
+        iniciarSesionSegura();
+    }
+    $_SESSION = [];
+    if (!headers_sent()) {
+        $c = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 3600, $c['path'], $c['domain'], $c['secure'], $c['httponly']);
+    }
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_destroy();
+    }
+}
+
 function responderJson(array $datos, int $codigo = 200): void {
     http_response_code($codigo);
     header('Content-Type: application/json; charset=utf-8');
@@ -23,7 +38,45 @@ function responderJson(array $datos, int $codigo = 200): void {
 
 function usuarioActual(): ?array {
     iniciarSesionSegura();
-    return $_SESSION['usuario'] ?? null;
+    $usuario = $_SESSION['usuario'] ?? null;
+    if (!$usuario) {
+        return null;
+    }
+
+    $usuarioId = (int)($usuario['id'] ?? 0);
+    if ($usuarioId < 1) {
+        cerrarSesionActual();
+        return null;
+    }
+
+    $sql = 'SELECT u.Id, u.NombreCompleto, u.CorreoElectronico, u.Rol, u.EstaActivo, t.EstadoVerificacion
+            FROM Usuarios u
+            LEFT JOIN Tecnicos t ON t.UsuarioId = u.Id
+            WHERE u.Id = ?
+            LIMIT 1';
+    $st = obtenerConexion()->prepare($sql);
+    $st->execute([$usuarioId]);
+    $fila = $st->fetch();
+
+    if (!$fila || (int)$fila['EstaActivo'] !== 1) {
+        cerrarSesionActual();
+        return null;
+    }
+
+    $rol = strtolower((string)$fila['Rol']);
+    if ($rol === 'tecnico' && ($fila['EstadoVerificacion'] ?? '') !== 'Verificado') {
+        cerrarSesionActual();
+        return null;
+    }
+
+    $_SESSION['usuario'] = [
+        'id'     => (int)$fila['Id'],
+        'nombre' => $fila['NombreCompleto'],
+        'email'  => $fila['CorreoElectronico'],
+        'rol'    => $rol,
+    ];
+
+    return $_SESSION['usuario'];
 }
 
 function exigirRol(array $rolesPermitidos): array {
