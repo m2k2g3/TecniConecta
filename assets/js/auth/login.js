@@ -38,7 +38,10 @@ if (togglePassword) {
 
 (async () => {
   try {
-    const d = await (await fetch(`${API}?accion=sesion`, { credentials: 'same-origin' })).json();
+    const d = await (await fetch(`${API}?accion=sesion`, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })).json();
     if (d.ok && d.redirect) location.replace(raiz + d.redirect);
   } catch {}
 })();

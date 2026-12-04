@@ -13,10 +13,26 @@ function iniciarSesionSegura(): void {
     }
 }
 
+function cerrarSesionActual(): void {
+    if (session_status() === PHP_SESSION_NONE) {
+        iniciarSesionSegura();
+    }
+    $_SESSION = [];
+    if (!headers_sent()) {
+        $c = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 3600, $c['path'], $c['domain'], $c['secure'], $c['httponly']);
+    }
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_destroy();
+    }
+}
+
 function responderJson(array $datos, int $codigo = 200): void {
     http_response_code($codigo);
     header('Content-Type: application/json; charset=utf-8');
-    header('Cache-Control: no-store');
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+    header('Expires: 0');
     echo json_encode($datos, JSON_UNESCAPED_UNICODE);
     exit;
 }
