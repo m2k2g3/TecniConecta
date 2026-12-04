@@ -1,5 +1,9 @@
 // assets/js/tecnico/dashboard.js
 const API_DASHBOARD = '../../backend/controllers/TecnicoDashboardController.php';
+const API_COTIZACION = '../../backend/controllers/CotizacionTecnicoController.php';
+
+let tecnicoActualId = null;
+let solicitudesCache = [];
 
 function formatearCOP(valor) {
     const numero = Number(valor);
@@ -7,10 +11,38 @@ function formatearCOP(valor) {
     return `$${numero.toLocaleString('es-CO')} COP`;
 }
 
+function mostrarFeedbackPantalla(mensaje, tipo = 'success') {
+    const contenedor = document.getElementById('feedbackPanelContainer');
+    if (!contenedor) {
+        alert(mensaje);
+        return;
+    }
+
+    const claseAlerta = tipo === 'success'
+        ? 'alert-success border-success text-success bg-success bg-opacity-10'
+        : 'alert-danger border-danger text-danger bg-danger bg-opacity-10';
+
+    const icono = tipo === 'success'
+        ? '<i class="bi bi-check-circle-fill me-2 fs-5"></i>'
+        : '<i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>';
+
+    contenedor.innerHTML = `
+        <div class="alert ${claseAlerta} d-flex align-items-center justify-content-between p-3 rounded-3 mb-4" role="alert">
+            <div class="d-flex align-items-center">
+                ${icono}
+                <span class="small fw-semibold">${mensaje}</span>
+            </div>
+            <button type="button" class="btn-close btn-close-white" onclick="this.parentElement.remove()" aria-label="Cerrar"></button>
+        </div>
+    `;
+}
+
 function obtenerBadgeEstado(estado) {
     switch (estado) {
         case 'Pendiente':
             return '<span class="badge bg-warning bg-opacity-25 text-warning border border-warning rounded-pill">Cotización Pendiente</span>';
+        case 'Cotizado':
+            return '<span class="badge bg-info bg-opacity-25 text-info border border-info rounded-pill">Cotizado</span>';
         case 'Aceptado':
             return '<span class="badge bg-info bg-opacity-25 text-info border border-info rounded-pill">Aceptado / En Ruta</span>';
         case 'EnProceso':
@@ -54,6 +86,9 @@ async function cargarDashboard(tecnicoId = null) {
         if (!resultado.success) {
             throw new Error(resultado.message || 'No se pudieron cargar los datos del panel.');
         }
+
+        tecnicoActualId = resultado.tecnicoId;
+        solicitudesCache = resultado.solicitudes || [];
 
         const { tecnico, catalogo, solicitudes, estadisticas } = resultado;
 
@@ -106,10 +141,11 @@ async function cargarDashboard(tecnicoId = null) {
         renderizarCatalogo(catalogo);
 
         // 5. Renderizar solicitudes con formulario de cotización COP y avance de estado
-        renderizarSolicitudes(solicitudes, resultado.tecnicoId);
+        renderizarSolicitudes(solicitudes, tecnicoActualId);
 
     } catch (error) {
         console.error('Error al cargar el panel:', error);
+        mostrarFeedbackPantalla(error.message, 'error');
         const tbody = document.getElementById('tbodySolicitudes');
         if (tbody) {
             tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger py-3">${error.message}</td></tr>`;
@@ -157,6 +193,119 @@ function renderizarCatalogo(catalogo) {
     }).join('');
 }
 
+function actualizarTotalCotizacionPreview() {
+    const mo = Number(document.getElementById('cotizacionManoObra')?.value || 0);
+    const mat = Number(document.getElementById('cotizacionMateriales')?.value || 0);
+    const totalEl = document.getElementById('cotizacionTotalPreview');
+
+    const total = (Number.isFinite(mo) && mo > 0 ? mo : 0) + (Number.isFinite(mat) && mat > 0 ? mat : 0);
+    if (totalEl) {
+        totalEl.textContent = `$${total.toLocaleString('es-CO')} COP`;
+    }
+}
+
+function abrirModalCotizacion(solicitudId) {
+    const orden = solicitudesCache.find(s => Number(s.Id) === Number(solicitudId));
+    if (!orden) return;
+
+    const modalEl = document.getElementById('modalEmitirCotizacion');
+    const idInput = document.getElementById('cotizacionSolicitudId');
+    const codigoLabel = document.getElementById('cotizacionOrdenCodigo');
+    const clienteLabel = document.getElementById('cotizacionClienteNombre');
+    const descLabel = document.getElementById('cotizacionDescripcionOrden');
+    const manoObraInput = document.getElementById('cotizacionManoObra');
+    const materialesInput = document.getElementById('cotizacionMateriales');
+    const detalleInput = document.getElementById('cotizacionDetalle');
+
+    if (idInput) idInput.value = orden.Id;
+    if (codigoLabel) codigoLabel.textContent = `#${orden.Id}`;
+    if (clienteLabel) clienteLabel.textContent = orden.NombreCliente;
+    if (descLabel) descLabel.textContent = orden.DescripcionProblema;
+
+    if (manoObraInput) manoObraInput.value = orden.CostoEstimado ? Number(orden.CostoEstimado) : '';
+    if (materialesInput) materialesInput.value = '0';
+    if (detalleInput) detalleInput.value = '';
+
+    actualizarTotalCotizacionPreview();
+
+    if (modalEl && window.bootstrap) {
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+    }
+}
+
+function configurarModalCotizacion() {
+    const formCot = document.getElementById('formEmitirCotizacion');
+    const moInput = document.getElementById('cotizacionManoObra');
+    const matInput = document.getElementById('cotizacionMateriales');
+
+    if (moInput) moInput.addEventListener('input', actualizarTotalCotizacionPreview);
+    if (matInput) matInput.addEventListener('input', actualizarTotalCotizacionPreview);
+
+    if (!formCot) return;
+
+    formCot.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const solicitudId = Number(document.getElementById('cotizacionSolicitudId')?.value || 0);
+        const manoObra = Number(moInput?.value);
+        const materiales = Number(matInput?.value || 0);
+        const detalle = String(document.getElementById('cotizacionDetalle')?.value || '').trim();
+        const btnSubmit = formCot.querySelector('button[type="submit"]');
+
+        if (!Number.isFinite(manoObra) || !Number.isFinite(materiales) || manoObra < 0 || materiales < 0) {
+            mostrarFeedbackPantalla('Ingresa valores numéricos positivos para mano de obra y materiales.', 'error');
+            return;
+        }
+
+        const totalEstimado = manoObra + materiales;
+        if (totalEstimado <= 0) {
+            mostrarFeedbackPantalla('El valor estimado de la cotización debe ser mayor a $0 COP.', 'error');
+            return;
+        }
+
+        try {
+            if (btnSubmit) {
+                btnSubmit.disabled = true;
+                btnSubmit.textContent = 'Enviando cotización...';
+            }
+
+            const res = await fetch(API_COTIZACION, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    tecnico_id: tecnicoActualId,
+                    solicitud_id: solicitudId,
+                    mano_obra: manoObra,
+                    materiales: materiales,
+                    valor_estimado: totalEstimado,
+                    detalle: detalle
+                })
+            });
+
+            const data = await res.json();
+            if (!data.success) {
+                throw new Error(data.message || 'No se pudo enviar la cotización.');
+            }
+
+            const modalEl = document.getElementById('modalEmitirCotizacion');
+            if (modalEl && window.bootstrap) {
+                bootstrap.Modal.getInstance(modalEl)?.hide();
+            }
+
+            mostrarFeedbackPantalla(data.message, 'success');
+            await cargarDashboard(tecnicoActualId);
+        } catch (err) {
+            mostrarFeedbackPantalla('Error al emitir cotización: ' + err.message, 'error');
+        } finally {
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = '<i class="bi bi-send-check me-1"></i> Enviar Cotización al Cliente';
+            }
+        }
+    });
+}
+
 function renderizarSolicitudes(solicitudes, tecnicoId) {
     const tbody = document.getElementById('tbodySolicitudes');
     if (!tbody) return;
@@ -172,14 +321,21 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
         const tieneSiguienteEstado = Boolean(sol.SiguienteEstadoBD);
 
         const bloqueCotizacion = puedeCotizar ? `
+            <div class="d-grid gap-1 mb-2">
+                <button type="button"
+                        class="btn btn-warning btn-sm fw-bold text-dark btn-abrir-cotizacion"
+                        data-solicitud-id="${sol.Id}">
+                    <i class="bi bi-calculator me-1"></i> ${valorFormateado ? 'Actualizar Cotización' : 'Cotizar (MO + Mat.)'}
+                </button>
+            </div>
             <form class="form-cotizacion-cop mb-2" data-solicitud-id="${sol.Id}">
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-dark text-success border-secondary">$</span>
                     <input type="number" min="1000" step="500" name="monto_cop"
                            class="form-control form-control-sm bg-dark text-white border-secondary"
                            placeholder="Valor COP" value="${sol.CostoEstimado ? Number(sol.CostoEstimado) : ''}" required>
-                    <button type="submit" class="btn btn-warning btn-sm fw-bold text-dark" title="Emitir cotización en COP">
-                        Cotizar
+                    <button type="submit" class="btn btn-outline-warning btn-sm fw-bold" title="Cotización rápida en COP">
+                        OK
                     </button>
                 </div>
             </form>
@@ -222,7 +378,7 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
                 <td>
                     ${obtenerBadgeEstado(sol.Estado)}
                 </td>
-                <td style="min-width: 190px;">
+                <td style="min-width: 195px;">
                     ${bloqueCotizacion}
                     ${botonAvance}
                 </td>
@@ -230,7 +386,14 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
         `;
     }).join('');
 
-    // Evento: Emitir cotización en COP
+    // Evento: Abrir modal con desglose de mano de obra y materiales
+    tbody.querySelectorAll('.btn-abrir-cotizacion').forEach(btn => {
+        btn.addEventListener('click', () => {
+            abrirModalCotizacion(Number(btn.dataset.solicitudId));
+        });
+    });
+
+    // Evento: Cotización rápida directa en COP
     tbody.querySelectorAll('.form-cotizacion-cop').forEach(formEl => {
         formEl.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -240,29 +403,28 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
             const btnSubmit = formEl.querySelector('button[type="submit"]');
 
             if (!Number.isFinite(montoCop) || montoCop <= 0) {
-                alert('Ingresa un monto válido en pesos COP.');
+                mostrarFeedbackPantalla('Ingresa un monto numérico positivo en pesos COP.', 'error');
                 return;
             }
 
             try {
                 btnSubmit.disabled = true;
-                const res = await fetch(API_DASHBOARD, {
+                const res = await fetch(API_COTIZACION, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        accion: 'cotizar',
                         tecnico_id: tecnicoId,
                         solicitud_id: solicitudId,
-                        monto_cop: montoCop
+                        valor_estimado: montoCop
                     })
                 });
                 const data = await res.json();
                 if (!data.success) throw new Error(data.message);
 
-                alert(data.message);
+                mostrarFeedbackPantalla(data.message, 'success');
                 await cargarDashboard(tecnicoId);
             } catch (err) {
-                alert('Error al cotizar: ' + err.message);
+                mostrarFeedbackPantalla('Error al cotizar: ' + err.message, 'error');
                 btnSubmit.disabled = false;
             }
         });
@@ -287,9 +449,10 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
                 const data = await res.json();
                 if (!data.success) throw new Error(data.message);
 
+                mostrarFeedbackPantalla(data.message, 'success');
                 await cargarDashboard(tecnicoId);
             } catch (err) {
-                alert('No se pudo avanzar el estado: ' + err.message);
+                mostrarFeedbackPantalla('No se pudo avanzar el estado: ' + err.message, 'error');
                 btnEl.disabled = false;
             }
         });
@@ -298,6 +461,7 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
 
 document.addEventListener('DOMContentLoaded', async () => {
     await cargarBarraNavegacion('panel');
+    configurarModalCotizacion();
     const params = new URLSearchParams(window.location.search);
     const tecnicoIdParam = params.get('id');
     await cargarDashboard(tecnicoIdParam);
