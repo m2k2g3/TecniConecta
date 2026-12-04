@@ -126,6 +126,9 @@ function registrarCliente(): void {
 }
 
 function logout(): void {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        responderJson(['ok' => false, 'mensaje' => 'Método no permitido'], 405);
+    }
     cerrarSesionActual();
     responderJson(['ok' => true]);
 }
