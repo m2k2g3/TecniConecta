@@ -6,24 +6,64 @@
   const login   = raiz + 'vistas/login.html';
 
   document.documentElement.style.visibility = 'hidden'; // Evita parpadeo antes de validar rol
+  [
+    ['Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'],
+    ['Pragma', 'no-cache'],
+  ].forEach(([name, content]) => {
+    if (!document.querySelector(`meta[http-equiv="${name}"]`)) {
+      const meta = document.createElement('meta');
+      meta.httpEquiv = name;
+      meta.content = content;
+      document.head.appendChild(meta);
+    }
+  });
 
-  fetch(`${api}?accion=sesion`, { credentials: 'same-origin' })
-    .then((r) => r.json())
-    .then((d) => {
-      if (!d.ok) return location.replace(login);
-      if (roles.length > 0 && !roles.includes((d.usuario.rol || '').toLowerCase())) {
-        return location.replace(raiz + d.redirect);
+  const limpiarAlmacenamientoTemporal = () => {
+    ['db_clientes_tecni', 'usuario_activo'].forEach((key) => {
+      try { localStorage.removeItem(key); } catch {}
+      try { sessionStorage.removeItem(key); } catch {}
+    });
+  };
+
+  const validarSesion = async () => {
+    try {
+      const d = await (await fetch(`${api}?accion=sesion`, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+      })).json();
+      if (!d.ok) {
+        limpiarAlmacenamientoTemporal();
+        location.replace(login);
+        return;
       }
-      window.usuarioActual = d.usuario; // { id, nombre, email, rol }
+      if (roles.length > 0 && !roles.includes((d.usuario.rol || '').toLowerCase())) {
+        location.replace(raiz + d.redirect);
+        return;
+      }
+      window.usuarioActual = d.usuario;
       document.documentElement.style.visibility = '';
-    })
-    .catch(() => location.replace(login));
+    } catch {
+      limpiarAlmacenamientoTemporal();
+      location.replace(login);
+    }
+  };
+
+  validarSesion();
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) validarSesion();
+  });
 
   window.cerrarSesion = async () => {
     try {
-      await fetch(`${api}?accion=logout`, { method: 'POST', credentials: 'same-origin' });
+      await fetch(`${api}?accion=logout`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
     } catch (e) {
       console.error('Error al cerrar sesión:', e);
+    } finally {
+      limpiarAlmacenamientoTemporal();
     }
     location.replace(login);
   };
