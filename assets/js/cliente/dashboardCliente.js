@@ -1,14 +1,23 @@
 // assets/js/cliente/dashboardCliente.js
 
 const DASHBOARD_ENDPOINTS = {
+  session: '../../backend/controllers/AuthController.php?accion=sesion',
   summary: '../../backend/controllers/DashboardClienteController.php?action=resumen',
   requestDetail: '../../backend/controllers/DashboardClienteController.php?action=detalleSolicitud'
 };
 
 let allRequests = [];
 let recommendedServices = [];
+let esTecnicoLogueado = false;
 let categoriaActiva = 'Todos';
-let textoBusqueda = '';
+
+function crearInsigniaColegaHTML() {
+  return `
+    <span class="badge-colega" title="Técnico acreditado: las cotizaciones entre colegas están deshabilitadas">
+      <i class="bi bi-patch-check-fill"></i> Colega
+    </span>
+  `;
+}
 
 function getInitials(fullName = '') {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -16,8 +25,77 @@ function getInitials(fullName = '') {
   return parts.slice(0, 2).map(p => p[0].toUpperCase()).join('');
 }
 
+function aplicarModoColegaEnVista() {
+  if (!esTecnicoLogueado) return;
+
+  // 1. Actualizar indicador de sesión en la barra superior
+  const roleBadge = document.querySelector('.client-badge');
+  if (roleBadge) {
+    roleBadge.className = 'badge-colega';
+    roleBadge.innerHTML = '<i class="bi bi-patch-check-fill"></i> Colega Acreditado';
+  }
+
+  // 2. Mostrar aviso informativo para el técnico que navega el catálogo
+  const bannerContainer = document.getElementById('colegaBannerContainer');
+  if (bannerContainer) {
+    bannerContainer.innerHTML = `
+      <div class="colega-banner d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+          ${crearInsigniaColegaHTML()}
+          <div>
+            <div class="fw-bold text-white small">Modo Catálogo para Profesionales</div>
+            <div class="small" style="color: var(--text-muted-custom);">
+              El sistema reconoció tu perfil de técnico acreditado. Los botones y modales de cotización están ocultos para evitar contrataciones entre colegas.
+            </div>
+          </div>
+        </div>
+        <a href="../tecnico/dashboard.html" class="btn btn-sm btn-outline-info rounded-pill px-3">
+          <i class="bi bi-tools me-1"></i> Volver a Mi Panel de Técnico
+        </a>
+      </div>
+    `;
+  }
+
+  // 3. Ocultar accesos a "Solicitar Servicio" / "Nueva solicitud" y posibles modales de cotización
+  document.querySelectorAll('a[href*="cotizacion-rapida.html"]').forEach(el => {
+    el.classList.add('d-none');
+  });
+
+  document.querySelectorAll('.tc-card').forEach(card => {
+    const titulo = card.querySelector('h2');
+    if (titulo && titulo.textContent.trim().toLowerCase() === 'solicitar servicio') {
+      const link = card.querySelector('a.card-link');
+      if (link) {
+        link.outerHTML = crearInsigniaColegaHTML();
+      }
+    }
+  });
+
+  document.querySelectorAll('.modal').forEach(modalEl => {
+    if (modalEl.id && /cotiz|quote|quickView/i.test(modalEl.id)) {
+      modalEl.classList.add('d-none');
+      modalEl.addEventListener('show.bs.modal', (ev) => ev.preventDefault());
+    }
+  });
+
+  // 4. Reemplazar botones estáticos de "Cotizar" en tarjetas del catálogo por la insignia Colega
+  const grid = document.getElementById('gridTecnicosAprobados');
+  if (grid) {
+    grid.querySelectorAll('button, a').forEach(el => {
+      if (el.textContent.trim().toLowerCase().includes('cotizar')) {
+        const contenedor = document.createElement('span');
+        contenedor.innerHTML = crearInsigniaColegaHTML();
+        el.replaceWith(contenedor.firstElementChild);
+      }
+    });
+  }
+}
+
 function renderUserInfo(user) {
   if (!user) return;
+
+  const rol = (user.rol || '').toLowerCase();
+  esTecnicoLogueado = Boolean(user.es_tecnico) || rol === 'tecnico';
 
   const navUserName = document.querySelector('.user-pill span');
   if (navUserName && user.nombre) navUserName.textContent = user.nombre;
@@ -45,6 +123,10 @@ function renderUserInfo(user) {
   const pillCounter = document.querySelector('.subnav-pill .pill-counter');
   if (pillCounter && typeof user.notificaciones_no_leidas !== 'undefined') {
     pillCounter.textContent = user.notificaciones_no_leidas;
+  }
+
+  if (esTecnicoLogueado) {
+    aplicarModoColegaEnVista();
   }
 }
 
@@ -77,7 +159,9 @@ function renderRequestsTable(requests = []) {
     tbody.innerHTML = `
       <tr>
         <td colspan="7" class="text-center py-4 text-secondary">
-          Aún no tienes solicitudes registradas.
+          ${esTecnicoLogueado
+            ? 'Estás en modo profesional (Colega). Gestiona tus trabajos desde el Panel de Técnico.'
+            : 'Aún no tienes solicitudes registradas.'}
         </td>
       </tr>
     `;
@@ -102,121 +186,71 @@ function renderRequestsTable(requests = []) {
   `).join('');
 }
 
-// Renderiza los técnicos aprobados o un mensaje instructivo si no hay resultados
 function renderRecommendedServices(services = []) {
-  const grid = document.getElementById('gridTecnicosAprobados');
+  let grid = document.getElementById('gridTecnicosAprobados');
+  if (!grid) {
+    const section = document.querySelectorAll('section.mt-4.pt-2');
+    const recSection = section.length >= 2 ? section[section.length - 1] : null;
+    grid = recSection ? recSection.querySelector('.row.g-3') : null;
+  }
   if (!grid) return;
 
   if (!services.length) {
     grid.innerHTML = `
       <div class="col-12">
         <div class="tc-empty-state">
-          <i class="bi bi-search fs-2 text-info d-block mb-2"></i>
-          <h3 class="h6 fw-bold text-white mb-2">No se encontraron técnicos con los criterios seleccionados</h3>
-          <p class="small mb-3 mx-auto" style="color: #cbd5e1; max-width: 520px;">
-            Intenta buscar con otro <strong>nombre</strong>, <strong>especialidad</strong> o <strong>ciudad</strong>, o selecciona la píldora <strong>"Todos"</strong> para ver todos los técnicos aprobados disponibles.
-          </p>
-          <button type="button" class="btn btn-info fw-bold text-dark rounded-pill px-4" onclick="limpiarFiltrosTecnicos()">
-            <i class="bi bi-arrow-counterclockwise me-1"></i> Limpiar filtros y mostrar todos
-          </button>
+          <i class="bi bi-search fs-3 text-info mb-2 d-block"></i>
+          <div class="fw-semibold text-white">No hay técnicos disponibles para este filtro</div>
+          <p class="small text-secondary mb-0">Prueba seleccionando otra categoría o limpia el buscador.</p>
         </div>
       </div>
     `;
     return;
   }
 
-  grid.innerHTML = services.map(item => `
-    <div class="col-md-6 col-lg-4">
-      <div class="tc-card">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <span class="tech-tag">${item.categoria || item.especialidad || ''}</span>
-          <span class="small text-warning fw-semibold" style="font-size: 0.75rem;">★ ${item.calificacion || '0'} (${item.experiencia || ''})</span>
-        </div>
-        <h3 class="h6 fw-bold mb-1">${item.tecnico || ''}</h3>
-        <p class="small mb-1" style="color: #93c5fd; font-size: 0.75rem;">
-          <i class="bi bi-geo-alt-fill me-1"></i>${item.ciudad || 'Duitama'}
-          ${item.especialidad ? ` · ${item.especialidad}` : ''}
-        </p>
-        <p class="small mb-3" style="color: var(--text-muted-custom); font-size: 0.8rem;">
-          ${item.descripcion || ''}
-        </p>
-        <hr class="border-secondary opacity-25 my-2">
-        <div class="d-flex justify-content-between align-items-center pt-1">
-          <div>
-            <div style="font-size: 0.65rem; color: var(--text-muted-custom);">VISITA DESDE</div>
-            <div class="fw-bold">${item.tarifa_visita || '$0 COP'}</div>
+  grid.innerHTML = services.map(item => {
+    const idTecnico = encodeURIComponent(item.id_tecnico || item.id);
+    const accionCatalogo = esTecnicoLogueado
+      ? crearInsigniaColegaHTML()
+      : `
+        <button type="button" class="btn btn-tc-icon" title="Ver perfil" onclick="handleViewTechProfile(${item.id_tecnico || item.id})">
+          <i class="bi bi-person-badge"></i>
+        </button>
+        <a href="cotizacion-rapida.html?tecnico=${idTecnico}" class="btn btn-tc-primary">
+          Cotizar <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      `;
+
+    return `
+      <div class="col-md-6 col-lg-4">
+        <div class="tc-card">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="tech-tag">${item.especialidad || ''}</span>
+            <span class="small text-warning fw-semibold" style="font-size: 0.75rem;">★ ${item.calificacion || '0'} (${item.experiencia || ''})</span>
           </div>
-          <div class="d-flex gap-2">
-            <button type="button" class="btn btn-tc-icon" title="Ver perfil" onclick="handleViewTechProfile(${item.id_tecnico || item.id})"><i class="bi bi-person-badge"></i></button>
-            <a href="cotizacion-rapida.html?tecnico=${encodeURIComponent(item.id_tecnico || item.id)}" class="btn btn-tc-primary">Cotizar <i class="bi bi-arrow-right ms-1"></i></a>
+          <h3 class="h6 fw-bold mb-1">${item.tecnico || ''}</h3>
+          <p class="small mb-3" style="color: var(--text-muted-custom); font-size: 0.8rem;">
+            ${item.descripcion || ''}
+          </p>
+          <hr class="border-secondary opacity-25 my-2">
+          <div class="d-flex justify-content-between align-items-center pt-1">
+            <div>
+              <div style="font-size: 0.65rem; color: var(--text-muted-custom);">VISITA DESDE</div>
+              <div class="fw-bold">${item.tarifa_visita || '$0 COP'}</div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              ${accionCatalogo}
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
-// Lee las tarjetas iniciales del HTML como respaldo cuando no hay sesión PHP activa
-function cargarTecnicosInicialesDesdeDOM() {
-  const grid = document.getElementById('gridTecnicosAprobados');
-  if (!grid) return [];
-
-  const cards = Array.from(grid.querySelectorAll('.tc-card'));
-  return cards.map((card, idx) => {
-    const categoria = card.querySelector('.tech-tag')?.textContent?.trim() || '';
-    const tecnico = card.querySelector('h3')?.textContent?.trim() || '';
-    const descripcion = card.querySelector('p')?.textContent?.trim() || '';
-    const califRaw = card.querySelector('.text-warning')?.textContent?.trim() || '';
-    const tarifa = card.querySelector('.fw-bold:not(h3)')?.textContent?.trim() || '$0 COP';
-    return {
-      id: idx + 1,
-      id_tecnico: idx + 1,
-      categoria,
-      especialidad: categoria,
-      ciudad: 'Duitama',
-      calificacion: califRaw.replace('★', '').split('(')[0].trim() || '4,8',
-      experiencia: (califRaw.match(/\(([^)]+)\)/) || [])[1] || '',
-      tecnico,
-      descripcion,
-      tarifa_visita: tarifa,
-      aprobado: true
-    };
-  });
-}
-
-// Genera las píldoras de categoría en alto contraste dinámicamente según los técnicos aprobados
-function renderCategoryPills(services = []) {
-  const container = document.getElementById('filtrosCategoriaPills');
-  if (!container || !services.length) return;
-
-  const categorias = ['Todos', ...new Set(services.map(s => s.categoria || s.especialidad).filter(Boolean))];
-  container.innerHTML = categorias.map(cat => `
-    <button type="button"
-            class="tc-filter-pill ${cat === categoriaActiva ? 'active' : ''}"
-            data-categoria="${cat}">
-      ${cat}
-    </button>
-  `).join('');
-
-  bindCategoryPillEvents();
-}
-
-function bindCategoryPillEvents() {
-  const container = document.getElementById('filtrosCategoriaPills');
-  if (!container) return;
-
-  container.querySelectorAll('.tc-filter-pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      categoriaActiva = btn.dataset.categoria || 'Todos';
-      container.querySelectorAll('.tc-filter-pill').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      aplicarFiltrosTecnicos();
-    });
-  });
-}
-
-function aplicarFiltrosTecnicos() {
-  const term = textoBusqueda.trim().toLowerCase();
+function aplicarFiltrosCatalogo() {
+  const searchInput = document.querySelector('.search-bar-custom');
+  const term = searchInput ? searchInput.value.trim().toLowerCase() : '';
 
   const filteredRequests = term
     ? allRequests.filter(r =>
@@ -228,39 +262,26 @@ function aplicarFiltrosTecnicos() {
   renderRequestsTable(filteredRequests);
 
   const filteredServices = recommendedServices.filter(s => {
-    if (s.aprobado === false) return false;
-    const catItem = (s.categoria || s.especialidad || '').toLowerCase();
-    const coincideCat = categoriaActiva === 'Todos' || catItem === categoriaActiva.toLowerCase();
-    if (!coincideCat) return false;
-
-    if (!term) return true;
-    return (
-      (s.tecnico || '').toLowerCase().includes(term) ||
+    const coincideCategoria =
+      categoriaActiva === 'Todos' ||
+      (s.especialidad || '').toLowerCase() === categoriaActiva.toLowerCase();
+    const coincideTexto =
+      !term ||
       (s.especialidad || '').toLowerCase().includes(term) ||
-      (s.categoria || '').toLowerCase().includes(term) ||
-      (s.ciudad || '').toLowerCase().includes(term) ||
-      (s.descripcion || '').toLowerCase().includes(term)
-    );
+      (s.tecnico || '').toLowerCase().includes(term) ||
+      (s.descripcion || '').toLowerCase().includes(term);
+    return coincideCategoria && coincideTexto;
   });
 
-  renderRecommendedServices(filteredServices);
+  if (recommendedServices.length > 0) {
+    renderRecommendedServices(filteredServices);
+  }
 }
-
-window.limpiarFiltrosTecnicos = function () {
-  categoriaActiva = 'Todos';
-  textoBusqueda = '';
-  const searchInput = document.getElementById('inputBuscarTecnicos') || document.querySelector('.search-bar-custom');
-  if (searchInput) searchInput.value = '';
-  document.querySelectorAll('#filtrosCategoriaPills .tc-filter-pill').forEach(b => {
-    b.classList.toggle('active', (b.dataset.categoria || '') === 'Todos');
-  });
-  aplicarFiltrosTecnicos();
-};
 
 window.handleRequestDetail = async function (requestId) {
   try {
     const res = await fetch(`${DASHBOARD_ENDPOINTS.requestDetail}&id=${encodeURIComponent(requestId)}`, {
-      credentials: 'include',
+      credentials: 'same-origin',
       headers: { 'Accept': 'application/json' }
     });
     if (!res.ok) return;
@@ -272,23 +293,49 @@ window.handleRequestDetail = async function (requestId) {
 };
 
 window.handleViewTechProfile = function (techId) {
+  if (esTecnicoLogueado) return;
   window.location.href = `cotizacion-rapida.html?tecnico=${encodeURIComponent(techId)}`;
 };
 
 function setupServiceSearch() {
-  const searchInput = document.getElementById('inputBuscarTecnicos') || document.querySelector('.search-bar-custom');
-  if (!searchInput) return;
+  const searchInput = document.querySelector('.search-bar-custom');
+  if (searchInput) {
+    searchInput.addEventListener('input', aplicarFiltrosCatalogo);
+  }
 
-  searchInput.addEventListener('input', (e) => {
-    textoBusqueda = e.target.value || '';
-    aplicarFiltrosTecnicos();
-  });
+  const pillsContainer = document.getElementById('filtrosCategoriaPills');
+  if (pillsContainer) {
+    pillsContainer.addEventListener('click', (e) => {
+      const btn = e.target.closest('.tc-filter-pill');
+      if (!btn) return;
+      pillsContainer.querySelectorAll('.tc-filter-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      categoriaActiva = btn.dataset.categoria || 'Todos';
+      aplicarFiltrosCatalogo();
+    });
+  }
+}
+
+async function verificarRolDesdeSesion() {
+  try {
+    const res = await fetch(DASHBOARD_ENDPOINTS.session, {
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.ok && data.usuario) {
+      renderUserInfo(data.usuario);
+    }
+  } catch (error) {
+    console.error('No se pudo verificar la sesión actual:', error);
+  }
 }
 
 async function loadDashboardData() {
   try {
     const response = await fetch(DASHBOARD_ENDPOINTS.summary, {
-      credentials: 'include',
+      credentials: 'same-origin',
       headers: { 'Accept': 'application/json' }
     });
 
@@ -302,19 +349,19 @@ async function loadDashboardData() {
     allRequests = Array.isArray(data.solicitudes_recientes) ? data.solicitudes_recientes : [];
     renderRequestsTable(allRequests);
 
-    if (Array.isArray(data.servicios_recomendados) && data.servicios_recomendados.length > 0) {
-      recommendedServices = data.servicios_recomendados.filter(s => s.aprobado !== false);
-      renderCategoryPills(recommendedServices);
-      aplicarFiltrosTecnicos();
+    recommendedServices = Array.isArray(data.servicios_recomendados) ? data.servicios_recomendados : [];
+    if (recommendedServices.length > 0) {
+      aplicarFiltrosCatalogo();
+    } else if (esTecnicoLogueado) {
+      aplicarModoColegaEnVista();
     }
   } catch (error) {
-    console.error('No se pudieron cargar los datos del panel de cliente:', error);
+    console.error('No se pudieron cargar los datos del panel:', error);
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  recommendedServices = cargarTecnicosInicialesDesdeDOM();
-  bindCategoryPillEvents();
+document.addEventListener('DOMContentLoaded', async () => {
   setupServiceSearch();
-  loadDashboardData();
+  await verificarRolDesdeSesion();
+  await loadDashboardData();
 });
