@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/x-icon" href="../../assets/favicon/logo.ico">
-    <title>Panel de Administración - TecniConecta</title>
+    <title>Panel de Administración y Reportes - TecniConecta</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
     <script src="../../assets/js/auth/guard.js" data-rol="admin"></script>
@@ -24,6 +24,24 @@
             border: 1px solid #1e2e4f;
             border-radius: 14px;
         }
+        .form-control {
+            background-color: #0b1120 !important;
+            border: 1px solid #1e2e4f !important;
+            color: #f1f5f9 !important;
+        }
+        .table-dark-tecni th {
+            background-color: #0b1120 !important;
+            color: #94a3b8;
+            font-size: 12px;
+            text-transform: uppercase;
+            border-color: #1e2e4f;
+        }
+        .table-dark-tecni td {
+            background-color: #111c33 !important;
+            border-color: #1e2e4f;
+            vertical-align: middle;
+            font-size: 13px;
+        }
     </style>
 </head>
 <body>
@@ -36,6 +54,9 @@
             </a>
             
             <div class="d-flex align-items-center gap-3">
+                <a href="#reportes" class="btn btn-outline-info btn-sm rounded-3">
+                    <i class="bi bi-bar-chart-line me-1"></i> Reportes y Estadísticas
+                </a>
                 <span class="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-50 px-3 py-2 rounded-pill">
                     <i class="bi bi-shield-lock me-1"></i> Panel de Administrador
                 </span>
@@ -47,63 +68,141 @@
     </nav>
 
     <div class="container py-5">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
             <div>
                 <h2 class="fw-bold text-white mb-1">Panel de Control del Administrador</h2>
-                <p class="text-secondary small mb-0">Gestión de verificación de técnicos, usuarios y solicitudes de servicio.</p>
+                <p class="text-secondary small mb-0">Gestión de verificación de técnicos, usuarios y analítica de servicios en Duitama.</p>
             </div>
         </div>
 
+        <div id="reportesAlertContainer"></div>
+
+        <!-- Resumen General -->
         <div class="row g-4 mb-4">
             <div class="col-md-4">
-                <div class="card card-tecni p-4 shadow">
+                <div class="card card-tecni p-4 shadow h-100">
                     <div class="d-flex align-items-center gap-3">
                         <div class="bg-primary bg-opacity-10 p-3 rounded-circle text-primary fs-3">
-                            <i class="bi bi-person-badge"></i>
-                        </div>
-                        <div>
-                            <h6 class="text-secondary small mb-1">Técnicos Pendientes</h6>
-                            <h3 class="fw-bold text-white mb-0">Revisión</h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card card-tecni p-4 shadow">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="bg-success bg-opacity-10 p-3 rounded-circle text-success fs-3">
-                            <i class="bi bi-people"></i>
-                        </div>
-                        <div>
-                            <h6 class="text-secondary small mb-1">Usuarios Totales</h6>
-                            <h3 class="fw-bold text-white mb-0">Clientes / Técnicos</h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card card-tecni p-4 shadow">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="bg-info bg-opacity-10 p-3 rounded-circle text-info fs-3">
                             <i class="bi bi-clipboard-check"></i>
                         </div>
                         <div>
-                            <h6 class="text-secondary small mb-1">Servicios</h6>
-                            <h3 class="fw-bold text-white mb-0">Plataforma</h3>
+                            <h6 class="text-secondary small mb-1">Solicitudes en Rango</h6>
+                            <h3 class="fw-bold text-white mb-0" id="kpiTotalSolicitudes">0</h3>
+                            <span class="text-success small" id="kpiCompletadas">0 completadas</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card card-tecni p-4 shadow h-100">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="bg-info bg-opacity-10 p-3 rounded-circle text-info fs-3">
+                            <i class="bi bi-stopwatch"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-secondary small mb-1">Tiempo Promedio de Atención</h6>
+                            <h3 class="fw-bold text-info mb-0" id="kpiTiempoAtencion">0.0 hrs</h3>
+                            <span class="text-secondary small">Promedio en órdenes finalizadas</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card card-tecni p-4 shadow h-100">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="bg-warning bg-opacity-10 p-3 rounded-circle text-warning fs-3">
+                            <i class="bi bi-star-fill"></i>
+                        </div>
+                        <div>
+                            <h6 class="text-secondary small mb-1">Calificación Promedio</h6>
+                            <h3 class="fw-bold text-warning mb-0" id="kpiCalificacionPromedio">0.00 / 5.0</h3>
+                            <span class="text-secondary small" id="kpiTotalResenas">0 reseñas</span>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
+        <!-- Filtros por Rangos de Tiempo -->
+        <div class="card card-tecni p-4 shadow mb-4" id="reportes">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <h5 class="fw-bold text-white m-0"><i class="bi bi-funnel text-primary me-2"></i>Reportes Analíticos y Filtros por Tiempo</h5>
+                    <p class="text-secondary small mb-0">Filtra el rendimiento, demanda por categoría y satisfacción por rango de fechas.</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm text-light" data-rango-dias="7">Últimos 7 días</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm text-light" data-rango-dias="30">Últimos 30 días</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm text-light" data-rango-dias="90">Últimos 90 días</button>
+                </div>
+            </div>
+
+            <form id="formFiltrosTiempo" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label text-secondary small">Fecha Inicio</label>
+                    <input type="date" class="form-control" id="filtroFechaInicio" name="fecha_inicio">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label text-secondary small">Fecha Fin</label>
+                    <input type="date" class="form-control" id="filtroFechaFin" name="fecha_fin">
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary w-100 fw-bold">
+                        <i class="bi bi-graph-up me-1"></i> Aplicar Rango
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Gráficos y Porcentajes de Categorías -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-5">
+                <div class="card card-tecni p-4 shadow h-100">
+                    <h6 class="fw-bold text-white mb-3"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Porcentaje de Categorías Más Demandadas</h6>
+                    <div style="height: 270px;">
+                        <canvas id="chartCategoriasDemanda"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="card card-tecni p-4 shadow h-100">
+                    <h6 class="fw-bold text-white mb-3"><i class="bi bi-bar-chart-fill text-success me-2"></i>Tendencia de Solicitudes en el Rango</h6>
+                    <div style="height: 270px;">
+                        <canvas id="chartTendenciaSolicitudes"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla Detallada de Porcentajes por Categoría -->
         <div class="card card-tecni p-4 shadow">
-            <h5 class="fw-bold text-white mb-3"><i class="bi bi-info-circle text-primary me-2"></i>Módulo en Construcción</h5>
-            <p class="text-secondary mb-0">
-                El panel de administración está conectado al sistema de autenticación de TecniConecta. Desde aquí se podrán aprobar los técnicos registrados y auditar las operaciones del sistema.
-            </p>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold text-white m-0"><i class="bi bi-list-ol text-info me-2"></i>Desglose de Demanda por Categoría</h6>
+                <span class="text-secondary small">Volumen completado: <strong class="text-success" id="kpiVolumenCOP">$0 COP</strong></span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-dark-tecni mb-0">
+                    <thead>
+                        <tr>
+                            <th>Categoría</th>
+                            <th>Solicitudes</th>
+                            <th>Participación (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyCategoriasPorcentaje">
+                        <tr>
+                            <td colspan="3" class="text-center text-secondary py-3">Cargando estadísticas...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="../../assets/js/admin/reports.js"></script>
 </body>
 </html>
