@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="../../assets/js/auth/guard.js" data-rol="tecnico"></script>
     <link rel="icon" type="image/x-icon" href="../../assets/favicon/logo.ico">
-    <title>Panel del Técnico - TecniConecta</title>
+    <title>Servicios y Tarifas - TecniConecta</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <style>
@@ -72,7 +72,7 @@
             </div>
             <div class="dropdown">
                 <button class="btn btn-dark btn-sm dropdown-toggle rounded-pill px-3 border-secondary" type="button" data-bs-toggle="dropdown">
-                    <i class="bi bi-person-circle me-1 text-info"></i> <span id="navUsuarioNombre">Carlos Mendoza</span>
+                    <i class="bi bi-person-circle me-1 text-info"></i> <span id="navUsuarioNombre">Técnico</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
                     <li><a class="dropdown-item" href="perfil.html">Mi Perfil</a></li>
@@ -87,6 +87,9 @@
         <!-- Barra modular _TechnicianNav -->
         <div id="technicianNavContainer"></div>
 
+        <!-- Feedback visual -->
+        <div id="feedbackServiciosContainer"></div>
+
         <div class="card-panel p-4 mb-5">
             <h4 class="fw-bold text-white mb-1"><i class="bi bi-sliders text-info me-2"></i> Configuración de Servicios y Tarifas</h4>
             <p class="text-secondary small mb-4">Define tu modalidad de atención, dirección de taller y los precios en COP que verán tus clientes en Duitama.</p>
@@ -97,16 +100,16 @@
                         <div class="box-interno p-3 h-100">
                             <h6 class="fw-bold text-info mb-3"><i class="bi bi-geo-alt me-1"></i> Modalidad y Punto Físico</h6>
                             <div class="form-check form-switch mb-3">
-                                <input class="form-check-input" type="checkbox" id="tieneUbicacion" name="tieneUbicacion" checked>
+                                <input class="form-check-input" type="checkbox" id="tieneUbicacion" name="tieneUbicacion">
                                 <label class="form-check-label text-light small" for="tieneUbicacion">Tengo taller o punto físico de atención</label>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label text-secondary small">Dirección del Taller / Local</label>
-                                <input type="text" class="form-control" name="direccionFisica" value="Carrera 14 # 16-32, Centro, Duitama">
+                                <input type="text" class="form-control" id="direccionFisica" name="direccionFisica" placeholder="Ej. Carrera 14 # 16-32, Centro, Duitama">
                             </div>
                             <div class="mb-2">
-                                <label class="form-label text-secondary small">Lista de Servicios Ofrecidos</label>
-                                <textarea class="form-control" name="serviciosOfrecidos" rows="3">Reparación de tuberías y fugas, Mantenimiento e instalación de lavadoras, Destape de cañerías con sonda</textarea>
+                                <label class="form-label text-secondary small">Lista de Servicios Ofrecidos (separados por coma)</label>
+                                <textarea class="form-control" id="serviciosOfrecidos" name="serviciosOfrecidos" rows="3" placeholder="Ej. Reparación de tuberías, Instalación eléctrica, Mantenimiento..."></textarea>
                             </div>
                         </div>
                     </div>
@@ -117,23 +120,23 @@
                             <div class="row g-3 mb-3">
                                 <div class="col-6">
                                     <label class="form-label text-secondary small">Tarifa Base Visita (COP)</label>
-                                    <input type="number" class="form-control" name="precioBase" value="40000">
+                                    <input type="number" class="form-control" id="precioBase" name="precioBase" min="0" step="500" placeholder="Ej. 40000">
                                 </div>
                                 <div class="col-6">
                                     <label class="form-label text-secondary small">Tarifa Máx. por Hora (COP)</label>
-                                    <input type="number" class="form-control" name="tarifaHora" value="70000">
+                                    <input type="number" class="form-control" id="tarifaHora" name="tarifaHora" min="0" step="500" placeholder="Ej. 70000">
                                 </div>
                             </div>
                             <div class="mb-2">
                                 <label class="form-label text-secondary small">Notas y Métodos de Pago</label>
-                                <textarea class="form-control" name="notasPago" rows="3">Tarifa base de visita y diagnóstico $40.000 COP. Acepta Efectivo, Nequi y Daviplata.</textarea>
+                                <textarea class="form-control" id="notasPago" name="notasPago" rows="3" placeholder="Ej. Tarifa base de visita y diagnóstico. Acepta Efectivo, Nequi y Daviplata."></textarea>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <div class="text-end mt-4">
-                    <button type="submit" class="btn btn-primary px-4 py-2 rounded-pill fw-bold">
+                    <button type="submit" class="btn btn-primary px-4 py-2 rounded-pill fw-bold" id="btnGuardarServicios">
                         <i class="bi bi-save me-1"></i> Guardar Configuración
                     </button>
                 </div>
@@ -146,17 +149,6 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', async () => {
-            const navContainer = document.getElementById('technicianNavContainer');
-            if (navContainer) {
-                const res = await fetch('_TechnicianNav.html');
-                if (res.ok) {
-                    navContainer.innerHTML = await res.text();
-                    navContainer.querySelector('[data-nav="servicios"]')?.classList.add('active');
-                }
-            }
-        });
-    </script>
+    <script src="../../assets/js/tecnico/servicios.js"></script>
 </body>
 </html>
