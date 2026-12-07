@@ -3,13 +3,23 @@
 const DASHBOARD_ENDPOINTS = {
   session: '../../backend/controllers/AuthController.php?accion=sesion',
   summary: '../../backend/controllers/DashboardClienteController.php?action=resumen',
-  requestDetail: '../../backend/controllers/DashboardClienteController.php?action=detalleSolicitud'
+  requestDetail: '../../backend/controllers/DashboardClienteController.php?action=detalleSolicitud',
+  messages: '../../backend/controllers/MensajesClienteController.php'
 };
 
 let allRequests = [];
 let recommendedServices = [];
 let esTecnicoLogueado = false;
 let categoriaActiva = 'Todos';
+
+let conversacionesChatCliente = [];
+let solicitudChatActivaId = null;
+
+function escaparHtmlChat(texto) {
+  const div = document.createElement('div');
+  div.textContent = texto ?? '';
+  return div.innerHTML;
+}
 
 function crearInsigniaColegaHTML() {
   return `
@@ -172,13 +182,13 @@ function renderRequestsTable(requests = []) {
     <tr>
       <td class="fw-bold text-secondary">#${req.id}</td>
       <td>
-        <div class="fw-semibold text-white">${req.servicio || ''}</div>
-        <div class="small text-secondary" style="font-size: 0.75rem;">${req.direccion || ''}</div>
+        <div class="fw-semibold text-white">${escaparHtmlChat(req.servicio || '')}</div>
+        <div class="small text-secondary" style="font-size: 0.75rem;">${escaparHtmlChat(req.direccion || '')}</div>
       </td>
-      <td>${req.tecnico_asignado || 'Por asignar'}</td>
-      <td>${req.fecha_programada || ''}</td>
-      <td class="fw-bold text-info">${req.costo_estimado || '$0 COP'}</td>
-      <td><span class="badge-status-pending"><i class="bi bi-hourglass-split me-1"></i>${req.estado || 'Solicitado'}</span></td>
+      <td>${escaparHtmlChat(req.tecnico_asignado || 'Por asignar')}</td>
+      <td>${escaparHtmlChat(req.fecha_programada || '')}</td>
+      <td class="fw-bold text-info">${escaparHtmlChat(req.costo_estimado || '$0 COP')}</td>
+      <td><span class="badge-status-pending"><i class="bi bi-hourglass-split me-1"></i>${escaparHtmlChat(req.estado || 'Solicitado')}</span></td>
       <td class="text-end">
         <button type="button" class="btn btn-tc-primary" data-request-id="${req.id}" onclick="handleRequestDetail(${req.id})">Ver detalle</button>
       </td>
@@ -225,18 +235,18 @@ function renderRecommendedServices(services = []) {
       <div class="col-md-6 col-lg-4">
         <div class="tc-card">
           <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="tech-tag">${item.especialidad || ''}</span>
-            <span class="small text-warning fw-semibold" style="font-size: 0.75rem;">★ ${item.calificacion || '0'} (${item.experiencia || ''})</span>
+            <span class="tech-tag">${escaparHtmlChat(item.especialidad || '')}</span>
+            <span class="small text-warning fw-semibold" style="font-size: 0.75rem;">★ ${escaparHtmlChat(item.calificacion || '0')} (${escaparHtmlChat(item.experiencia || '')})</span>
           </div>
-          <h3 class="h6 fw-bold mb-1">${item.tecnico || ''}</h3>
+          <h3 class="h6 fw-bold mb-1">${escaparHtmlChat(item.tecnico || '')}</h3>
           <p class="small mb-3" style="color: var(--text-muted-custom); font-size: 0.8rem;">
-            ${item.descripcion || ''}
+            ${escaparHtmlChat(item.descripcion || '')}
           </p>
           <hr class="border-secondary opacity-25 my-2">
           <div class="d-flex justify-content-between align-items-center pt-1">
             <div>
               <div style="font-size: 0.65rem; color: var(--text-muted-custom);">VISITA DESDE</div>
-              <div class="fw-bold">${item.tarifa_visita || '$0 COP'}</div>
+              <div class="fw-bold">${escaparHtmlChat(item.tarifa_visita || '$0 COP')}</div>
             </div>
             <div class="d-flex align-items-center gap-2">
               ${accionCatalogo}
@@ -276,6 +286,267 @@ function aplicarFiltrosCatalogo() {
   if (recommendedServices.length > 0) {
     renderRecommendedServices(filteredServices);
   }
+}
+
+/* =========================================================================
+   CENTRO DE MENSAJES / CHAT DEL CLIENTE CON TÉCNICOS
+   ========================================================================= */
+function montarSeccionChatCliente() {
+  const main = document.querySelector('main.container-xl');
+  if (!main || document.getElementById('seccionChatCliente')) return;
+
+  const seccion = document.createElement('section');
+  seccion.id = 'seccionChatCliente';
+  seccion.className = 'mt-4 pt-2';
+  seccion.innerHTML = `
+    <div class="tc-card" style="transform: none;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h2 class="h6 fw-bold mb-1"><i class="bi bi-chat-dots-fill text-info me-2"></i>Mensajes con Técnicos</h2>
+          <p class="small mb-0" style="color: var(--text-muted-custom);">
+            Revisa y envía mensajes guardados en tus órdenes de servicio.
+          </p>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3" id="btnRecargarChatCliente">
+          <i class="bi bi-arrow-clockwise me-1"></i> Actualizar
+        </button>
+      </div>
+
+      <div id="alertaChatCliente"></div>
+
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="p-3 rounded-3 h-100" style="background-color: #111c33; border: 1px solid rgba(255,255,255,0.08);">
+            <div class="small fw-bold text-white mb-2">Conversaciones</div>
+            <div id="listaConversacionesCliente" class="d-flex flex-column gap-2">
+              <p class="small text-secondary mb-0">Cargando conversaciones...</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-8">
+          <div class="p-3 rounded-3 h-100 d-flex flex-column justify-content-between" style="background-color: #111c33; border: 1px solid rgba(255,255,255,0.08);">
+            <div>
+              <div class="border-bottom border-secondary border-opacity-25 pb-2 mb-3">
+                <div class="fw-bold text-white small" id="tituloChatCliente">Selecciona una orden</div>
+                <div class="text-secondary" style="font-size: 0.75rem;" id="subtituloChatCliente"></div>
+              </div>
+
+              <div id="historialMensajesCliente" class="d-flex flex-column gap-2 mb-3 px-1" style="min-height: 220px; max-height: 320px; overflow-y: auto;">
+                <p class="small text-secondary text-center my-auto py-4">No hay una conversación seleccionada.</p>
+              </div>
+            </div>
+
+            <form id="formChatCliente" class="d-flex gap-2">
+              <input type="text"
+                     id="inputChatCliente"
+                     class="form-control"
+                     style="background-color: #162238; border-color: rgba(255,255,255,0.12); color: #fff;"
+                     placeholder="Escribe un mensaje para el técnico..."
+                     disabled
+                     required>
+              <button type="submit" class="btn btn-tc-primary px-4" id="btnEnviarChatCliente" disabled>
+                <i class="bi bi-send-fill"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  main.appendChild(seccion);
+
+  document.getElementById('btnRecargarChatCliente')?.addEventListener('click', () => {
+    cargarConversacionesChatCliente();
+  });
+
+  document.getElementById('formChatCliente')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!solicitudChatActivaId) return;
+
+    const input = document.getElementById('inputChatCliente');
+    const btn = document.getElementById('btnEnviarChatCliente');
+    const contenido = (input?.value || '').trim();
+    if (!contenido) return;
+
+    try {
+      if (btn) btn.disabled = true;
+      const res = await fetch(DASHBOARD_ENDPOINTS.messages, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          solicitud_id: solicitudChatActivaId,
+          contenido
+        })
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message || 'No se pudo enviar el mensaje.');
+
+      if (input) input.value = '';
+      await seleccionarConversacionChatCliente(solicitudChatActivaId);
+    } catch (err) {
+      const alerta = document.getElementById('alertaChatCliente');
+      if (alerta) {
+        alerta.innerHTML = `<div class="alert alert-danger py-2 px-3 small mb-2">${escaparHtmlChat(err.message)}</div>`;
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+}
+
+function renderizarListaConversacionesCliente() {
+  const listaEl = document.getElementById('listaConversacionesCliente');
+  if (!listaEl) return;
+
+  if (!conversacionesChatCliente.length) {
+    listaEl.innerHTML = `<p class="small text-secondary mb-0">No tienes solicitudes con chat activo.</p>`;
+    return;
+  }
+
+  listaEl.innerHTML = conversacionesChatCliente.map(conv => {
+    const activa = Number(conv.SolicitudId) === Number(solicitudChatActivaId);
+    const estiloActiva = activa
+      ? 'border-color: #00d2ff; background-color: rgba(0, 149, 255, 0.16);'
+      : 'border-color: rgba(255,255,255,0.08); background-color: #0e172a;';
+
+    return `
+      <div class="p-2 rounded-3" data-chat-solicitud="${Number(conv.SolicitudId)}" style="cursor: pointer; border: 1px solid; ${estiloActiva}">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div class="min-w-0">
+            <div class="fw-bold text-white small text-truncate">${escaparHtmlChat(conv.NombreTecnico)}</div>
+            <div class="text-secondary text-truncate" style="font-size: 0.75rem;">${escaparHtmlChat(conv.DescripcionProblema)}</div>
+          </div>
+          <span class="badge bg-info bg-opacity-25 text-info">#${Number(conv.SolicitudId)}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  listaEl.querySelectorAll('[data-chat-solicitud]').forEach(item => {
+    item.addEventListener('click', () => {
+      seleccionarConversacionChatCliente(Number(item.dataset.chatSolicitud));
+    });
+  });
+}
+
+async function seleccionarConversacionChatCliente(solicitudId) {
+  solicitudChatActivaId = Number(solicitudId);
+  renderizarListaConversacionesCliente();
+
+  const conv = conversacionesChatCliente.find(c => Number(c.SolicitudId) === solicitudChatActivaId);
+  const tituloEl = document.getElementById('tituloChatCliente');
+  const subtituloEl = document.getElementById('subtituloChatCliente');
+  const historialEl = document.getElementById('historialMensajesCliente');
+  const inputEl = document.getElementById('inputChatCliente');
+  const btnEl = document.getElementById('btnEnviarChatCliente');
+
+  if (tituloEl && conv) {
+    tituloEl.textContent = `Chat con ${conv.NombreTecnico} (Orden #${conv.SolicitudId})`;
+  }
+  if (subtituloEl && conv) {
+    subtituloEl.textContent = conv.DescripcionProblema || '';
+  }
+
+  if (inputEl) inputEl.disabled = false;
+  if (btnEl) btnEl.disabled = false;
+
+  try {
+    const res = await fetch(`${DASHBOARD_ENDPOINTS.messages}?solicitud_id=${encodeURIComponent(solicitudChatActivaId)}`, {
+      credentials: 'same-origin',
+      cache: 'no-store'
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message || 'No se pudieron cargar los mensajes.');
+
+    const mensajes = data.mensajes || [];
+    if (!mensajes.length) {
+      historialEl.innerHTML = `
+        <p class="small text-secondary text-center my-auto py-4">Aún no hay mensajes en esta orden. Escribe el primero abajo.</p>
+      `;
+      return;
+    }
+
+    historialEl.innerHTML = mensajes.map(msg => {
+      const esCliente = String(msg.RemitenteRol).toLowerCase() === 'cliente';
+      const alineacion = esCliente
+        ? 'align-self-end bg-primary text-white'
+        : 'align-self-start bg-dark border border-secondary text-light';
+
+      return `
+        <div class="p-3 rounded-3 ${alineacion}" style="max-width: 78%;">
+          <div class="small">${escaparHtmlChat(msg.Contenido)}</div>
+          <div class="text-end mt-1" style="font-size: 10px; opacity: 0.75;">${escaparHtmlChat(msg.FechaEnvio || '')}</div>
+        </div>
+      `;
+    }).join('');
+
+    historialEl.scrollTop = historialEl.scrollHeight;
+  } catch (err) {
+    if (historialEl) {
+      historialEl.innerHTML = `<div class="alert alert-danger small mb-0">${escaparHtmlChat(err.message)}</div>`;
+    }
+  }
+}
+
+async function cargarConversacionesChatCliente() {
+  const listaEl = document.getElementById('listaConversacionesCliente');
+  if (!listaEl) return;
+
+  try {
+    const res = await fetch(DASHBOARD_ENDPOINTS.messages, {
+      credentials: 'same-origin',
+      cache: 'no-store'
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message || 'No se pudieron cargar las conversaciones.');
+
+    conversacionesChatCliente = data.conversaciones || [];
+    renderizarListaConversacionesCliente();
+
+    if (conversacionesChatCliente.length > 0) {
+      const idObjetivo = solicitudChatActivaId && conversacionesChatCliente.some(c => Number(c.SolicitudId) === Number(solicitudChatActivaId))
+        ? Number(solicitudChatActivaId)
+        : Number(conversacionesChatCliente[0].SolicitudId);
+      await seleccionarConversacionChatCliente(idObjetivo);
+    } else {
+      solicitudChatActivaId = null;
+      const tituloEl = document.getElementById('tituloChatCliente');
+      const subtituloEl = document.getElementById('subtituloChatCliente');
+      const historialEl = document.getElementById('historialMensajesCliente');
+      const inputEl = document.getElementById('inputChatCliente');
+      const btnEl = document.getElementById('btnEnviarChatCliente');
+
+      if (tituloEl) tituloEl.textContent = 'Sin conversaciones disponibles';
+      if (subtituloEl) subtituloEl.textContent = '';
+      if (historialEl) {
+        historialEl.innerHTML = `<p class="small text-secondary text-center my-auto py-4">Aún no tienes solicitudes registradas para chatear con un técnico.</p>`;
+      }
+      if (inputEl) inputEl.disabled = true;
+      if (btnEl) btnEl.disabled = true;
+    }
+  } catch (err) {
+    listaEl.innerHTML = `<div class="alert alert-danger small mb-0">${escaparHtmlChat(err.message)}</div>`;
+  }
+}
+
+function enlazarBotonesMensajesDashboard() {
+  const elementos = document.querySelectorAll('a, button');
+  elementos.forEach(el => {
+    const texto = (el.textContent || '').trim().toLowerCase();
+    if (texto === 'mensajes' || texto.includes('abrir chat')) {
+      el.addEventListener('click', (e) => {
+        const seccion = document.getElementById('seccionChatCliente');
+        if (seccion) {
+          e.preventDefault();
+          seccion.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          document.getElementById('inputChatCliente')?.focus();
+        }
+      });
+    }
+  });
 }
 
 window.handleRequestDetail = async function (requestId) {
@@ -361,7 +632,10 @@ async function loadDashboardData() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  montarSeccionChatCliente();
+  enlazarBotonesMensajesDashboard();
   setupServiceSearch();
   await verificarRolDesdeSesion();
   await loadDashboardData();
+  await cargarConversacionesChatCliente();
 });
