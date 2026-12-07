@@ -1,10 +1,7 @@
 <?php
 // backend/controllers/CatalogoTecnicoController.php
+require_once __DIR__ . '/../middleware/guard.php';
 require_once __DIR__ . '/../../config/conexion.php';
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 
 class CatalogoTecnicoController {
     private $conexion;
@@ -18,39 +15,49 @@ class CatalogoTecnicoController {
     private const TAMANO_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 
     public function __construct() {
-        $conexionDB = new Conexion();
-        $this->conexion = $conexionDB->conectar();
+        iniciarSesionSegura();
+        $this->conexion = obtenerConexion();
     }
 
     /**
-     * Resuelve el Tecnico.Id real de la sesión (o ID de prueba si aún no hay login activo).
+     * Resuelve el Tecnico.Id real exclusivamente a partir de la sesión activa del técnico.
      */
-    public function resolverTecnicoId(?int $solicitadoId = null): int {
-        $usuarioSesionId = $_SESSION['usuario_id'] ?? null;
-        $rolSesion = $_SESSION['rol'] ?? null;
+    public function resolverTecnicoId(): int {
+        $sesionUsuario = $_SESSION['usuario'] ?? null;
+        $usuarioSesionId = (int)($sesionUsuario['id'] ?? ($_SESSION['usuario_id'] ?? 0));
+        $rolSesion = strtolower((string)($sesionUsuario['rol'] ?? ($_SESSION['rol'] ?? '')));
 
-        if ($usuarioSesionId && $rolSesion === 'Tecnico') {
-            $sql = "SELECT Id FROM Tecnicos WHERE UsuarioId = :usuarioId LIMIT 1";
-            $stmt = $this->conexion->prepare($sql);
-            $stmt->execute([':usuarioId' => $usuarioSesionId]);
-            $row = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($row) {
-                return (int)$row['Id'];
-            }
+        if ($usuarioSesionId < 1 || $rolSesion !== 'tecnico') {
+            throw new Exception("Sesión de técnico no iniciada o no autorizada.");
+        }
+
+        $sql = "SELECT Id FROM Tecnicos WHERE UsuarioId = :usuarioId LIMIT 1";
+        $stmt = $this->conexion->prepare($sql);
+        $stmt->execute([':usuarioId' => $usuarioSesionId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$row) {
             throw new Exception("No se encontró el perfil de técnico para la sesión activa.");
         }
 
-        $id = $solicitadoId ?? 1;
-        $sqlCheck = "SELECT Id FROM Tecnicos WHERE Id = :id LIMIT 1";
-        $stmtCheck = $this->conexion->prepare($sqlCheck);
-        $stmtCheck->execute([':id' => $id]);
-        $existe = $stmtCheck->fetch(PDO::FETCH_ASSOC);
+        return (int)$row['Id'];
+    }
 
-        if (!$existe) {
-            throw new Exception("Técnico no válido.");
+    public function obtenerNombreUsuarioSesion(): string {
+        $sesionUsuario = $_SESSION['usuario'] ?? [];
+        if (!empty($sesionUsuario['nombre'])) {
+            return (string)$sesionUsuario['nombre'];
         }
-
-        return (int)$existe['Id'];
+        $usuarioSesionId = (int)($sesionUsuario['id'] ?? ($_SESSION['usuario_id'] ?? 0));
+        if ($usuarioSesionId > 0) {
+            $stmt = $this->conexion->prepare("SELECT NombreCompleto FROM Usuarios WHERE Id = :id LIMIT 1");
+            $stmt->execute([':id' => $usuarioSesionId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($row && !empty($row['NombreCompleto'])) {
+                return (string)$row['NombreCompleto'];
+            }
+        }
+        return 'Técnico';
     }
 
     /**
@@ -68,6 +75,7 @@ class CatalogoTecnicoController {
         return [
             "success" => true,
             "tecnicoId" => $tecnicoId,
+            "nombreUsuario" => $this->obtenerNombreUsuarioSesion(),
             "items" => $items
         ];
     }
@@ -183,7 +191,6 @@ class CatalogoTecnicoController {
             ':tecnicoId' => $tecnicoId
         ]);
 
-        // Eliminar archivo físico si está en uploads/catalog/
         if (!empty($item['UrlImagen'])) {
             $rel = ltrim((string)$item['UrlImagen'], '/');
             if (strpos($rel, 'uploads/catalog/') === 0) {
@@ -206,8 +213,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 try {
     $controller = new CatalogoTecnicoController();
-    $solicitadoId = isset($_GET['id']) ? (int)$_GET['id'] : (isset($_POST['tecnico_id']) ? (int)$_POST['tecnico_id'] : null);
-    $tecnicoId = $controller->resolverTecnicoId($solicitadoId);
+    $tecnicoId = $controller->resolverTecnicoId();
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         echo json_encode($controller->listar($tecnicoId));

@@ -44,6 +44,35 @@
             background-color: #0d6efd;
             color: #ffffff;
         }
+        .conversacion-item {
+            background-color: #111a2e;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+        .conversacion-item:hover,
+        .conversacion-item.activa {
+            border-color: #0dcaf0;
+            background-color: #15223c;
+        }
+        .historial-chat {
+            min-height: 260px;
+            max-height: 360px;
+            overflow-y: auto;
+        }
+        .burbuja-cliente {
+            background-color: #1e293b;
+            color: #f8fafc;
+            border-radius: 12px 12px 12px 2px;
+            max-width: 78%;
+        }
+        .burbuja-tecnico {
+            background-color: #0d6efd;
+            color: #ffffff;
+            border-radius: 12px 12px 2px 12px;
+            max-width: 78%;
+        }
         .form-control {
             background-color: #111a2e !important;
             border: 1px solid #1e293b !important;
@@ -54,7 +83,6 @@
             border-top: 1px solid rgba(255, 255, 255, 0.08);
         }
     </style>
-    <!-- Tema unificado Dark Mode / Glassmorphism -->
     <link rel="stylesheet" href="../../assets/css/tecni-theme.css">
 </head>
 <body>
@@ -72,7 +100,7 @@
             </div>
             <div class="dropdown">
                 <button class="btn btn-dark btn-sm dropdown-toggle rounded-pill px-3 border-secondary" type="button" data-bs-toggle="dropdown">
-                    <i class="bi bi-person-circle me-1 text-info"></i> <span id="navUsuarioNombre">Carlos Mendoza</span>
+                    <i class="bi bi-person-circle me-1 text-info"></i> <span id="navUsuarioNombre">Técnico</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
                     <li><a class="dropdown-item" href="perfil.html">Mi Perfil</a></li>
@@ -84,44 +112,41 @@
     </nav>
 
     <div class="container my-4">
-        <!-- Barra modular _TechnicianNav -->
         <div id="technicianNavContainer"></div>
+        <div id="feedbackMensajesContainer"></div>
 
         <div class="card-panel p-4 mb-5">
-            <h4 class="fw-bold text-white mb-2"><i class="bi bi-chat-dots text-info me-2"></i> Centro de Mensajes y Chat</h4>
-            <p class="text-secondary small mb-4">Comunícate directamente con tus clientes acerca de sus solicitudes y cotizaciones.</p>
-            
-            <div class="row g-3">
+            <h4 class="fw-bold text-white mb-1"><i class="bi bi-chat-dots text-info me-2"></i> Centro de Mensajes y Chat</h4>
+            <p class="text-secondary small mb-4">Comunícate directamente con tus clientes acerca de sus solicitudes y cotizaciones en Duitama.</p>
+
+            <div class="row g-4">
                 <div class="col-md-4">
-                    <div class="box-interno p-3" style="height: 420px; overflow-y: auto;">
+                    <div class="box-interno p-3 h-100">
                         <h6 class="fw-bold text-white mb-3">Conversaciones Activas</h6>
-                        <div class="p-2 rounded bg-dark border border-info mb-2" style="cursor: pointer;">
-                            <div class="d-flex justify-content-between">
-                                <strong class="text-white small">Juan Esteban Galvis</strong>
-                                <span class="badge bg-info bg-opacity-25 text-info">#5</span>
-                            </div>
-                            <span class="text-secondary small d-block text-truncate">Plomería de los baños dañada</span>
+                        <div id="listaConversaciones" class="d-flex flex-column gap-2">
+                            <p class="text-secondary small mb-0">Cargando conversaciones...</p>
                         </div>
                     </div>
                 </div>
+
                 <div class="col-md-8">
-                    <div class="box-interno p-3 d-flex flex-column justify-content-between" style="height: 420px;">
-                        <div style="overflow-y: auto;">
-                            <h6 class="fw-bold text-white border-bottom border-secondary pb-2 mb-3">
-                                Chat con Juan Esteban Galvis <span class="text-info small">(Orden #5)</span>
-                            </h6>
-                            <div class="text-secondary small d-flex flex-column gap-2" id="chatHistorial">
-                                <div class="bg-dark p-2 rounded w-75 text-light">
-                                    Hola, ¿puedes venir hoy a revisar la tubería del baño?
-                                </div>
-                                <div class="bg-primary bg-opacity-25 text-info p-2 rounded w-75 ms-auto">
-                                    ¡Hola! Sí señor, ya revisé tu solicitud y te envié la cotización desde mi panel.
-                                </div>
+                    <div class="box-interno p-3 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="border-bottom border-secondary border-opacity-25 pb-2 mb-3">
+                                <h6 class="fw-bold text-white m-0" id="tituloChatActivo">Selecciona una conversación</h6>
+                                <small class="text-secondary" id="subtituloChatActivo"></small>
+                            </div>
+
+                            <div id="historialMensajes" class="historial-chat d-flex flex-column gap-2 mb-3 px-1">
+                                <p class="text-secondary small text-center my-auto py-4">No hay una conversación seleccionada.</p>
                             </div>
                         </div>
-                        <form id="formEnviarMensaje" class="input-group mt-3">
-                            <input type="text" id="inputMensajeChat" class="form-control" placeholder="Escribe un mensaje al cliente..." required>
-                            <button type="submit" class="btn btn-primary px-3"><i class="bi bi-send-fill"></i></button>
+
+                        <form id="formEnviarMensaje" class="d-flex gap-2">
+                            <input type="text" class="form-control" id="inputMensajeTexto" placeholder="Escribe un mensaje para el cliente..." disabled required>
+                            <button type="submit" class="btn btn-primary px-4 fw-bold" id="btnEnviarMensaje" disabled>
+                                <i class="bi bi-send"></i>
+                            </button>
                         </form>
                     </div>
                 </div>
@@ -134,35 +159,6 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', async () => {
-            const navContainer = document.getElementById('technicianNavContainer');
-            if (navContainer) {
-                const res = await fetch('_TechnicianNav.html');
-                if (res.ok) {
-                    navContainer.innerHTML = await res.text();
-                    navContainer.querySelector('[data-nav="mensajes"]')?.classList.add('active');
-                }
-            }
-
-            const formChat = document.getElementById('formEnviarMensaje');
-            const inputChat = document.getElementById('inputMensajeChat');
-            const historial = document.getElementById('chatHistorial');
-
-            if (formChat && inputChat && historial) {
-                formChat.addEventListener('submit', (e) => {
-                    e.preventDefault();
-                    const texto = inputChat.value.trim();
-                    if (!texto) return;
-
-                    const burbuja = document.createElement('div');
-                    burbuja.className = 'bg-primary bg-opacity-25 text-info p-2 rounded w-75 ms-auto';
-                    burbuja.textContent = texto;
-                    historial.appendChild(burbuja);
-                    inputChat.value = '';
-                });
-            }
-        });
-    </script>
+    <script src="../../assets/js/tecnico/mensajes.js"></script>
 </body>
 </html>

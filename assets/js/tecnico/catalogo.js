@@ -19,7 +19,7 @@ async function cargarBarraNavegacionCatalogo() {
     if (!navContainer) return;
 
     try {
-        const res = await fetch('_TechnicianNav.html');
+        const res = await fetch('_TechnicianNav.html', { credentials: 'same-origin' });
         if (res.ok) {
             navContainer.innerHTML = await res.text();
             const linkActivo = navContainer.querySelector('[data-nav="catalogo"]');
@@ -37,13 +37,10 @@ async function cargarGaleriaCatalogo() {
     if (!grid) return;
 
     try {
-        const params = new URLSearchParams(window.location.search);
-        const idQuery = params.get('id');
-        const url = idQuery
-            ? `${API_CATALOGO}?id=${encodeURIComponent(idQuery)}`
-            : API_CATALOGO;
-
-        const res = await fetch(url);
+        const res = await fetch(API_CATALOGO, {
+            credentials: 'same-origin',
+            cache: 'no-store'
+        });
         const data = await res.json();
 
         if (!data.success) {
@@ -51,6 +48,12 @@ async function cargarGaleriaCatalogo() {
         }
 
         tecnicoActualId = data.tecnicoId;
+
+        const navUsuarioEl = document.getElementById('navUsuarioNombre');
+        if (navUsuarioEl && data.nombreUsuario) {
+            navUsuarioEl.textContent = data.nombreUsuario;
+        }
+
         renderizarGaleria(data.items || []);
     } catch (err) {
         console.error('Error cargando catálogo:', err);
@@ -104,7 +107,7 @@ function renderizarGaleria(items) {
                         </div>
                         <button type="button"
                                 class="btn btn-outline-danger btn-sm rounded-circle btn-eliminar-trabajo"
-                                data-id="${item.Id}"
+                                data-id="${Number(item.Id)}"
                                 title="Eliminar trabajo">
                             <i class="bi bi-trash"></i>
                         </button>
@@ -126,10 +129,10 @@ function renderizarGaleria(items) {
                 btn.disabled = true;
                 const res = await fetch(API_CATALOGO, {
                     method: 'POST',
+                    credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         accion: 'eliminar',
-                        tecnico_id: tecnicoActualId,
                         id: itemId
                     })
                 });
@@ -155,9 +158,6 @@ function configurarFormularioCatalogo() {
         const btnSubmit = form.querySelector('button[type="submit"]');
         const formData = new FormData(form);
         formData.append('accion', 'crear');
-        if (tecnicoActualId) {
-            formData.append('tecnico_id', String(tecnicoActualId));
-        }
 
         try {
             if (btnSubmit) {
@@ -167,6 +167,7 @@ function configurarFormularioCatalogo() {
 
             const res = await fetch(API_CATALOGO, {
                 method: 'POST',
+                credentials: 'same-origin',
                 body: formData
             });
             const data = await res.json();
