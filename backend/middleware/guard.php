@@ -2,14 +2,9 @@
 require_once __DIR__ . '/../../config/conexion.php';
 
 const RUTAS_POR_ROL = [
-    'admin'   => 'vistas/admin/dashboard.html',
-<<<<<<< HEAD
-    'tecnico' => 'vistas/tecnico/dashboard.html',
-    'cliente' => 'vistas/cliente/dashboardCliente.html',
-=======
+    'admin'   => 'vistas/Admin/dashboard.html',
     'tecnico' => 'vistas/tecnico/panel_technician.html',
-    'cliente' => 'vistas/cliente/profile-client.html',
->>>>>>> 2777e1c90e6cd1184fed3108171de56a8c0c7ea8
+    'cliente' => 'vistas/cliente/dashboardCliente.html',
 ];
 
 function iniciarSesionSegura(): void {
