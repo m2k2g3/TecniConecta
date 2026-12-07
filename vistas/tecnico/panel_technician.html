@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="../../assets/js/auth/guard.js" data-rol="tecnico"></script>
     <link rel="icon" type="image/x-icon" href="../../assets/favicon/logo.ico">
     <title>Panel del Técnico - TecniConecta</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -99,7 +100,7 @@
                 <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
                     <li><a class="dropdown-item" href="perfil.html">Mi Perfil</a></li>
                     <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item text-danger" href="../login.html">Cerrar Sesión</a></li>
+                    <li><button type="button" class="dropdown-item text-danger" onclick="window.cerrarSesion()">Cerrar Sesión</button></li>
                 </ul>
             </div>
         </div>
@@ -109,6 +110,9 @@
 
         <!-- Integración de la barra _TechnicianNav -->
         <div id="technicianNavContainer"></div>
+
+        <!-- Contenedor de feedback visual en pantalla -->
+        <div id="feedbackPanelContainer"></div>
 
         <!-- Título principal -->
         <div class="d-flex align-items-center gap-3 mb-4">
@@ -380,6 +384,57 @@
             </div>
         </div>
 
+    </div>
+
+    <!-- Modal para emitir cotización formal en COP (Mano de obra + Materiales) -->
+    <div class="modal fade" id="modalEmitirCotizacion" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background-color: #0b1324; border: 1px solid #1e293b; color: #ffffff;">
+                <div class="modal-header border-secondary border-opacity-25">
+                    <h5 class="modal-title fw-bold">
+                        <i class="bi bi-calculator text-warning me-2"></i> Emitir Cotización <span id="cotizacionOrdenCodigo" class="text-info"></span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <form id="formEmitirCotizacion">
+                    <div class="modal-body">
+                        <input type="hidden" id="cotizacionSolicitudId" name="solicitud_id">
+
+                        <div class="box-interno p-3 mb-3">
+                            <div class="small text-secondary">Cliente: <strong class="text-white" id="cotizacionClienteNombre">-</strong></div>
+                            <div class="small text-secondary mt-1">Requerimiento: <span class="text-light" id="cotizacionDescripcionOrden">-</span></div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary small">Mano de Obra (COP) *</label>
+                                <input type="number" step="500" min="0" class="form-control bg-dark text-white border-secondary" id="cotizacionManoObra" name="mano_obra" placeholder="Ej. 45000" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary small">Materiales Estimados (COP)</label>
+                                <input type="number" step="500" min="0" class="form-control bg-dark text-white border-secondary" id="cotizacionMateriales" name="materiales" value="0" placeholder="Ej. 20000">
+                            </div>
+                        </div>
+
+                        <div class="box-interno p-3 mb-3 d-flex justify-content-between align-items-center">
+                            <span class="text-secondary small">Valor Total Estimado:</span>
+                            <strong class="text-success fs-5" id="cotizacionTotalPreview">$0 COP</strong>
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label text-secondary small">Observaciones o Alcance de la Cotización</label>
+                            <textarea class="form-control bg-dark text-white border-secondary" id="cotizacionDetalle" name="detalle" rows="2" placeholder="Ej. Incluye diagnóstico, repuestos básicos y garantía..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-secondary border-opacity-25">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-warning btn-sm px-4 fw-bold text-dark">
+                            <i class="bi bi-send-check me-1"></i> Enviar Cotización al Cliente
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     <!-- Footer completo -->

@@ -2,112 +2,138 @@
 require_once __DIR__ . '/../middleware/guard.php';
 require_once __DIR__ . '/../../config/conexion.php';
 
+iniciarSesionSegura();
+
 $action = $_GET['action'] ?? '';
-$uSesion = exigirRol(['cliente']);
-$idUsuario = (int)$uSesion['id'];
-$pdo = obtenerConexion();
+
+function obtenerIdUsuarioActivo(): ?int {
+    $u = usuarioActual();
+    if ($u && !empty($u['id'])) {
+        return (int)$u['id'];
+    }
+    $legacyId = $_SESSION['usuario_id'] ?? $_SESSION['id_usuario'] ?? $_SESSION['id'] ?? null;
+    return $legacyId ? (int)$legacyId : null;
+}
 
 if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    $idUsuario = obtenerIdUsuarioActivo();
+
+    if (!$idUsuario) {
+        responderJson([
+            'ok' => false,
+            'mensaje' => 'No hay sesión activa.'
+        ], 401);
+    }
+
     try {
-        $stUser = $pdo->prepare(
-            'SELECT u.Id, u.NombreCompleto, u.CorreoElectronico, u.Direccion, c.Id AS ClienteId
-             FROM Usuarios u
-             LEFT JOIN Clientes c ON c.UsuarioId = u.Id
-             WHERE u.Id = ?
+        $conexion = obtenerConexion();
+
+        $stmtUser = $conexion->prepare(
+            'SELECT Id, NombreCompleto, CorreoElectronico, Rol, Direccion
+             FROM Usuarios
+             WHERE Id = ?
              LIMIT 1'
         );
-        $stUser->execute([$idUsuario]);
-        $usuario = $stUser->fetch();
+        $stmtUser->execute([$idUsuario]);
+        $usuario = $stmtUser->fetch();
 
         if (!$usuario) {
-            responderJson(['ok' => false, 'mensaje' => 'Cliente no encontrado.'], 404);
+            responderJson([
+                'ok' => false,
+                'mensaje' => 'Usuario no encontrado.'
+            ], 404);
         }
 
-        $stNotif = $pdo->prepare('SELECT COUNT(*) FROM Notificaciones WHERE UsuarioId = ? AND Leido = 0');
-        $stNotif->execute([$idUsuario]);
-        $noLeidas = (int)$stNotif->fetchColumn();
+        $rol = strtolower(trim((string)$usuario['Rol']));
+        $esTecnico = ($rol === 'tecnico');
 
-        $clienteId = (int)($usuario['ClienteId'] ?? 0);
-        $solicitudesRows = [];
-        if ($clienteId > 0) {
-            $stSol = $pdo->prepare(
-                "SELECT s.Id, c.Nombre AS servicio, s.Direccion, ut.NombreCompleto AS tecnico_asignado,
-                        s.FechaProgramada, s.CostoEstimado, s.Estado
-                 FROM SolicitudesServicio s
-                 INNER JOIN Categorias c ON c.Id = s.CategoriaId
-                 LEFT JOIN Tecnicos t ON t.Id = s.TecnicoId
-                 LEFT JOIN Usuarios ut ON ut.Id = t.UsuarioId
-                 WHERE s.ClienteId = ?
-                 ORDER BY s.Id DESC
-                 LIMIT 10"
-            );
-            $stSol->execute([$clienteId]);
-            $solicitudesRows = $stSol->fetchAll();
-        }
+        // Notificaciones no leídas
+        $stmtNotif = $conexion->prepare(
+            'SELECT COUNT(*) AS total FROM Notificaciones WHERE UsuarioId = ? AND Leido = 0'
+        );
+        $stmtNotif->execute([$idUsuario]);
+        $notifRow = $stmtNotif->fetch();
+        $noLeidas = $notifRow ? (int)$notifRow['total'] : 0;
 
+        // Solicitudes del cliente (solo si tiene perfil de cliente)
+        $solicitudesFormateadas = [];
         $enCurso = 0;
         $completados = 0;
-        $solicitudesFormateadas = [];
 
-        foreach ($solicitudesRows as $row) {
-            $estadoLower = strtolower(trim((string)($row['Estado'] ?? '')));
-            if ($estadoLower === 'completado') {
-                $completados++;
-            } elseif ($estadoLower !== 'cancelado') {
-                $enCurso++;
+        if (!$esTecnico) {
+            $stmtCliente = $conexion->prepare('SELECT Id FROM Clientes WHERE UsuarioId = ? LIMIT 1');
+            $stmtCliente->execute([$idUsuario]);
+            $cliente = $stmtCliente->fetch();
+
+            if ($cliente) {
+                $stmtSol = $conexion->prepare(
+                    'SELECT s.Id, c.Nombre AS servicio, s.Direccion, uTec.NombreCompleto AS tecnico_asignado,
+                            s.FechaProgramada, s.CostoEstimado, s.Estado
+                     FROM SolicitudesServicio s
+                     JOIN Categorias c ON c.Id = s.CategoriaId
+                     LEFT JOIN Tecnicos t ON t.Id = s.TecnicoId
+                     LEFT JOIN Usuarios uTec ON uTec.Id = t.UsuarioId
+                     WHERE s.ClienteId = ?
+                     ORDER BY s.Id DESC
+                     LIMIT 10'
+                );
+                $stmtSol->execute([(int)$cliente['Id']]);
+                $rows = $stmtSol->fetchAll();
+
+                foreach ($rows as $row) {
+                    $estadoLower = strtolower(trim((string)($row['Estado'] ?? '')));
+                    if ($estadoLower === 'completado') {
+                        $completados++;
+                    } elseif ($estadoLower !== 'cancelado') {
+                        $enCurso++;
+                    }
+
+                    $costo = $row['CostoEstimado'] !== null
+                        ? '$' . number_format((float)$row['CostoEstimado'], 0, ',', '.') . ' COP'
+                        : '$0 COP';
+
+                    $solicitudesFormateadas[] = [
+                        'id'               => (int)$row['Id'],
+                        'servicio'         => $row['servicio'] ?? '',
+                        'direccion'        => $row['Direccion'] ?? '',
+                        'tecnico_asignado' => $row['tecnico_asignado'] ?? 'Por asignar',
+                        'fecha_programada' => $row['FechaProgramada'] ?? '',
+                        'costo_estimado'   => $costo,
+                        'estado'           => $row['Estado'] ?? 'Pendiente'
+                    ];
+                }
             }
-
-            $costo = $row['CostoEstimado'] !== null
-                ? '$' . number_format((float)$row['CostoEstimado'], 0, ',', '.') . ' COP'
-                : 'Por cotizar';
-
-            $solicitudesFormateadas[] = [
-                'id'               => (int)$row['Id'],
-                'servicio'         => $row['servicio'] ?? '',
-                'direccion'        => $row['Direccion'] ?? '',
-                'tecnico_asignado' => $row['tecnico_asignado'] ?? 'Por asignar',
-                'fecha_programada' => $row['FechaProgramada'] ?? '',
-                'costo_estimado'   => $costo,
-                'estado'           => $row['Estado'] ?? 'Pendiente',
-            ];
         }
 
-        $stServ = $pdo->query(
-            "SELECT t.Id AS id,
-                    u.NombreCompleto AS tecnico,
-                    c.Nombre AS categoria,
-                    COALESCE(e.Nombre, c.Nombre) AS especialidad,
-                    COALESCE(u.Ciudad, '') AS ciudad,
-                    t.AnosExperiencia AS experiencia,
-                    COALESCE(v.CalificacionPromedio, 4.8) AS calificacion,
-                    COALESCE(t.ServiciosOfrecidos, '') AS descripcion,
-                    t.PrecioBaseVisita AS tarifa_visita
+        // Catálogo de técnicos verificados
+        $stmtTec = $conexion->query(
+            'SELECT t.Id, u.NombreCompleto AS tecnico, c.Nombre AS especialidad,
+                    t.AnosExperiencia, COALESCE(e.CalificacionPromedio, 5.0) AS calificacion,
+                    t.ServiciosOfrecidos AS descripcion, t.PrecioBaseVisita
              FROM Tecnicos t
-             INNER JOIN Usuarios u ON u.Id = t.UsuarioId
-             INNER JOIN Categorias c ON c.Id = t.CategoriaId
-             LEFT JOIN Especialidades e ON e.Id = t.EspecialidadId
-             LEFT JOIN vw_EstadisticasTecnico v ON v.TecnicoId = t.Id
-             WHERE t.EstadoVerificacion = 'Verificado'
-               AND u.EstaActivo = 1
-             ORDER BY calificacion DESC"
+             JOIN Usuarios u ON u.Id = t.UsuarioId
+             JOIN Categorias c ON c.Id = t.CategoriaId
+             LEFT JOIN vw_EstadisticasTecnico e ON e.TecnicoId = t.Id
+             WHERE t.EstadoVerificacion = "Verificado" AND u.EstaActivo = 1
+             ORDER BY calificacion DESC, t.Id ASC
+             LIMIT 12'
         );
-        $serviciosRows = $stServ->fetchAll();
+        $serviciosRows = $stmtTec->fetchAll();
 
         $serviciosFormateados = array_map(function ($t) {
-            $precio = isset($t['tarifa_visita']) ? '$' . number_format((float)$t['tarifa_visita'], 0, ',', '.') . ' COP' : '$0 COP';
-            $exp = isset($t['experiencia']) ? ((int)$t['experiencia'] . ' años exp.') : '';
+            $anos = (int)($t['AnosExperiencia'] ?? 0);
+            $tarifa = '$' . number_format((float)($t['PrecioBaseVisita'] ?? 0), 0, ',', '.') . ' COP';
+            $calif = number_format((float)($t['calificacion'] ?? 5.0), 1, ',', '');
+
             return [
-                'id'            => (int)$t['id'],
-                'id_tecnico'    => (int)$t['id'],
-                'categoria'     => $t['categoria'] ?? '',
+                'id'            => (int)$t['Id'],
+                'id_tecnico'    => (int)$t['Id'],
                 'especialidad'  => $t['especialidad'] ?? '',
-                'ciudad'        => $t['ciudad'] ?? '',
-                'calificacion'  => number_format((float)($t['calificacion'] ?? 4.8), 1, ',', ''),
-                'experiencia'   => $exp,
+                'calificacion'  => $calif,
+                'experiencia'   => $anos . ' años exp.',
                 'tecnico'       => $t['tecnico'] ?? '',
-                'descripcion'   => $t['descripcion'] ?? '',
-                'tarifa_visita' => $precio,
-                'aprobado'      => true,
+                'descripcion'   => $t['descripcion'] ?? 'Servicios técnicos profesionales.',
+                'tarifa_visita' => $tarifa
             ];
         }, $serviciosRows);
 
@@ -118,45 +144,56 @@ if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
                 'nombre'                   => $usuario['NombreCompleto'],
                 'email'                    => $usuario['CorreoElectronico'] ?? '',
                 'direccion'                => $usuario['Direccion'] ?? '',
-                'notificaciones_no_leidas' => $noLeidas,
+                'rol'                      => $rol,
+                'es_tecnico'               => $esTecnico,
+                'notificaciones_no_leidas' => $noLeidas
             ],
             'estadisticas' => [
                 'en_curso'          => $enCurso,
                 'completados'       => $completados,
-                'total_solicitudes' => count($solicitudesFormateadas),
+                'total_solicitudes' => count($solicitudesFormateadas)
             ],
             'solicitudes_recientes'  => $solicitudesFormateadas,
-            'servicios_recomendados' => $serviciosFormateados,
+            'servicios_recomendados' => $serviciosFormateados
         ]);
     } catch (Throwable $e) {
-        responderJson(['ok' => false, 'mensaje' => 'Error al cargar el resumen del panel de cliente.'], 500);
+        responderJson([
+            'ok' => false,
+            'mensaje' => 'Error al cargar el resumen del panel.'
+        ], 500);
     }
 }
 
 if ($action === 'detalleSolicitud' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     $idSolicitud = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-    if ($idSolicitud <= 0) {
+    $idUsuario   = obtenerIdUsuarioActivo();
+
+    if (!$idUsuario || $idSolicitud <= 0) {
         responderJson(['ok' => false, 'mensaje' => 'Solicitud inválida.'], 400);
     }
 
     try {
-        $st = $pdo->prepare(
+        $conexion = obtenerConexion();
+        $stmt = $conexion->prepare(
             'SELECT s.*
              FROM SolicitudesServicio s
-             INNER JOIN Clientes c ON c.Id = s.ClienteId
-             WHERE s.Id = ? AND c.UsuarioId = ?
+             JOIN Clientes cl ON cl.Id = s.ClienteId
+             WHERE s.Id = ? AND cl.UsuarioId = ?
              LIMIT 1'
         );
-        $st->execute([$idSolicitud, $idUsuario]);
-        $detalle = $st->fetch() ?: null;
+        $stmt->execute([$idSolicitud, $idUsuario]);
+        $detalle = $stmt->fetch() ?: null;
 
         responderJson([
-            'ok'      => (bool)$detalle,
-            'detalle' => $detalle,
+            'ok' => (bool)$detalle,
+            'detalle' => $detalle
         ]);
     } catch (Throwable $e) {
         responderJson(['ok' => false, 'mensaje' => 'Error al consultar el detalle.'], 500);
     }
 }
 
-responderJson(['ok' => false, 'mensaje' => 'Acción no válida.'], 404);
+responderJson([
+    'ok' => false,
+    'mensaje' => 'Acción no válida.'
+], 404);

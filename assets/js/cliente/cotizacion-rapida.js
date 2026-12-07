@@ -1,62 +1,148 @@
 // assets/js/cliente/cotizacion-rapida.js
 
 const API_ENDPOINTS = {
+  session: '../../backend/controllers/AuthController.php?accion=sesion',
   currentUser: '../../backend/controllers/CotizacionController.php?action=usuarioActual',
   technicians: '../../backend/controllers/TecnicoController.php?action=disponibles',
   quoteRequest: '../../backend/controllers/CotizacionController.php?action=crear'
 };
 
 let currentUser = null;
+let esTecnicoLogueado = false;
 let technicians = [];
 let selectedTechnician = null;
 
+function crearInsigniaColegaHTML() {
+  return `
+    <span class="badge-colega" title="Técnico acreditado: las cotizaciones entre colegas están deshabilitadas">
+      <i class="bi bi-patch-check-fill"></i> Colega
+    </span>
+  `;
+}
+
+function mostrarAlertaCotizacion(mensaje, tipo = 'danger') {
+  const container = document.getElementById('colegaAlertContainer');
+  if (!container) return;
+  container.innerHTML = `
+    <div class="alert alert-${tipo} alert-dismissible fade show border-0 d-flex align-items-center gap-2 mb-4" role="alert">
+      <i class="bi ${tipo === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'} fs-5"></i>
+      <div class="flex-grow-1">${mensaje}</div>
+      <button type="button" class="btn-close shadow-none" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+  `;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function aplicarModoColegaEnCotizacion() {
+  if (!esTecnicoLogueado) return;
+
+  // 1. Cambiar insignia de sesión en la barra superior
+  const roleBadge = document.querySelector('.client-badge');
+  if (roleBadge) {
+    roleBadge.className = 'badge-colega';
+    roleBadge.innerHTML = '<i class="bi bi-patch-check-fill"></i> Colega Acreditado';
+  }
+
+  // 2. Ocultar botones de "Cotizar" / selector de técnico y el formulario de cotización
+  const elementosOcultar = [
+    document.getElementById('btnSubmitQuote'),
+    document.getElementById('btnOpenQuickModal'),
+    document.getElementById('quoteForm'),
+    ...document.querySelectorAll('.btn-other-techs, .btn-search-addon, .info-banner')
+  ];
+  elementosOcultar.forEach(el => {
+    if (el) el.classList.add('d-none');
+  });
+
+  // 3. Ocultar y bloquear el modal de vista rápida/cotización
+  const modalEl = document.getElementById('quickViewModal');
+  if (modalEl) {
+    const instance = window.bootstrap ? bootstrap.Modal.getInstance(modalEl) : null;
+    if (instance) instance.hide();
+    modalEl.classList.add('d-none');
+    modalEl.addEventListener('show.bs.modal', (ev) => ev.preventDefault());
+  }
+
+  // 4. Mostrar insignia de Colega en la cabecera del técnico y aviso informativo
+  const techTitle = document.getElementById('techTitle');
+  if (techTitle && !techTitle.querySelector('.badge-colega')) {
+    const nombreTecnico = selectedTechnician ? selectedTechnician.nombre : 'Profesional';
+    techTitle.innerHTML = `${nombreTecnico} <span class="ms-2">${crearInsigniaColegaHTML()}</span>`;
+  }
+
+  const container = document.getElementById('colegaAlertContainer');
+  if (container) {
+    container.innerHTML = `
+      <div class="colega-banner mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+          ${crearInsigniaColegaHTML()}
+          <div>
+            <div class="fw-bold text-white mb-1">Acceso de Colega Técnico Acreditado</div>
+            <p class="mb-0 small text-muted-custom">
+              El sistema detectó que iniciaste sesión como <strong>Técnico</strong>. Los botones, modales y envío de solicitudes de cotización están deshabilitados para evitar contrataciones erróneas entre colegas.
+            </p>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="dashboardCliente.html" class="btn btn-sm btn-outline-light rounded-pill px-3">
+            <i class="bi bi-grid-fill me-1"></i> Ver Catálogo
+          </a>
+          <a href="../tecnico/dashboard.html" class="btn btn-sm btn-outline-info rounded-pill px-3">
+            <i class="bi bi-tools me-1"></i> Mi Panel de Técnico
+          </a>
+        </div>
+      </div>
+    `;
+  }
+}
+
 async function loadCurrentUser() {
   try {
+    let user = null;
+
     const response = await fetch(API_ENDPOINTS.currentUser, {
-      credentials: 'include',
+      credentials: 'same-origin',
       headers: { 'Accept': 'application/json' }
     });
 
-    if (!response.ok) return;
-    const data = await response.json();
-    const user = data.usuario || data;
-    if (!user || !user.nombre) return;
+    if (response.ok) {
+      const data = await response.json();
+      user = data.usuario || null;
+    }
 
-    currentUser = user;
-
-    // 1. Nombre en la barra superior
-    const navUserName = document.querySelector('.user-pill span');
-    if (navUserName) navUserName.textContent = user.nombre;
-
-    // 2. Si se usa en el dashboard: iniciales y saludo
-    const avatarCircle = document.querySelector('.avatar-circle');
-    if (avatarCircle) {
-      const iniciales = user.nombre
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map(p => p[0].toUpperCase())
-        .join('');
-      if (avatarCircle.childNodes.length > 0) {
-        avatarCircle.childNodes[0].textContent = iniciales;
+    if (!user) {
+      const sesRes = await fetch(API_ENDPOINTS.session, {
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json' }
+      });
+      if (sesRes.ok) {
+        const sesData = await sesRes.json();
+        if (sesData.ok && sesData.usuario) {
+          user = sesData.usuario;
+        }
       }
     }
 
-    const welcomeTitle = document.querySelector('.welcome-banner h1');
-    if (welcomeTitle) {
-      welcomeTitle.textContent = `¡Hola, ${user.nombre}! 👋`;
-    }
+    if (!user || !user.nombre) return;
 
-    // 3. Dirección por defecto del cliente en el formulario
+    currentUser = user;
+    esTecnicoLogueado = Boolean(user.es_tecnico) || (user.rol || '').toLowerCase() === 'tecnico';
+
+    const navUserName = document.querySelector('.user-pill span');
+    if (navUserName) navUserName.textContent = user.nombre;
+
     const addressInput = document.getElementById('addressInput');
     if (addressInput && user.direccion) {
       addressInput.value = user.direccion;
     }
 
-    // 4. Notificaciones no leídas
     const notifBadge = document.querySelector('.notif-badge');
     if (notifBadge && typeof user.notificaciones_no_leidas !== 'undefined') {
       notifBadge.textContent = user.notificaciones_no_leidas;
+    }
+
+    if (esTecnicoLogueado) {
+      aplicarModoColegaEnCotizacion();
     }
   } catch (error) {
     console.error('No se pudo cargar la sesión del usuario:', error);
@@ -76,7 +162,11 @@ function renderTechnicianHeader(tech) {
   if (specialtyBadge) specialtyBadge.textContent = tech.especialidad || '';
 
   const techTitle = document.getElementById('techTitle');
-  if (techTitle) techTitle.textContent = `Solicitar Cotización a ${tech.nombre || ''}`;
+  if (techTitle) {
+    techTitle.innerHTML = esTecnicoLogueado
+      ? `${tech.nombre || 'Técnico'} <span class="ms-2">${crearInsigniaColegaHTML()}</span>`
+      : `Solicitar Cotización a ${tech.nombre || ''}`;
+  }
 
   const infoTechName = document.getElementById('infoTechName');
   if (infoTechName) infoTechName.textContent = tech.nombre || '';
@@ -135,9 +225,9 @@ function renderQuickModalList(filterSpecialty = '') {
             <span class="text-muted-custom">Visita ref:</span>
             <strong class="text-success">${tech.tarifa_visita || '$0 COP'}</strong>
           </div>
-          <button type="button" class="btn btn-sm btn-submit-quote" onclick="selectTechFromModal(${tech.id})">
-            Seleccionar
-          </button>
+          ${esTecnicoLogueado
+            ? crearInsigniaColegaHTML()
+            : `<button type="button" class="btn btn-sm btn-submit-quote" onclick="selectTechFromModal(${tech.id})">Seleccionar</button>`}
         </div>
       </div>
     </div>
@@ -145,6 +235,8 @@ function renderQuickModalList(filterSpecialty = '') {
 }
 
 window.selectTechFromModal = function (id) {
+  if (esTecnicoLogueado) return;
+
   const found = technicians.find(t => Number(t.id) === Number(id));
   if (!found) return;
 
@@ -159,7 +251,7 @@ window.selectTechFromModal = function (id) {
 async function loadTechniciansFromDB() {
   try {
     const response = await fetch(API_ENDPOINTS.technicians, {
-      credentials: 'include',
+      credentials: 'same-origin',
       headers: { 'Accept': 'application/json' }
     });
     if (!response.ok) throw new Error('Error al consultar técnicos');
@@ -171,7 +263,9 @@ async function loadTechniciansFromDB() {
     if (countEl) countEl.textContent = technicians.length;
 
     if (technicians.length > 0) {
-      selectedTechnician = technicians[0];
+      const params = new URLSearchParams(window.location.search);
+      const paramId = Number(params.get('tecnico') || 0);
+      selectedTechnician = technicians.find(t => Number(t.id) === paramId) || technicians[0];
       renderTechnicianHeader(selectedTechnician);
       renderQuickModalList(selectedTechnician.especialidad);
     } else {
@@ -193,15 +287,19 @@ const quoteFormEl = document.getElementById('quoteForm');
 if (quoteFormEl) {
   quoteFormEl.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const form = e.target;
 
+    if (esTecnicoLogueado) {
+      mostrarAlertaCotizacion('No puedes enviar solicitudes de cotización a otros técnicos con una cuenta de Técnico.', 'warning');
+      return;
+    }
+
+    const form = e.target;
     if (!form.checkValidity()) {
       form.reportValidity();
       return;
     }
 
     const payload = {
-      id_cliente: currentUser ? currentUser.id : null,
       id_tecnico: selectedTechnician ? selectedTechnician.id : null,
       especialidad: document.getElementById('serviceSelect').value,
       urgencia: document.getElementById('urgencySelect').value,
@@ -210,32 +308,32 @@ if (quoteFormEl) {
       descripcion_falla: document.getElementById('damageDescription').value.trim(),
       especificaciones_tecnicas: document.getElementById('techSpecs').value.trim(),
       direccion: document.getElementById('addressInput').value.trim(),
-      fecha_hora: document.getElementById('dateInput').value,
-      costo_inicial_cop: 0
+      fecha_hora: document.getElementById('dateInput').value
     };
 
     try {
       const response = await fetch(API_ENDPOINTS.quoteRequest, {
         method: 'POST',
-        credentials: 'include',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
 
       const result = await response.json().catch(() => ({}));
       if (!response.ok || result.ok === false) {
-        throw new Error(result.mensaje || 'Error al enviar la cotización');
+        mostrarAlertaCotizacion(result.mensaje || 'Error al enviar la cotización.', 'danger');
+        return;
       }
 
       window.location.href = 'dashboardCliente.html#solicitudes';
     } catch (error) {
       console.error('Error al guardar la solicitud:', error);
+      mostrarAlertaCotizacion('No se pudo conectar con el servidor. Verifica que Laragon esté encendido.', 'danger');
     }
   });
 }
 
-// Inicialización al cargar la vista
-document.addEventListener('DOMContentLoaded', () => {
-  loadCurrentUser();
-  loadTechniciansFromDB();
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadCurrentUser();
+  await loadTechniciansFromDB();
 });

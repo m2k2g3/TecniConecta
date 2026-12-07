@@ -3,8 +3,13 @@ require_once __DIR__ . '/../../config/conexion.php';
 
 const RUTAS_POR_ROL = [
     'admin'   => 'vistas/admin/dashboard.html',
+<<<<<<< HEAD
     'tecnico' => 'vistas/tecnico/dashboard.html',
     'cliente' => 'vistas/cliente/dashboardCliente.html',
+=======
+    'tecnico' => 'vistas/tecnico/panel_technician.html',
+    'cliente' => 'vistas/cliente/profile-client.html',
+>>>>>>> 2777e1c90e6cd1184fed3108171de56a8c0c7ea8
 ];
 
 function iniciarSesionSegura(): void {
@@ -31,7 +36,9 @@ function cerrarSesionActual(): void {
 function responderJson(array $datos, int $codigo = 200): void {
     http_response_code($codigo);
     header('Content-Type: application/json; charset=utf-8');
-    header('Cache-Control: no-store');
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+    header('Expires: 0');
     echo json_encode($datos, JSON_UNESCAPED_UNICODE);
     exit;
 }
