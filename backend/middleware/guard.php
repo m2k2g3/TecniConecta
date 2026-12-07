@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../../config/conexion.php';
 
 const RUTAS_POR_ROL = [
-    'admin'   => 'vistas/admin/dashboard.html',
+    'admin'   => 'vistas/Admin/dashboard.html',
     'tecnico' => 'vistas/tecnico/panel_technician.html',
     'cliente' => 'vistas/cliente/dashboardCliente.html',
 ];
