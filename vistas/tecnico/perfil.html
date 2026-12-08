@@ -49,6 +49,11 @@
             border: 1px solid #1e293b !important;
             color: #ffffff !important;
         }
+        .form-control:disabled {
+            background-color: #0b1324 !important;
+            border-color: rgba(148, 163, 184, 0.2) !important;
+            color: #64748b !important;
+        }
         .footer-custom {
             background-color: #050911;
             border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -108,31 +113,49 @@
                     <span class="badge bg-success bg-opacity-25 text-success border border-success mb-3" id="perfilEstadoBadge">
                         <i class="bi bi-patch-check-fill me-1"></i> Cuenta Activa
                     </span>
-                    <p class="text-secondary small mb-0" id="perfilSubtituloResumen">Técnico • Duitama, Boyacá</p>
+                    <p class="text-secondary small mb-3" id="perfilSubtituloResumen">Técnico • Duitama, Boyacá</p>
+
+                    <div class="box-interno p-3 w-100 text-start">
+                        <div class="text-info fw-bold mb-2" style="font-size: 12px;">
+                            <i class="bi bi-eye me-1"></i> Vista Pública Actual
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 12px;">
+                            <span class="text-secondary">Visita base:</span>
+                            <strong class="text-white" id="resumenTarifaBase">$0 COP</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 12px;">
+                            <span class="text-secondary">Tarifa / hora:</span>
+                            <strong class="text-warning" id="resumenTarifaHora">Por acordar</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center" style="font-size: 12px;">
+                            <span class="text-secondary">Modalidad:</span>
+                            <strong class="text-info text-end" id="resumenTallerModalidad">A domicilio</strong>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <div class="col-md-8">
+            <div class="col-md-8 d-flex flex-column gap-4">
                 <div class="card-panel p-4">
                     <h5 class="fw-bold text-white mb-3"><i class="bi bi-person-lines-fill text-info me-2"></i> Datos Personales y de Cuenta</h5>
                     <form id="formPerfil">
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
-                                <label class="form-label text-secondary small">Nombre Completo</label>
+                                <label class="form-label text-secondary small" for="perfilNombre">Nombre Completo</label>
                                 <input type="text" class="form-control" id="perfilNombre" name="nombre" required>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label text-secondary small">Correo Electrónico</label>
+                                <label class="form-label text-secondary small" for="perfilCorreo">Correo Electrónico</label>
                                 <input type="email" class="form-control" id="perfilCorreo" name="correo" readonly>
                             </div>
                         </div>
                         <div class="row g-3 mb-4">
                             <div class="col-md-6">
-                                <label class="form-label text-secondary small">Teléfono Móvil</label>
+                                <label class="form-label text-secondary small" for="perfilTelefono">Teléfono Móvil</label>
                                 <input type="tel" class="form-control" id="perfilTelefono" name="telefono" placeholder="Ej. 3114567890">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label text-secondary small">Ciudad</label>
+                                <label class="form-label text-secondary small" for="perfilCiudad">Ciudad</label>
                                 <input type="text" class="form-control" id="perfilCiudad" name="ciudad" placeholder="Ej. Duitama">
                             </div>
                         </div>
@@ -140,6 +163,75 @@
                         <div class="text-end">
                             <button type="submit" class="btn btn-primary px-4 py-2 rounded-pill fw-bold" id="btnActualizarPerfil">
                                 <i class="bi bi-check2-circle me-1"></i> Actualizar Datos
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Configuración de Tarifas, Taller Físico y Condiciones de Cobro (RF22) -->
+                <div class="card-panel p-4" id="seccionTarifasPerfil">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h5 class="fw-bold text-white mb-1"><i class="bi bi-cash-coin text-success me-2"></i> Tarifas y Condiciones de Cobro</h5>
+                            <p class="text-secondary small mb-0">Estas tarifas y condiciones se reflejan automáticamente en el catálogo y en tu ficha técnica pública.</p>
+                        </div>
+                        <span class="badge bg-info bg-opacity-25 text-info border border-info">Visible al Cliente</span>
+                    </div>
+
+                    <form id="formTarifasPerfil">
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label text-secondary small" for="perfilPrecioBase">Tarifa Base de Visita (COP)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-dark text-success border-secondary">$</span>
+                                    <input type="number" class="form-control" id="perfilPrecioBase" name="precioBase" min="0" step="500" placeholder="Ej. 40000" required>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-secondary small" for="perfilTarifaHoraMin">Tarifa Horaria Mínima (COP)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-dark text-info border-secondary">$</span>
+                                    <input type="number" class="form-control" id="perfilTarifaHoraMin" name="tarifaHoraMin" min="0" step="500" placeholder="Ej. 30000">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-secondary small" for="perfilTarifaHoraMax">Tarifa Horaria Máxima (COP)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-dark text-warning border-secondary">$</span>
+                                    <input type="number" class="form-control" id="perfilTarifaHoraMax" name="tarifaHoraMax" min="0" step="500" placeholder="Ej. 60000">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="box-interno p-3 mb-3">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" role="switch" id="perfilTieneUbicacion" name="tieneUbicacion">
+                                <label class="form-check-label text-light small fw-semibold" for="perfilTieneUbicacion">
+                                    Dispongo de taller físico / punto comercial de atención
+                                </label>
+                            </div>
+                            <div>
+                                <label class="form-label text-secondary small" for="perfilDireccionFisica">Dirección Comercial del Taller / Local</label>
+                                <input type="text" class="form-control" id="perfilDireccionFisica" name="direccionFisica" maxlength="250"
+                                       placeholder="Ej. Carrera 14 # 16-32, Centro, Duitama">
+                                <div class="form-text text-secondary" id="perfilDireccionAyuda" style="font-size: 11.5px;">
+                                    Activa el interruptor superior si recibes clientes en un taller o local comercial.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label text-secondary small mb-0" for="perfilNotasPago">Notas y Condiciones de Cobro</label>
+                                <span class="text-secondary" id="perfilNotasContador" style="font-size: 11px;">0 / 470</span>
+                            </div>
+                            <textarea class="form-control" id="perfilNotasPago" name="notasPago" rows="3" maxlength="470"
+                                      placeholder="Ej: No incluye repuestos ni materiales. Diagnóstico incluido en la tarifa base de visita. Acepto Nequi, Daviplata y efectivo."></textarea>
+                        </div>
+
+                        <div class="text-end">
+                            <button type="submit" class="btn btn-success px-4 py-2 rounded-pill fw-bold" id="btnGuardarTarifasPerfil">
+                                <i class="bi bi-save me-1"></i> Guardar Tarifas y Condiciones
                             </button>
                         </div>
                     </form>

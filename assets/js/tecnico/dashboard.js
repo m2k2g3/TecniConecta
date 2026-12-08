@@ -269,9 +269,13 @@ async function cargarDashboard() {
                 : 'Atención a domicilio en Duitama';
         }
         if (tarifaBaseEl) tarifaBaseEl.textContent = formatearCOP(tecnico.PrecioBaseVisita) || '$0 COP';
-        if (tarifaHoraEl) tarifaHoraEl.textContent = formatearCOP(tecnico.TarifaPorHoraMax) || 'No definida';
-        if (notasPagoEl && tecnico.NotasExpectativaPago) {
-            notasPagoEl.textContent = tecnico.NotasExpectativaPago;
+        if (tarifaHoraEl) tarifaHoraEl.textContent = tecnico.TarifaHoraRango || formatearCOP(tecnico.TarifaPorHoraMax) || 'No definida';
+        if (notasPagoEl) {
+            if (tecnico.NotasExpectativaPago && String(tecnico.NotasExpectativaPago).trim() !== '') {
+                notasPagoEl.textContent = tecnico.NotasExpectativaPago;
+            } else {
+                notasPagoEl.innerHTML = '<i class="bi bi-info-circle-fill text-info me-1"></i> Configura tus condiciones de cobro y métodos de pago aceptados.';
+            }
         }
 
         // 3. Contadores en tiempo real

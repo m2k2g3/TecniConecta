@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../middleware/guard.php';
 require_once __DIR__ . '/../../config/conexion.php';
+require_once __DIR__ . '/../helpers/TarifasHelper.php';
 
 iniciarSesionSegura();
 
@@ -107,9 +108,11 @@ if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
 
         // Catálogo de técnicos verificados
         $stmtTec = $conexion->query(
-            'SELECT t.Id, u.NombreCompleto AS tecnico, c.Nombre AS especialidad,
-                    t.AnosExperiencia, COALESCE(e.CalificacionPromedio, 5.0) AS calificacion,
-                    t.ServiciosOfrecidos AS descripcion, t.PrecioBaseVisita
+            'SELECT t.Id, u.NombreCompleto AS tecnico, u.Ciudad AS ciudad, u.UrlFotoPerfil AS avatar,
+                    c.Nombre AS especialidad, t.AnosExperiencia,
+                    COALESCE(e.CalificacionPromedio, 5.0) AS calificacion,
+                    t.ServiciosOfrecidos AS descripcion, t.PrecioBaseVisita, t.TarifaPorHoraMax,
+                    t.TieneUbicacionFisica, t.DireccionFisica, t.NotasExpectativaPago
              FROM Tecnicos t
              JOIN Usuarios u ON u.Id = t.UsuarioId
              JOIN Categorias c ON c.Id = t.CategoriaId
@@ -122,19 +125,20 @@ if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
 
         $serviciosFormateados = array_map(function ($t) {
             $anos = (int)($t['AnosExperiencia'] ?? 0);
-            $tarifa = '$' . number_format((float)($t['PrecioBaseVisita'] ?? 0), 0, ',', '.') . ' COP';
             $calif = number_format((float)($t['calificacion'] ?? 5.0), 1, ',', '');
+            $resumenTarifas = formatearResumenTarifasPublico($t);
 
-            return [
-                'id'            => (int)$t['Id'],
-                'id_tecnico'    => (int)$t['Id'],
-                'especialidad'  => $t['especialidad'] ?? '',
-                'calificacion'  => $calif,
-                'experiencia'   => $anos . ' años exp.',
-                'tecnico'       => $t['tecnico'] ?? '',
-                'descripcion'   => $t['descripcion'] ?? 'Servicios técnicos profesionales.',
-                'tarifa_visita' => $tarifa
-            ];
+            return array_merge([
+                'id'           => (int)$t['Id'],
+                'id_tecnico'   => (int)$t['Id'],
+                'especialidad' => $t['especialidad'] ?? '',
+                'calificacion' => $calif,
+                'experiencia'  => $anos . ' años exp.',
+                'tecnico'      => $t['tecnico'] ?? '',
+                'ciudad'       => $t['ciudad'] ?? 'Duitama',
+                'avatar'       => $t['avatar'] ?? '',
+                'descripcion'  => $t['descripcion'] ?? 'Servicios técnicos profesionales.',
+            ], $resumenTarifas);
         }, $serviciosRows);
 
         responderJson([

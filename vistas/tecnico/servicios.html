@@ -49,6 +49,11 @@
             border: 1px solid #1e293b !important;
             color: #ffffff !important;
         }
+        .form-control:disabled {
+            background-color: #0b1324 !important;
+            border-color: rgba(148, 163, 184, 0.2) !important;
+            color: #64748b !important;
+        }
         .footer-custom {
             background-color: #050911;
             border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -118,18 +123,22 @@
                         <div class="box-interno p-3 h-100">
                             <h6 class="fw-bold text-success mb-3"><i class="bi bi-wallet2 me-1"></i> Tarifas y Condiciones (COP)</h6>
                             <div class="row g-3 mb-3">
-                                <div class="col-6">
-                                    <label class="form-label text-secondary small">Tarifa Base Visita (COP)</label>
+                                <div class="col-md-4">
+                                    <label class="form-label text-secondary small" for="precioBase">Tarifa Base Visita (COP)</label>
                                     <input type="number" class="form-control" id="precioBase" name="precioBase" min="0" step="500" placeholder="Ej. 40000">
                                 </div>
-                                <div class="col-6">
-                                    <label class="form-label text-secondary small">Tarifa Máx. por Hora (COP)</label>
+                                <div class="col-md-4">
+                                    <label class="form-label text-secondary small" for="tarifaHoraMin">Tarifa Mín. por Hora (COP)</label>
+                                    <input type="number" class="form-control" id="tarifaHoraMin" name="tarifaHoraMin" min="0" step="500" placeholder="Ej. 30000">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label text-secondary small" for="tarifaHora">Tarifa Máx. por Hora (COP)</label>
                                     <input type="number" class="form-control" id="tarifaHora" name="tarifaHora" min="0" step="500" placeholder="Ej. 70000">
                                 </div>
                             </div>
                             <div class="mb-2">
-                                <label class="form-label text-secondary small">Notas y Métodos de Pago</label>
-                                <textarea class="form-control" id="notasPago" name="notasPago" rows="3" placeholder="Ej. Tarifa base de visita y diagnóstico. Acepta Efectivo, Nequi y Daviplata."></textarea>
+                                <label class="form-label text-secondary small" for="notasPago">Notas y Condiciones de Cobro</label>
+                                <textarea class="form-control" id="notasPago" name="notasPago" rows="3" maxlength="470" placeholder="Ej. No incluye repuestos ni materiales. Acepta Efectivo, Nequi y Daviplata."></textarea>
                             </div>
                         </div>
                     </div>

@@ -2,6 +2,7 @@
 // backend/controllers/TecnicoDashboardController.php
 require_once __DIR__ . '/../middleware/guard.php';
 require_once __DIR__ . '/../../config/conexion.php';
+require_once __DIR__ . '/../helpers/TarifasHelper.php';
 
 class TecnicoDashboardController {
     private $conexion;
@@ -296,6 +297,14 @@ class TecnicoDashboardController {
         if (!$tecnico) {
             throw new Exception("Técnico no encontrado.");
         }
+
+        [$tarifaMin, $notasLimpias] = decodificarNotas($tecnico['NotasExpectativaPago'] ?? '');
+        $tecnico['TarifaPorHoraMin'] = $tarifaMin;
+        $tecnico['NotasExpectativaPago'] = $notasLimpias;
+        $tecnico['TarifaHoraRango'] = formatearTarifaHoraRango(
+            $tarifaMin,
+            $tecnico['TarifaPorHoraMax'] !== null ? (float)$tecnico['TarifaPorHoraMax'] : null
+        );
 
         // 2. Catálogo del técnico
         $sqlCatalogo = "SELECT Id, Titulo, Descripcion, Precio, UrlImagen, FechaCreacion
