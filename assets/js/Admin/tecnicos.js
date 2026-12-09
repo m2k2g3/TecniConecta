@@ -162,9 +162,15 @@ async function loadTechniciansDirectory() {
       headers: { 'Accept': 'application/json' }
     });
 
-    if (!response.ok) return;
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      throw new Error(`El servidor respondió con contenido no válido (${response.status}).`);
+    }
+
     const data = await response.json();
-    if (data.ok === false) return;
+    if (!response.ok || data.ok === false) {
+      throw new Error(data.mensaje || 'No se pudo cargar el directorio de técnicos.');
+    }
 
     renderAdminHeader(data.admin);
     techniciansList = Array.isArray(data.tecnicos) ? data.tecnicos : [];
