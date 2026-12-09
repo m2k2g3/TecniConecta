@@ -108,19 +108,12 @@ if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
 
         // Catálogo de técnicos verificados
         $stmtTec = $conexion->query(
-<<<<<<< HEAD
-            'SELECT t.Id, u.NombreCompleto AS tecnico, u.UrlFotoPerfil AS avatar,
-                    c.Nombre AS especialidad, t.AnosExperiencia,
-                    e.CalificacionPromedio AS calificacion, COALESCE(e.TotalResenas, 0) AS total_resenas,
-                    t.ServiciosOfrecidos AS descripcion, t.PrecioBaseVisita,
-                    t.TieneUbicacionFisica, t.DireccionFisica
-=======
             'SELECT t.Id, u.NombreCompleto AS tecnico, u.Ciudad AS ciudad, u.UrlFotoPerfil AS avatar,
                     c.Nombre AS especialidad, t.AnosExperiencia,
                     COALESCE(e.CalificacionPromedio, 5.0) AS calificacion,
+                    COALESCE(e.TotalResenas, 0) AS total_resenas,
                     t.ServiciosOfrecidos AS descripcion, t.PrecioBaseVisita, t.TarifaPorHoraMax,
                     t.TieneUbicacionFisica, t.DireccionFisica, t.NotasExpectativaPago
->>>>>>> e888f9ca52f557ba8ab0a3fafb26e6e911b3f753
              FROM Tecnicos t
              JOIN Usuarios u ON u.Id = t.UsuarioId
              JOIN Categorias c ON c.Id = t.CategoriaId
@@ -133,43 +126,24 @@ if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
 
         $serviciosFormateados = array_map(function ($t) {
             $anos = (int)($t['AnosExperiencia'] ?? 0);
-<<<<<<< HEAD
-            $tarifa = '$' . number_format((float)($t['PrecioBaseVisita'] ?? 0), 0, ',', '.') . ' COP';
             $totalResenas = (int)($t['total_resenas'] ?? 0);
             $calif = $totalResenas > 0
-                ? number_format((float)$t['calificacion'], 1, ',', '')
+                ? number_format((float)($t['calificacion'] ?? 5.0), 1, ',', '')
                 : null;
-
-            return [
-                'id'            => (int)$t['Id'],
-                'id_tecnico'    => (int)$t['Id'],
-                'especialidad'  => $t['especialidad'] ?? '',
-                'calificacion'  => $calif,
-                'total_resenas' => $totalResenas,
-                'experiencia'   => $anos . ' años exp.',
-                'tecnico'       => $t['tecnico'] ?? '',
-                'avatar'        => $t['avatar'] ?? '',
-                'descripcion'   => $t['descripcion'] ?? 'Servicios técnicos profesionales.',
-                'tarifa_visita' => $tarifa,
-                'tiene_taller'  => (bool)($t['TieneUbicacionFisica'] ?? false),
-                'direccion_taller' => $t['DireccionFisica'] ?? ''
-            ];
-=======
-            $calif = number_format((float)($t['calificacion'] ?? 5.0), 1, ',', '');
             $resumenTarifas = formatearResumenTarifasPublico($t);
 
             return array_merge([
-                'id'           => (int)$t['Id'],
-                'id_tecnico'   => (int)$t['Id'],
-                'especialidad' => $t['especialidad'] ?? '',
-                'calificacion' => $calif,
-                'experiencia'  => $anos . ' años exp.',
-                'tecnico'      => $t['tecnico'] ?? '',
-                'ciudad'       => $t['ciudad'] ?? 'Duitama',
-                'avatar'       => $t['avatar'] ?? '',
-                'descripcion'  => $t['descripcion'] ?? 'Servicios técnicos profesionales.',
+                'id'             => (int)$t['Id'],
+                'id_tecnico'     => (int)$t['Id'],
+                'especialidad'   => $t['especialidad'] ?? '',
+                'calificacion'   => $calif,
+                'total_resenas'  => $totalResenas,
+                'experiencia'    => $anos . ' años exp.',
+                'tecnico'        => $t['tecnico'] ?? '',
+                'ciudad'         => $t['ciudad'] ?? 'Duitama',
+                'avatar'         => $t['avatar'] ?? '',
+                'descripcion'    => $t['descripcion'] ?? 'Servicios técnicos profesionales.',
             ], $resumenTarifas);
->>>>>>> e888f9ca52f557ba8ab0a3fafb26e6e911b3f753
         }, $serviciosRows);
 
         responderJson([

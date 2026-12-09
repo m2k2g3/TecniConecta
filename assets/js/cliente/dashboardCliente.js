@@ -291,7 +291,6 @@ function renderRecommendedServices(services = []) {
 
     return `
       <div class="col-md-6 col-lg-4">
-<<<<<<< HEAD
         <article class="tc-card tech-profile-card ${obtenerClaseCategoria(item.especialidad)}">
           <div class="d-flex align-items-center gap-3 mb-3">
             ${avatarHTML}
@@ -306,41 +305,18 @@ function renderRecommendedServices(services = []) {
             ${escaparHtmlChat(item.descripcion || 'Servicios técnicos profesionales.')}
           </div>
           ${ubicacionHTML}
+          <div class="small mb-2" style="color: #cbd5e1; font-size: 0.75rem;">
+            <i class="bi bi-clock text-warning me-1"></i>Hora: <strong class="text-white">${escaparHtmlChat(item.tarifa_hora_rango || 'Por acordar')}</strong>
+          </div>
+          ${notasHtml}
           <hr class="border-secondary opacity-25 my-3">
           <div class="d-flex justify-content-between align-items-center gap-2">
             <div>
               <div class="tech-profile-price-label">VISITA DESDE</div>
               <div class="fw-bold">${escaparHtmlChat(item.tarifa_visita || '$0 COP')}</div>
-=======
-        <div class="tc-card h-100 d-flex flex-column justify-content-between">
-          <div>
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="tech-tag">${escaparHtmlChat(item.especialidad || '')}</span>
-              <span class="small text-warning fw-semibold" style="font-size: 0.75rem;">★ ${escaparHtmlChat(item.calificacion || '0')} (${escaparHtmlChat(item.experiencia || '')})</span>
->>>>>>> e888f9ca52f557ba8ab0a3fafb26e6e911b3f753
             </div>
-            <h3 class="h6 fw-bold mb-1">${escaparHtmlChat(item.tecnico || '')}</h3>
-            <p class="small mb-2" style="color: var(--text-muted-custom); font-size: 0.8rem;">
-              ${escaparHtmlChat(item.descripcion || '')}
-            </p>
-            <div class="small mb-2" style="color: #cbd5e1; font-size: 0.75rem;">
-              <i class="bi ${tallerIcon} me-1"></i>${escaparHtmlChat(item.taller || 'Atención a domicilio')}
-            </div>
-            <div class="small mb-2" style="color: #cbd5e1; font-size: 0.75rem;">
-              <i class="bi bi-clock text-warning me-1"></i>Hora: <strong class="text-white">${escaparHtmlChat(item.tarifa_hora_rango || 'Por acordar')}</strong>
-            </div>
-            ${notasHtml}
-          </div>
-          <div>
-            <hr class="border-secondary opacity-25 my-2">
-            <div class="d-flex justify-content-between align-items-center pt-1">
-              <div>
-                <div style="font-size: 0.65rem; color: var(--text-muted-custom);">VISITA BASE</div>
-                <div class="fw-bold text-success">${escaparHtmlChat(item.tarifa_visita || '$0 COP')}</div>
-              </div>
-              <div class="d-flex align-items-center gap-2">
-                ${accionCatalogo}
-              </div>
+            <div class="d-flex align-items-center gap-2">
+              ${accionCatalogo}
             </div>
           </div>
         </article>
