@@ -1,5 +1,4 @@
 <?php
-// backend/controllers/PerfilTecnicoController.php
 require_once __DIR__ . '/../middleware/guard.php';
 require_once __DIR__ . '/../../config/conexion.php';
 require_once __DIR__ . '/../helpers/TarifasHelper.php';

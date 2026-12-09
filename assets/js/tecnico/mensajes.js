@@ -1,4 +1,3 @@
-// assets/js/tecnico/mensajes.js
 const API_MENSAJES = '../../backend/controllers/MensajesTecnicoController.php';
 
 let conversacionesCache = [];

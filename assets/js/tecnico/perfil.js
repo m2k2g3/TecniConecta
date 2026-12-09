@@ -1,4 +1,3 @@
-// assets/js/tecnico/perfil.js
 const API_PERFIL = '../../backend/controllers/PerfilTecnicoController.php';
 const API_AUTH_PERFIL = '../../backend/controllers/AuthController.php';
 

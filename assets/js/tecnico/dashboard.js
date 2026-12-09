@@ -1,4 +1,3 @@
-// assets/js/tecnico/dashboard.js
 const API_DASHBOARD = '../../backend/controllers/TecnicoDashboardController.php';
 const API_AUTH = '../../backend/controllers/AuthController.php';
 
