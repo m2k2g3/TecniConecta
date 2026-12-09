@@ -1,5 +1,4 @@
 <?php
-// backend/controllers/CotizacionTecnicoController.php
 require_once __DIR__ . '/../../config/conexion.php';
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -14,9 +13,7 @@ class CotizacionTecnicoController {
         $this->conexion = $conexionDB->conectar();
     }
 
-    /**
-     * Resuelve el Tecnico.Id real de la sesión o parámetro de prueba.
-     */
+    // Resuelve el Tecnico.Id real de la sesión o parámetro de prueba.
     public function resolverTecnicoId(?int $solicitadoId = null): int {
         $usuarioSesionId = $_SESSION['usuario_id'] ?? null;
         $rolSesion = $_SESSION['rol'] ?? null;
@@ -45,9 +42,7 @@ class CotizacionTecnicoController {
         return (int)$existe['Id'];
     }
 
-    /**
-     * Emite y envía formalmente una cotización para una solicitud asignada al técnico.
-     */
+    // Emite y envía formalmente una cotización para una solicitud asignada al técnico.
     public function enviarCotizacion(int $tecnicoId, array $datos): array {
         $solicitudId = isset($datos['solicitud_id']) ? (int)$datos['solicitud_id'] : 0;
 
@@ -192,7 +187,6 @@ class CotizacionTecnicoController {
     }
 }
 
-// --- ENDPOINT ---
 header('Content-Type: application/json; charset=utf-8');
 
 try {

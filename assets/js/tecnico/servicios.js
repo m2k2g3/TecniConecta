@@ -1,4 +1,3 @@
-// assets/js/tecnico/servicios.js
 const API_SERVICIOS = '../../backend/controllers/ServiciosTecnicoController.php';
 
 function escaparHTML(texto) {

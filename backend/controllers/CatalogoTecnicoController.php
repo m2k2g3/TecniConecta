@@ -1,5 +1,4 @@
 <?php
-// backend/controllers/CatalogoTecnicoController.php
 require_once __DIR__ . '/../middleware/guard.php';
 require_once __DIR__ . '/../../config/conexion.php';
 
@@ -19,9 +18,7 @@ class CatalogoTecnicoController {
         $this->conexion = obtenerConexion();
     }
 
-    /**
-     * Resuelve el Tecnico.Id real exclusivamente a partir de la sesión activa del técnico.
-     */
+    // Resuelve el Tecnico.Id real exclusivamente a partir de la sesión activa del técnico.
     public function resolverTecnicoId(): int {
         $sesionUsuario = $_SESSION['usuario'] ?? null;
         $usuarioSesionId = (int)($sesionUsuario['id'] ?? ($_SESSION['usuario_id'] ?? 0));
@@ -60,9 +57,7 @@ class CatalogoTecnicoController {
         return 'Técnico';
     }
 
-    /**
-     * Lista exclusivamente los trabajos del catálogo pertenecientes al técnico en sesión.
-     */
+    // Lista exclusivamente los trabajos del catálogo pertenecientes al técnico en sesión.
     public function listar(int $tecnicoId): array {
         $sql = "SELECT Id, TecnicoId, Titulo, Descripcion, Precio, UrlImagen, FechaCreacion
                 FROM ItemsCatalogoTecnico
@@ -80,9 +75,7 @@ class CatalogoTecnicoController {
         ];
     }
 
-    /**
-     * Crea un nuevo trabajo en el catálogo y guarda su imagen en /uploads/catalog/.
-     */
+    // Crea un nuevo trabajo en el catálogo y guarda su imagen en /uploads/catalog/
     public function crear(int $tecnicoId, array $datos, ?array $archivoImagen): array {
         $titulo = trim($datos['titulo'] ?? '');
         $descripcion = trim($datos['descripcion'] ?? '');
@@ -164,9 +157,7 @@ class CatalogoTecnicoController {
         }
     }
 
-    /**
-     * Elimina un trabajo del catálogo verificando que pertenezca al técnico en sesión.
-     */
+    //  Elimina un trabajo del catálogo verificando que pertenezca al técnico en sesión.
     public function eliminar(int $tecnicoId, int $itemId): array {
         if ($itemId <= 0) {
             throw new Exception("ID de trabajo inválido.");
@@ -207,8 +198,6 @@ class CatalogoTecnicoController {
         ];
     }
 }
-
-// --- ROUTER DE PETICIONES ---
 header('Content-Type: application/json; charset=utf-8');
 
 try {

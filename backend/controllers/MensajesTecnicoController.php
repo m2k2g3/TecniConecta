@@ -1,5 +1,4 @@
 <?php
-// backend/controllers/MensajesTecnicoController.php
 require_once __DIR__ . '/../middleware/guard.php';
 require_once __DIR__ . '/../../config/conexion.php';
 

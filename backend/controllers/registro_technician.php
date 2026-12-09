@@ -1,5 +1,4 @@
 <?php
-// backend/controllers/registro_technician.php
 require_once __DIR__ . '/../../config/conexion.php';
 
 class RegistroTecnico {

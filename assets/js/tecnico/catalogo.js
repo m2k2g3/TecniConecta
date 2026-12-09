@@ -1,4 +1,3 @@
-// assets/js/tecnico/catalogo.js
 const API_CATALOGO = '../../backend/controllers/CatalogoTecnicoController.php';
 let tecnicoActualId = null;
 
