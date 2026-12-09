@@ -35,6 +35,28 @@ function getInitials(fullName = '') {
   return parts.slice(0, 2).map(p => p[0].toUpperCase()).join('');
 }
 
+function obtenerClaseCategoria(especialidad = '') {
+  const categoria = String(especialidad)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  if (categoria.includes('plomer')) return 'tech-profile-card--plomeria';
+  if (categoria.includes('electric')) return 'tech-profile-card--electricidad';
+  if (categoria.includes('soporte') || categoria.includes('tecnic')) return 'tech-profile-card--soporte';
+  if (categoria.includes('cerrajer')) return 'tech-profile-card--cerrajeria';
+  if (categoria.includes('pintura') || categoria.includes('acabado')) return 'tech-profile-card--pintura';
+  if (categoria.includes('refriger')) return 'tech-profile-card--refrigeracion';
+  return 'tech-profile-card--general';
+}
+
+function obtenerRutaFotoTecnico(ruta = '') {
+  const rutaNormalizada = String(ruta).trim();
+  if (!rutaNormalizada) return '';
+  if (/^https?:\/\//i.test(rutaNormalizada)) return rutaNormalizada;
+  return `../../${rutaNormalizada.replace(/^\/+/, '')}`;
+}
+
 function aplicarModoColegaEnVista() {
   if (!esTecnicoLogueado) return;
 
@@ -220,6 +242,35 @@ function renderRecommendedServices(services = []) {
 
   grid.innerHTML = services.map(item => {
     const idTecnico = encodeURIComponent(item.id_tecnico || item.id);
+    const nombreTecnico = String(item.tecnico || '');
+    const fotoTecnico = obtenerRutaFotoTecnico(item.avatar);
+    const tieneTaller = Boolean(item.tiene_taller) && String(item.direccion_taller || '').trim() !== '';
+    const cantidadResenas = Number(item.total_resenas) || 0;
+    const calificacion = Number(item.calificacion);
+    const calificacionHTML = cantidadResenas > 0 && Number.isFinite(calificacion)
+      ? `<span class="tech-profile-rating"><i class="bi bi-star-fill"></i> ${escaparHtmlChat(String(item.calificacion))} <span>(${cantidadResenas} ${cantidadResenas === 1 ? 'reseña' : 'reseñas'})</span></span>`
+      : '<span class="tech-profile-rating tech-profile-rating--empty">Sin calificaciones</span>';
+    const ubicacionHTML = tieneTaller
+      ? `
+        <div class="tech-profile-location">
+          <span class="badge"><i class="bi bi-shop me-1"></i> Taller físico</span>
+          <span class="small">${escaparHtmlChat(item.direccion_taller)}</span>
+        </div>
+      `
+      : `
+        <div class="tech-profile-location">
+          <span class="badge"><i class="bi bi-house-door me-1"></i> Atención a domicilio</span>
+        </div>
+      `;
+    const avatarHTML = fotoTecnico
+      ? `
+        <div class="tech-profile-avatar">
+          <img src="${escaparHtmlChat(fotoTecnico)}" alt="Foto de ${escaparHtmlChat(nombreTecnico)}"
+               onerror="this.hidden=true; this.nextElementSibling.hidden=false">
+          <span hidden>${escaparHtmlChat(getInitials(nombreTecnico))}</span>
+        </div>
+      `
+      : `<div class="tech-profile-avatar"><span>${escaparHtmlChat(getInitials(nombreTecnico))}</span></div>`;
     const accionCatalogo = esTecnicoLogueado
       ? crearInsigniaColegaHTML()
       : `
@@ -233,26 +284,31 @@ function renderRecommendedServices(services = []) {
 
     return `
       <div class="col-md-6 col-lg-4">
-        <div class="tc-card">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="tech-tag">${escaparHtmlChat(item.especialidad || '')}</span>
-            <span class="small text-warning fw-semibold" style="font-size: 0.75rem;">★ ${escaparHtmlChat(item.calificacion || '0')} (${escaparHtmlChat(item.experiencia || '')})</span>
+        <article class="tc-card tech-profile-card ${obtenerClaseCategoria(item.especialidad)}">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            ${avatarHTML}
+            <div class="flex-grow-1 min-w-0">
+              <span class="tech-tag">${escaparHtmlChat(item.especialidad || '')}</span>
+              <h3 class="h6 fw-bold mb-1 mt-2">${escaparHtmlChat(nombreTecnico)}</h3>
+              ${calificacionHTML}
+              <div class="small text-secondary mt-1"><i class="bi bi-clock me-1"></i>${escaparHtmlChat(item.experiencia || 'Experiencia no especificada')}</div>
+            </div>
           </div>
-          <h3 class="h6 fw-bold mb-1">${escaparHtmlChat(item.tecnico || '')}</h3>
-          <p class="small mb-3" style="color: var(--text-muted-custom); font-size: 0.8rem;">
-            ${escaparHtmlChat(item.descripcion || '')}
-          </p>
-          <hr class="border-secondary opacity-25 my-2">
-          <div class="d-flex justify-content-between align-items-center pt-1">
+          <div class="tech-profile-services small mb-3">
+            ${escaparHtmlChat(item.descripcion || 'Servicios técnicos profesionales.')}
+          </div>
+          ${ubicacionHTML}
+          <hr class="border-secondary opacity-25 my-3">
+          <div class="d-flex justify-content-between align-items-center gap-2">
             <div>
-              <div style="font-size: 0.65rem; color: var(--text-muted-custom);">VISITA DESDE</div>
+              <div class="tech-profile-price-label">VISITA DESDE</div>
               <div class="fw-bold">${escaparHtmlChat(item.tarifa_visita || '$0 COP')}</div>
             </div>
             <div class="d-flex align-items-center gap-2">
               ${accionCatalogo}
             </div>
           </div>
-        </div>
+        </article>
       </div>
     `;
   }).join('');
@@ -279,7 +335,8 @@ function aplicarFiltrosCatalogo() {
       !term ||
       (s.especialidad || '').toLowerCase().includes(term) ||
       (s.tecnico || '').toLowerCase().includes(term) ||
-      (s.descripcion || '').toLowerCase().includes(term);
+      (s.descripcion || '').toLowerCase().includes(term) ||
+      (s.direccion_taller || '').toLowerCase().includes(term);
     return coincideCategoria && coincideTexto;
   });
 
@@ -610,9 +667,9 @@ async function loadDashboardData() {
       headers: { 'Accept': 'application/json' }
     });
 
-    if (!response.ok) return;
+    if (!response.ok) throw new Error('No se pudieron cargar las fichas de técnicos.');
     const data = await response.json();
-    if (data.ok === false) return;
+    if (data.ok === false) throw new Error(data.mensaje || 'No se pudieron cargar las fichas de técnicos.');
 
     renderUserInfo(data.usuario);
     renderStats(data.estadisticas);
@@ -621,13 +678,20 @@ async function loadDashboardData() {
     renderRequestsTable(allRequests);
 
     recommendedServices = Array.isArray(data.servicios_recomendados) ? data.servicios_recomendados : [];
-    if (recommendedServices.length > 0) {
-      aplicarFiltrosCatalogo();
-    } else if (esTecnicoLogueado) {
-      aplicarModoColegaEnVista();
-    }
+    aplicarFiltrosCatalogo();
+    if (esTecnicoLogueado) aplicarModoColegaEnVista();
   } catch (error) {
     console.error('No se pudieron cargar los datos del panel:', error);
+    const grid = document.getElementById('gridTecnicosAprobados');
+    if (grid) {
+      grid.innerHTML = `
+        <div class="col-12">
+          <div class="tc-empty-state text-center small text-danger" role="alert">
+            ${escaparHtmlChat(error.message || 'No se pudieron cargar las fichas de técnicos.')}
+          </div>
+        </div>
+      `;
+    }
   }
 }
 

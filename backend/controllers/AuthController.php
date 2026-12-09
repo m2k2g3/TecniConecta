@@ -136,7 +136,7 @@ function logout(): void {
 function sesion(): void {
     $u = usuarioActual();
     if (!$u) {
-        responderJson(['ok' => false], 401);
+        responderJson(['ok' => false]);
     }
     responderJson(['ok' => true, 'usuario' => $u, 'redirect' => RUTAS_POR_ROL[$u['rol']]]);
 }
