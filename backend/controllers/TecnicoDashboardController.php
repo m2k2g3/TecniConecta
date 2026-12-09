@@ -1,10 +1,7 @@
 <?php
 // backend/controllers/TecnicoDashboardController.php
+require_once __DIR__ . '/../middleware/guard.php';
 require_once __DIR__ . '/../../config/conexion.php';
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 
 class TecnicoDashboardController {
     private $conexion;
@@ -18,55 +15,46 @@ class TecnicoDashboardController {
     ];
 
     public function __construct() {
-        $conexionDB = new Conexion();
-        $this->conexion = $conexionDB->conectar();
+        iniciarSesionSegura();
+        $this->conexion = obtenerConexion();
     }
 
     /**
-     * Resuelve el Tecnico.Id real a partir de sesión o parámetro de prueba.
-     * Filtra estrictamente por el técnico correspondiente.
+     * Resuelve el Tecnico.Id real a partir de la sesión activa del técnico.
      */
-    public function resolverTecnicoId(?int $solicitadoId = null): int {
-        $usuarioSesionId = $_SESSION['usuario_id'] ?? null;
-        $rolSesion = $_SESSION['rol'] ?? null;
+    public function resolverTecnicoId(): int {
+        $sesionUsuario = $_SESSION['usuario'] ?? null;
+        $usuarioSesionId = (int)($sesionUsuario['id'] ?? ($_SESSION['usuario_id'] ?? 0));
+        $rolSesion = strtolower((string)($sesionUsuario['rol'] ?? ($_SESSION['rol'] ?? '')));
 
-        if ($usuarioSesionId && $rolSesion === 'Tecnico') {
-            $sql = "SELECT Id FROM Tecnicos WHERE UsuarioId = :usuarioId LIMIT 1";
-            $stmt = $this->conexion->prepare($sql);
-            $stmt->execute([':usuarioId' => $usuarioSesionId]);
-            $row = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($row) {
-                return (int)$row['Id'];
-            }
+        if ($usuarioSesionId < 1 || $rolSesion !== 'tecnico') {
+            throw new Exception("Sesión de técnico no iniciada o no autorizada.");
+        }
+
+        $sql = "SELECT Id FROM Tecnicos WHERE UsuarioId = :usuarioId LIMIT 1";
+        $stmt = $this->conexion->prepare($sql);
+        $stmt->execute([':usuarioId' => $usuarioSesionId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$row) {
             throw new Exception("Perfil de técnico no encontrado para el usuario en sesión.");
         }
 
-        // Fallback de desarrollo si aún no se ha iniciado sesión con AuthController
-        $id = $solicitadoId ?? 1;
-        $sqlCheck = "SELECT Id FROM Tecnicos WHERE Id = :id LIMIT 1";
-        $stmtCheck = $this->conexion->prepare($sqlCheck);
-        $stmtCheck->execute([':id' => $id]);
-        $existe = $stmtCheck->fetch(PDO::FETCH_ASSOC);
-
-        if (!$existe) {
-            throw new Exception("Técnico no válido o inexistente.");
-        }
-
-        return (int)$existe['Id'];
+        return (int)$row['Id'];
     }
 
     public function obtenerDatosDashboard(int $tecnicoId): array {
-        // 1. Datos del técnico + calificación promedio
+        // 1. Datos del técnico + categoría (LEFT JOIN para técnicos sin categoría aún)
         $sqlTecnico = "SELECT t.Id AS TecnicoId, u.NombreCompleto, u.CorreoElectronico, u.Telefono, u.Ciudad,
-                              t.AnosExperiencia, t.PrecioBaseVisita, t.TarifaPorHoraMax,
+                              u.UrlFotoPerfil, t.AnosExperiencia, t.PrecioBaseVisita, t.TarifaPorHoraMax,
                               t.EstadoVerificacion, t.TieneUbicacionFisica, t.DireccionFisica,
-                              t.ServiciosOfrecidos, t.NotasExpectativaPago, c.Nombre AS CategoriaNombre,
-                              COALESCE(e.CalificacionPromedio, 0) AS CalificacionPromedio,
-                              COALESCE(e.TotalResenas, 0) AS TotalResenas
+                              t.ServiciosOfrecidos, t.NotasExpectativaPago,
+                              COALESCE(c.Nombre, 'Especialidad por definir') AS CategoriaNombre,
+                              0 AS CalificacionPromedio,
+                              0 AS TotalResenas
                        FROM Tecnicos t
                        JOIN Usuarios u ON t.UsuarioId = u.Id
-                       JOIN Categorias c ON t.CategoriaId = c.Id
-                       LEFT JOIN vw_EstadisticasTecnico e ON e.TecnicoId = t.Id
+                       LEFT JOIN Categorias c ON t.CategoriaId = c.Id
                        WHERE t.Id = :tecnicoId
                        LIMIT 1";
 
@@ -102,9 +90,6 @@ class TecnicoDashboardController {
         $stmtSol->execute([':tecnicoId' => $tecnicoId]);
         $solicitudes = $stmtSol->fetchAll(PDO::FETCH_ASSOC);
 
-        // 4. Contadores solicitados:
-        // - Cotizaciones pendientes: órdenes Pendientes o sin CostoEstimado (excluyendo canceladas)
-        // - Trabajos en ejecución: órdenes Aceptadas o EnProceso
         $cotizacionesPendientes = 0;
         $trabajosEnEjecucion = 0;
         $ingresosMes = 0.0;
@@ -125,7 +110,6 @@ class TecnicoDashboardController {
                 $ingresosMes += (float)$sol['CostoEstimado'];
             }
 
-            // Determinar siguiente botón de avance operativo
             $transicion = self::TRANSICIONES_AVANCE[$estadoActual] ?? ['siguiente' => null, 'etiqueta' => null];
             $sol['SiguienteEstadoBD'] = $transicion['siguiente'];
             $sol['EtiquetaSiguienteEstado'] = $transicion['etiqueta'];
@@ -148,15 +132,11 @@ class TecnicoDashboardController {
         ];
     }
 
-    /**
-     * Emite una cotización en pesos COP para una orden asignada al técnico.
-     */
     public function emitirCotizacion(int $tecnicoId, int $solicitudId, float $montoCop, ?string $nota = null): array {
         if ($solicitudId <= 0 || $montoCop <= 0) {
             throw new Exception("Ingresa un valor válido en pesos COP mayor a 0.");
         }
 
-        // Verificar propiedad estricta de la orden
         $sqlVerify = "SELECT Id, Estado, Especificaciones FROM SolicitudesServicio WHERE Id = :id AND TecnicoId = :tecnicoId LIMIT 1";
         $stmtVerify = $this->conexion->prepare($sqlVerify);
         $stmtVerify->execute([
@@ -202,9 +182,6 @@ class TecnicoDashboardController {
         ];
     }
 
-    /**
-     * Avanza el estado operativo de la orden (En Camino -> En Domicilio -> Completado).
-     */
     public function avanzarEstado(int $tecnicoId, int $solicitudId): array {
         if ($solicitudId <= 0) {
             throw new Exception("ID de solicitud inválido.");
@@ -232,7 +209,6 @@ class TecnicoDashboardController {
         $estadoBD = $transicion['siguiente'];
         $etiquetaPaso = $transicion['etiqueta'];
 
-        // Registrar el paso operativo en Especificaciones para trazabilidad (En Camino / En Domicilio / Completado)
         $specsActuales = $orden['Especificaciones'] ?? '';
         $hitoTexto = "Avance: " . $etiquetaPaso . " (" . date('d/m/Y H:i') . ")";
         $specsActualizadas = $specsActuales !== '' ? $specsActuales . " | " . $hitoTexto : $hitoTexto;
@@ -264,8 +240,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 try {
     $controller = new TecnicoDashboardController();
-    $solicitadoId = isset($_GET['id']) ? (int)$_GET['id'] : (isset($_POST['tecnico_id']) ? (int)$_POST['tecnico_id'] : null);
-    $tecnicoId = $controller->resolverTecnicoId($solicitadoId);
+    $tecnicoId = $controller->resolverTecnicoId();
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         echo json_encode($controller->obtenerDatosDashboard($tecnicoId));
@@ -279,8 +254,8 @@ try {
 
         if ($accion === 'cotizar') {
             $solicitudId = (int)($datos['solicitud_id'] ?? 0);
-            $montoCop = (float)($datos['monto_cop'] ?? 0);
-            $nota = isset($datos['nota']) ? (string)$datos['nota'] : null;
+            $montoCop = (float)($datos['monto_cop'] ?? ($datos['valor_estimado'] ?? 0));
+            $nota = isset($datos['nota']) ? (string)$datos['nota'] : (isset($datos['detalle']) ? (string)$datos['detalle'] : null);
             echo json_encode($controller->emitirCotizacion($tecnicoId, $solicitudId, $montoCop, $nota));
             exit;
         }

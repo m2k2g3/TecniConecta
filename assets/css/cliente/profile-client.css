@@ -12,6 +12,53 @@ body {
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
 }
 
+/* Navegación compartida del área de cliente */
+.subnav-container {
+    background-color: var(--tc-glass-bg, rgba(14, 23, 42, 0.72));
+    border: 1px solid var(--tc-glass-border, rgba(0, 210, 255, 0.28));
+    border-radius: 14px;
+    padding: 0.65rem 1rem;
+    margin-top: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.subnav-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.subnav-pill {
+    color: #cbd5e1;
+    font-size: 0.82rem;
+    font-weight: 500;
+    padding: 0.45rem 0.95rem;
+    border-radius: 50px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    transition: all 0.2s;
+}
+
+.subnav-pill:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+    color: #fff;
+}
+
+.client-badge {
+    background-color: rgba(0, 180, 255, 0.08);
+    border: 1px solid rgba(0, 180, 255, 0.25);
+    color: #38bdf8;
+    font-size: 0.75rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 50px;
+}
+
 /* Tarjetas */
 .card-tecni {
     background-color: #111c33;

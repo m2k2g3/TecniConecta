@@ -420,7 +420,36 @@
       justify-content: center;
       z-index: 999;
     }
+
+    .badge-colega {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.42rem 0.9rem;
+      border-radius: 50px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #34d399;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(6, 182, 212, 0.14));
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.18);
+      user-select: none;
+    }
+
+    .badge-colega i {
+      font-size: 0.95rem;
+      color: #10b981;
+    }
+
+    .colega-banner {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(14, 116, 144, 0.16));
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 14px;
+      padding: 1.15rem 1.35rem;
+    }
   </style>
+  <!-- Tema unificado Dark Mode / Glassmorphism -->
+  <link rel="stylesheet" href="../../assets/css/tecni-theme.css">
 </head>
 <body>
 
@@ -439,10 +468,10 @@
     </div>
 
     <div class="d-flex align-items-center gap-3">
-      <button type="button" class="notif-btn" title="Notificaciones">
+      <a href="notificaciones.html" class="notif-btn" title="Notificaciones" style="text-decoration: none;">
         <i class="bi bi-bell-fill"></i>
         <span class="notif-badge">1</span>
-      </button>
+      </a>
       <div class="dropdown">
         <div class="user-pill dropdown-toggle" data-bs-toggle="dropdown">
           <i class="bi bi-person-circle text-info"></i>
@@ -466,7 +495,7 @@
         <a href="dashboardCliente.html" class="subnav-pill"><i class="bi bi-speedometer2"></i> Panel Principal</a>
         <a href="dashboardCliente.html#solicitudes" class="subnav-pill"><i class="bi bi-journal-text"></i> Mis Solicitudes</a>
         <a href="cotizacion-rapida.html" class="subnav-pill active"><i class="bi bi-wrench-adjustable"></i> Solicitar Servicio</a>
-        <a href="#" class="subnav-pill"><i class="bi bi-bell"></i> Notificaciones <span class="pill-counter">1</span></a>
+        <a href="notificaciones.html" class="subnav-pill"><i class="bi bi-bell"></i> Notificaciones <span class="pill-counter">1</span></a>
         <a href="#" class="subnav-pill"><i class="bi bi-chat-dots"></i> Mensajes</a>
         <a href="profile-client.html" class="subnav-pill"><i class="bi bi-person"></i> Mi Perfil</a>
       </div>
@@ -477,6 +506,7 @@
 
     <!-- TARJETA PRINCIPAL DE COTIZACIÓN -->
     <section class="quote-card mt-4">
+      <div id="colegaAlertContainer"></div>
 
       <!-- CABECERA DEL TÉCNICO -->
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
@@ -754,6 +784,6 @@
   </button>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="../../assets/js/cliente/cotizacion-rapida.js?v=20261203b"></script>
+  <script src="../../assets/js/cliente/cotizacion-rapida.js?v=20261204"></script>
 </body>
 </html>

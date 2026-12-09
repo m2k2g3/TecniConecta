@@ -37,6 +37,50 @@ if (!file_exists(RUTA_UPLOADS)) {
 $accion = $_GET['action'] ?? '';
 
 // =====================================================
+// LISTAR TÉCNICOS VERIFICADOS DISPONIBLES
+// =====================================================
+if ($accion === 'disponibles') {
+    try {
+        $sql = "SELECT t.Id, u.NombreCompleto AS nombre, u.UrlFotoPerfil AS avatar,
+                       c.Nombre AS especialidad, t.AnosExperiencia, t.PrecioBaseVisita,
+                       t.DireccionFisica, t.TieneUbicacionFisica, t.ServiciosOfrecidos,
+                       COALESCE(e.CalificacionPromedio, 5.0) AS calificacion
+                FROM Tecnicos t
+                JOIN Usuarios u ON u.Id = t.UsuarioId
+                JOIN Categorias c ON c.Id = t.CategoriaId
+                LEFT JOIN vw_EstadisticasTecnico e ON e.TecnicoId = t.Id
+                WHERE t.EstadoVerificacion = 'Verificado' AND u.EstaActivo = 1
+                ORDER BY calificacion DESC, t.Id ASC";
+        $rows = $conexion->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+
+        $resultado = array_map(function ($row) {
+            $anos = (int)($row['AnosExperiencia'] ?? 0);
+            $tarifa = '$' . number_format((float)($row['PrecioBaseVisita'] ?? 0), 0, ',', '.') . ' COP';
+            $taller = (!empty($row['TieneUbicacionFisica']) && !empty($row['DireccionFisica']))
+                ? 'Taller Físico: ' . $row['DireccionFisica']
+                : 'Atención a domicilio';
+
+            return [
+                'id'            => (int)$row['Id'],
+                'nombre'        => $row['nombre'],
+                'avatar'        => $row['avatar'] ?: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=160&q=80',
+                'especialidad'  => $row['especialidad'],
+                'experiencia'   => $anos . ' años',
+                'calificacion'  => number_format((float)$row['calificacion'], 1, ',', ''),
+                'tarifa_visita' => $tarifa,
+                'taller'        => $taller,
+                'servicios'     => $row['ServiciosOfrecidos'] ?? ''
+            ];
+        }, $rows);
+
+        echo json_encode(['ok' => true, 'data' => $resultado], JSON_UNESCAPED_UNICODE);
+    } catch (Exception $e) {
+        echo json_encode(['ok' => false, 'data' => []]);
+    }
+    exit;
+}
+
+// =====================================================
 // OBTENER CATEGORÍAS
 // =====================================================
 if ($accion === 'categorias') {

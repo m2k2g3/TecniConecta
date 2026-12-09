@@ -15,6 +15,8 @@
     <!-- Guard de seguridad -->
     <script src="../../assets/js/auth/guard.js?v=20261203b" data-rol="cliente"></script>
 
+    <!-- Tema unificado Dark Mode / Glassmorphism -->
+    <link rel="stylesheet" href="../../assets/css/tecni-theme.css">
 </head>
 <body>
 
@@ -42,6 +44,21 @@
 
     <!-- CONTENEDOR PRINCIPAL -->
     <div class="container py-4 py-lg-5">
+
+        <!-- NAVEGACIÓN DEL ÁREA DE CLIENTE -->
+        <nav class="subnav-container" aria-label="Navegación de cliente">
+            <div class="subnav-tabs">
+                <a href="dashboardCliente.html" class="subnav-pill"><i class="bi bi-speedometer2"></i> Panel Principal</a>
+                <a href="mis-solicitudes.html" class="subnav-pill"><i class="bi bi-journal-text"></i> Mis Solicitudes</a>
+                <a href="cotizacion-rapida.html" class="subnav-pill"><i class="bi bi-wrench-adjustable"></i> Solicitar Servicio</a>
+                <a href="notificaciones.html" class="subnav-pill"><i class="bi bi-bell"></i> Notificaciones</a>
+                <a href="#" class="subnav-pill"><i class="bi bi-chat-dots"></i> Mensajes</a>
+                <a href="profile-client.html" class="subnav-pill active" aria-current="page"><i class="bi bi-person"></i> Mi Perfil</a>
+            </div>
+            <div class="client-badge">
+                <i class="bi bi-shield-check me-1"></i> Sesión de Cliente
+            </div>
+        </nav>
         
         <!-- ENCABEZADO DE SECCIÓN -->
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">

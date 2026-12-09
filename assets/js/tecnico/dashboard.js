@@ -1,5 +1,14 @@
-// assets/js/tecnico/dashboard.js
 const API_DASHBOARD = '../../backend/controllers/TecnicoDashboardController.php';
+const API_AUTH = '../../backend/controllers/AuthController.php';
+
+let tecnicoActualId = null;
+let solicitudesCache = [];
+
+function escaparHtml(valor) {
+    const div = document.createElement('div');
+    div.textContent = valor ?? '';
+    return div.innerHTML;
+}
 
 function formatearCOP(valor) {
     const numero = Number(valor);
@@ -7,10 +16,38 @@ function formatearCOP(valor) {
     return `$${numero.toLocaleString('es-CO')} COP`;
 }
 
+function mostrarFeedbackPantalla(mensaje, tipo = 'success') {
+    const contenedor = document.getElementById('feedbackPanelContainer');
+    if (!contenedor) {
+        alert(mensaje);
+        return;
+    }
+
+    const claseAlerta = tipo === 'success'
+        ? 'alert-success border-success text-success bg-success bg-opacity-10'
+        : 'alert-danger border-danger text-danger bg-danger bg-opacity-10';
+
+    const icono = tipo === 'success'
+        ? '<i class="bi bi-check-circle-fill me-2 fs-5"></i>'
+        : '<i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>';
+
+    contenedor.innerHTML = `
+        <div class="alert ${claseAlerta} d-flex align-items-center justify-content-between p-3 rounded-3 mb-4" role="alert">
+            <div class="d-flex align-items-center">
+                ${icono}
+                <span class="small fw-semibold">${escaparHtml(mensaje)}</span>
+            </div>
+            <button type="button" class="btn-close btn-close-white" onclick="this.parentElement.remove()" aria-label="Cerrar"></button>
+        </div>
+    `;
+}
+
 function obtenerBadgeEstado(estado) {
     switch (estado) {
         case 'Pendiente':
             return '<span class="badge bg-warning bg-opacity-25 text-warning border border-warning rounded-pill">Cotización Pendiente</span>';
+        case 'Cotizado':
+            return '<span class="badge bg-info bg-opacity-25 text-info border border-info rounded-pill">Cotizado</span>';
         case 'Aceptado':
             return '<span class="badge bg-info bg-opacity-25 text-info border border-info rounded-pill">Aceptado / En Ruta</span>';
         case 'EnProceso':
@@ -20,7 +57,7 @@ function obtenerBadgeEstado(estado) {
         case 'Cancelado':
             return '<span class="badge bg-danger bg-opacity-25 text-danger border border-danger rounded-pill">Cancelado</span>';
         default:
-            return `<span class="badge bg-secondary rounded-pill">${estado}</span>`;
+            return `<span class="badge bg-secondary rounded-pill">${escaparHtml(estado)}</span>`;
     }
 }
 
@@ -29,7 +66,7 @@ async function cargarBarraNavegacion(navActiva = 'panel') {
     if (!contenedorNav) return;
 
     try {
-        const res = await fetch('_TechnicianNav.html');
+        const res = await fetch('_TechnicianNav.html', { credentials: 'same-origin' });
         if (res.ok) {
             contenedorNav.innerHTML = await res.text();
             const linkActivo = contenedorNav.querySelector(`[data-nav="${navActiva}"]`);
@@ -42,22 +79,108 @@ async function cargarBarraNavegacion(navActiva = 'panel') {
     }
 }
 
-async function cargarDashboard(tecnicoId = null) {
-    try {
-        const url = tecnicoId
-            ? `${API_DASHBOARD}?id=${encodeURIComponent(tecnicoId)}`
-            : API_DASHBOARD;
+function renderizarFotoYServicios(tecnico) {
+    // 1. Foto de perfil propia del técnico (vacía al inicio si aún no la subió)
+    const fotoEl = document.getElementById('tecnicoFotoPerfil');
+    const iconoSinFotoEl = document.getElementById('tecnicoSinFotoIcono');
 
-        const respuesta = await fetch(url);
+    if (fotoEl) {
+        const rutaRaw = String(tecnico.UrlFotoPerfil || '').trim();
+        if (rutaRaw !== '') {
+            const rutaBase = rutaRaw.startsWith('http')
+                ? rutaRaw
+                : `../../${rutaRaw.replace(/^\/+/, '')}`;
+            const separador = rutaBase.includes('?') ? '&' : '?';
+            fotoEl.src = `${rutaBase}${separador}t=${Date.now()}`;
+            fotoEl.classList.remove('d-none');
+            if (iconoSinFotoEl) iconoSinFotoEl.classList.add('d-none');
+        } else {
+            fotoEl.removeAttribute('src');
+            fotoEl.classList.add('d-none');
+            if (iconoSinFotoEl) iconoSinFotoEl.classList.remove('d-none');
+        }
+    }
+
+    // 2. Estado de verificación
+    const badgeVerif = document.getElementById('badgeVerificacionTecnico');
+    if (badgeVerif) {
+        const verificado = tecnico.EstadoVerificacion === 'Verificado';
+        badgeVerif.innerHTML = verificado
+            ? '<i class="bi bi-patch-check-fill me-1"></i> Verificado'
+            : `<i class="bi bi-hourglass-split me-1"></i> ${escaparHtml(tecnico.EstadoVerificacion || 'Pendiente')}`;
+    }
+
+    // 3. Servicios dinámicos del técnico
+    const listaServEl = document.getElementById('listaServiciosTecnico');
+    if (listaServEl) {
+        const rawServ = String(tecnico.ServiciosOfrecidos || '').trim();
+        if (!rawServ) {
+            listaServEl.innerHTML = `<span class="text-secondary small">Aún no has registrado servicios. Ve a <strong>Configurar Servicios y Tarifas</strong> para agregarlos.</span>`;
+        } else {
+            const items = rawServ.split(',').map(s => s.trim()).filter(Boolean);
+            listaServEl.innerHTML = items.map(srv => `
+                <span class="badge bg-dark border border-secondary text-light py-2 px-3 fw-normal">
+                    <i class="bi bi-check2 text-success me-1"></i> ${escaparHtml(srv)}
+                </span>
+            `).join('');
+        }
+    }
+}
+
+function configurarEdicionFoto() {
+    const btnEditar = document.getElementById('btnEditarFotoTecnico');
+    const inputFoto = document.getElementById('inputFotoTecnico');
+    if (!btnEditar || !inputFoto) return;
+
+    btnEditar.addEventListener('click', () => inputFoto.click());
+
+    inputFoto.addEventListener('change', async () => {
+        const archivo = inputFoto.files?.[0];
+        if (!archivo) return;
+
+        const formData = new FormData();
+        formData.append('foto', archivo);
+
+        try {
+            btnEditar.disabled = true;
+            const res = await fetch(`${API_AUTH}?accion=actualizar-foto`, {
+                method: 'POST',
+                credentials: 'same-origin',
+                body: formData
+            });
+            const data = await res.json();
+            if (!data.ok) {
+                throw new Error(data.mensaje || 'No se pudo actualizar la foto.');
+            }
+            mostrarFeedbackPantalla(data.mensaje || 'Foto actualizada con éxito.', 'success');
+            await cargarDashboard();
+        } catch (err) {
+            mostrarFeedbackPantalla(err.message, 'error');
+        } finally {
+            btnEditar.disabled = false;
+            inputFoto.value = '';
+        }
+    });
+}
+
+async function cargarDashboard() {
+    try {
+        const respuesta = await fetch(API_DASHBOARD, {
+            credentials: 'same-origin',
+            cache: 'no-store'
+        });
         const resultado = await respuesta.json();
 
         if (!resultado.success) {
             throw new Error(resultado.message || 'No se pudieron cargar los datos del panel.');
         }
 
+        tecnicoActualId = resultado.tecnicoId;
+        solicitudesCache = resultado.solicitudes || [];
+
         const { tecnico, catalogo, solicitudes, estadisticas } = resultado;
 
-        // 1. Perfil del técnico
+        // 1. Perfil del técnico en sesión
         const nombreEl = document.getElementById('tecnicoNombre');
         const especialidadEl = document.getElementById('tecnicoEspecialidad');
         const califEl = document.getElementById('tecnicoCalificacion');
@@ -68,20 +191,29 @@ async function cargarDashboard(tecnicoId = null) {
         if (nombreEl) nombreEl.textContent = tecnico.NombreCompleto;
         if (navUsuarioEl) navUsuarioEl.textContent = tecnico.NombreCompleto;
         if (especialidadEl) {
-            especialidadEl.textContent = `${tecnico.CategoriaNombre}${tecnico.ServiciosOfrecidos ? ' - ' + tecnico.ServiciosOfrecidos : ''}`;
+            especialidadEl.textContent = tecnico.ServiciosOfrecidos
+                ? `${tecnico.CategoriaNombre} - ${tecnico.ServiciosOfrecidos}`
+                : tecnico.CategoriaNombre;
         }
-        if (califEl) califEl.textContent = `${Number(tecnico.CalificacionPromedio).toFixed(1)} / 5.0`;
-        if (expEl) expEl.textContent = `${tecnico.AnosExperiencia} Años`;
+        if (califEl) califEl.textContent = `${Number(tecnico.CalificacionPromedio || 0).toFixed(1)} / 5.0`;
+        if (expEl) expEl.textContent = `${Number(tecnico.AnosExperiencia || 0)} Años`;
         if (telEl) telEl.textContent = tecnico.Telefono || 'No registrado';
+
+        renderizarFotoYServicios(tecnico);
 
         // 2. Ubicación y tarifas
         const dirEl = document.getElementById('direccionTaller');
+        const badgeModEl = document.getElementById('badgeModalidad');
         const tarifaBaseEl = document.getElementById('tarifaBaseVisita');
         const tarifaHoraEl = document.getElementById('tarifaHoraMax');
         const notasPagoEl = document.getElementById('notasExpectativaPago');
 
+        const tieneFisico = tecnico.TieneUbicacionFisica == 1;
+        if (badgeModEl) {
+            badgeModEl.textContent = tieneFisico ? 'Taller Físico Activo' : 'A Domicilio en Duitama';
+        }
         if (dirEl) {
-            dirEl.textContent = tecnico.TieneUbicacionFisica == 1
+            dirEl.textContent = tieneFisico
                 ? (tecnico.DireccionFisica || 'Punto físico activo en Duitama')
                 : 'Atención a domicilio en Duitama';
         }
@@ -91,7 +223,7 @@ async function cargarDashboard(tecnicoId = null) {
             notasPagoEl.textContent = tecnico.NotasExpectativaPago;
         }
 
-        // 3. Contadores: Cotizaciones Pendientes y Trabajos en Ejecución
+        // 3. Contadores
         const statTotalEl = document.getElementById('statTotalSolicitudes');
         const statCotPendientesEl = document.getElementById('statCotizacionesPendientes');
         const statEnEjecucionEl = document.getElementById('statTrabajosEnEjecucion');
@@ -100,19 +232,17 @@ async function cargarDashboard(tecnicoId = null) {
         if (statTotalEl) statTotalEl.textContent = estadisticas.totales;
         if (statCotPendientesEl) statCotPendientesEl.textContent = estadisticas.cotizacionesPendientes;
         if (statEnEjecucionEl) statEnEjecucionEl.textContent = estadisticas.trabajosEnEjecucion;
-        if (statIngresosEl) statIngresosEl.textContent = `$${Number(estadisticas.ingresosMes).toLocaleString('es-CO')}`;
+        if (statIngresosEl) statIngresosEl.textContent = `$${Number(estadisticas.ingresosMes || 0).toLocaleString('es-CO')}`;
 
-        // 4. Renderizar catálogo
+        // 4. Catálogo y solicitudes
         renderizarCatalogo(catalogo);
-
-        // 5. Renderizar solicitudes con formulario de cotización COP y avance de estado
-        renderizarSolicitudes(solicitudes, resultado.tecnicoId);
-
+        renderizarSolicitudes(solicitudes, tecnicoActualId);
     } catch (error) {
         console.error('Error al cargar el panel:', error);
+        mostrarFeedbackPantalla(error.message, 'error');
         const tbody = document.getElementById('tbodySolicitudes');
         if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger py-3">${error.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger py-3">${escaparHtml(error.message)}</td></tr>`;
         }
     }
 }
@@ -122,13 +252,13 @@ function renderizarCatalogo(catalogo) {
     if (!contenedor) return;
 
     if (!Array.isArray(catalogo) || catalogo.length === 0) {
-        contenedor.innerHTML = `<div class="col-12"><p class="text-secondary text-center py-3 mb-0">No tienes trabajos publicados en tu catálogo.</p></div>`;
+        contenedor.innerHTML = `<div class="col-12"><p class="text-secondary text-center py-3 mb-0">Aún no tienes trabajos publicados en tu catálogo.</p></div>`;
         return;
     }
 
     contenedor.innerHTML = catalogo.map(item => {
         const imgSrc = item.UrlImagen
-            ? `../../${item.UrlImagen}`
+            ? `../../${String(item.UrlImagen).replace(/^\/+/, '')}`
             : 'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=600&q=80';
         const fecha = item.FechaCreacion ? String(item.FechaCreacion).split(' ')[0] : '';
 
@@ -137,12 +267,12 @@ function renderizarCatalogo(catalogo) {
                 <div class="box-interno overflow-hidden h-100 d-flex flex-column justify-content-between">
                     <div>
                         <div class="position-relative">
-                            <img src="${imgSrc}" class="w-100" style="height: 170px; object-fit: cover;" alt="${item.Titulo}">
-                            <span class="badge bg-dark bg-opacity-75 position-absolute top-0 end-0 m-2">${fecha}</span>
+                            <img src="${escaparHtml(imgSrc)}" class="w-100" style="height: 170px; object-fit: cover;" alt="${escaparHtml(item.Titulo)}">
+                            <span class="badge bg-dark bg-opacity-75 position-absolute top-0 end-0 m-2">${escaparHtml(fecha)}</span>
                         </div>
                         <div class="p-3">
-                            <h6 class="fw-bold text-white mb-2">${item.Titulo}</h6>
-                            <p class="text-secondary small mb-0">${item.Descripcion ?? ''}</p>
+                            <h6 class="fw-bold text-white mb-2">${escaparHtml(item.Titulo)}</h6>
+                            <p class="text-secondary small mb-0">${escaparHtml(item.Descripcion ?? '')}</p>
                         </div>
                     </div>
                     <div class="p-3 pt-0 d-flex justify-content-between align-items-center">
@@ -155,6 +285,118 @@ function renderizarCatalogo(catalogo) {
             </div>
         `;
     }).join('');
+}
+
+function actualizarTotalCotizacionPreview() {
+    const mo = Number(document.getElementById('cotizacionManoObra')?.value || 0);
+    const mat = Number(document.getElementById('cotizacionMateriales')?.value || 0);
+    const totalEl = document.getElementById('cotizacionTotalPreview');
+
+    const total = (Number.isFinite(mo) && mo > 0 ? mo : 0) + (Number.isFinite(mat) && mat > 0 ? mat : 0);
+    if (totalEl) {
+        totalEl.textContent = `$${total.toLocaleString('es-CO')} COP`;
+    }
+}
+
+function abrirModalCotizacion(solicitudId) {
+    const orden = solicitudesCache.find(s => Number(s.Id) === Number(solicitudId));
+    if (!orden) return;
+
+    const modalEl = document.getElementById('modalEmitirCotizacion');
+    const idInput = document.getElementById('cotizacionSolicitudId');
+    const codigoLabel = document.getElementById('cotizacionOrdenCodigo');
+    const clienteLabel = document.getElementById('cotizacionClienteNombre');
+    const descLabel = document.getElementById('cotizacionDescripcionOrden');
+    const manoObraInput = document.getElementById('cotizacionManoObra');
+    const materialesInput = document.getElementById('cotizacionMateriales');
+    const detalleInput = document.getElementById('cotizacionDetalle');
+
+    if (idInput) idInput.value = orden.Id;
+    if (codigoLabel) codigoLabel.textContent = `#${orden.Id}`;
+    if (clienteLabel) clienteLabel.textContent = orden.NombreCliente;
+    if (descLabel) descLabel.textContent = orden.DescripcionProblema;
+
+    if (manoObraInput) manoObraInput.value = orden.CostoEstimado ? Number(orden.CostoEstimado) : '';
+    if (materialesInput) materialesInput.value = '0';
+    if (detalleInput) detalleInput.value = '';
+
+    actualizarTotalCotizacionPreview();
+
+    if (modalEl && window.bootstrap) {
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+    }
+}
+
+function configurarModalCotizacion() {
+    const formCot = document.getElementById('formEmitirCotizacion');
+    const moInput = document.getElementById('cotizacionManoObra');
+    const matInput = document.getElementById('cotizacionMateriales');
+
+    if (moInput) moInput.addEventListener('input', actualizarTotalCotizacionPreview);
+    if (matInput) matInput.addEventListener('input', actualizarTotalCotizacionPreview);
+
+    if (!formCot) return;
+
+    formCot.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const solicitudId = Number(document.getElementById('cotizacionSolicitudId')?.value || 0);
+        const manoObra = Number(moInput?.value);
+        const materiales = Number(matInput?.value || 0);
+        const detalle = String(document.getElementById('cotizacionDetalle')?.value || '').trim();
+        const btnSubmit = formCot.querySelector('button[type="submit"]');
+
+        if (!Number.isFinite(manoObra) || !Number.isFinite(materiales) || manoObra < 0 || materiales < 0) {
+            mostrarFeedbackPantalla('Ingresa valores numéricos positivos para mano de obra y materiales.', 'error');
+            return;
+        }
+
+        const totalEstimado = manoObra + materiales;
+        if (totalEstimado <= 0) {
+            mostrarFeedbackPantalla('El valor estimado de la cotización debe ser mayor a $0 COP.', 'error');
+            return;
+        }
+
+        try {
+            if (btnSubmit) {
+                btnSubmit.disabled = true;
+                btnSubmit.textContent = 'Enviando cotización...';
+            }
+
+            const res = await fetch(API_DASHBOARD, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    accion: 'cotizar',
+                    solicitud_id: solicitudId,
+                    monto_cop: totalEstimado,
+                    nota: detalle
+                })
+            });
+
+            const data = await res.json();
+            if (!data.success) {
+                throw new Error(data.message || 'No se pudo enviar la cotización.');
+            }
+
+            const modalEl = document.getElementById('modalEmitirCotizacion');
+            if (modalEl && window.bootstrap) {
+                bootstrap.Modal.getInstance(modalEl)?.hide();
+            }
+
+            mostrarFeedbackPantalla(data.message, 'success');
+            await cargarDashboard();
+        } catch (err) {
+            mostrarFeedbackPantalla('Error al emitir cotización: ' + err.message, 'error');
+        } finally {
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = '<i class="bi bi-send-check me-1"></i> Enviar Cotización al Cliente';
+            }
+        }
+    });
 }
 
 function renderizarSolicitudes(solicitudes, tecnicoId) {
@@ -172,14 +414,21 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
         const tieneSiguienteEstado = Boolean(sol.SiguienteEstadoBD);
 
         const bloqueCotizacion = puedeCotizar ? `
-            <form class="form-cotizacion-cop mb-2" data-solicitud-id="${sol.Id}">
+            <div class="d-grid gap-1 mb-2">
+                <button type="button"
+                        class="btn btn-warning btn-sm fw-bold text-dark btn-abrir-cotizacion"
+                        data-solicitud-id="${Number(sol.Id)}">
+                    <i class="bi bi-calculator me-1"></i> ${valorFormateado ? 'Actualizar Cotización' : 'Cotizar (MO + Mat.)'}
+                </button>
+            </div>
+            <form class="form-cotizacion-cop mb-2" data-solicitud-id="${Number(sol.Id)}">
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-dark text-success border-secondary">$</span>
                     <input type="number" min="1000" step="500" name="monto_cop"
                            class="form-control form-control-sm bg-dark text-white border-secondary"
                            placeholder="Valor COP" value="${sol.CostoEstimado ? Number(sol.CostoEstimado) : ''}" required>
-                    <button type="submit" class="btn btn-warning btn-sm fw-bold text-dark" title="Emitir cotización en COP">
-                        Cotizar
+                    <button type="submit" class="btn btn-outline-warning btn-sm fw-bold" title="Cotización rápida en COP">
+                        OK
                     </button>
                 </div>
             </form>
@@ -188,30 +437,29 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
         const botonAvance = tieneSiguienteEstado ? `
             <button type="button"
                     class="btn btn-primary btn-sm fw-bold w-100 btn-avanzar-estado"
-                    data-solicitud-id="${sol.Id}"
-                    data-siguiente-etiqueta="${sol.EtiquetaSiguienteEstado}">
-                <i class="bi bi-arrow-right-circle me-1"></i> ${sol.EtiquetaSiguienteEstado}
+                    data-solicitud-id="${Number(sol.Id)}">
+                <i class="bi bi-arrow-right-circle me-1"></i> ${escaparHtml(sol.EtiquetaSiguienteEstado)}
             </button>
         ` : `<span class="badge bg-success bg-opacity-25 text-success w-100 py-2">Flujo Finalizado</span>`;
 
         return `
-            <tr data-orden-id="${sol.Id}">
-                <td><span class="badge bg-info bg-opacity-25 text-info">#${sol.Id}</span></td>
+            <tr data-orden-id="${Number(sol.Id)}">
+                <td><span class="badge bg-info bg-opacity-25 text-info">#${Number(sol.Id)}</span></td>
                 <td>
-                    <strong class="d-block text-white">${sol.NombreCliente}</strong>
-                    <span class="text-secondary small"><i class="bi bi-wallet2 me-1"></i> ${sol.MetodoPago ?? 'Por acordar'}</span>
+                    <strong class="d-block text-white">${escaparHtml(sol.NombreCliente)}</strong>
+                    <span class="text-secondary small"><i class="bi bi-wallet2 me-1"></i> ${escaparHtml(sol.MetodoPago ?? 'Por acordar')}</span>
                 </td>
                 <td>
-                    <span class="text-info small d-block"><i class="bi bi-tools me-1"></i> ${sol.TipoServicio}</span>
-                    <span class="text-secondary small"><i class="bi bi-geo-alt text-danger me-1"></i> ${sol.Direccion ?? 'Local / Taller'}</span>
+                    <span class="text-info small d-block"><i class="bi bi-tools me-1"></i> ${escaparHtml(sol.TipoServicio)}</span>
+                    <span class="text-secondary small"><i class="bi bi-geo-alt text-danger me-1"></i> ${escaparHtml(sol.Direccion ?? 'Local / Taller')}</span>
                 </td>
                 <td>
-                    <strong class="d-block text-white">${sol.DescripcionProblema}</strong>
-                    <span class="text-secondary small d-block">Specs: ${sol.Especificaciones ?? 'Ninguna'}</span>
-                    <span class="badge bg-warning bg-opacity-25 text-warning border border-warning mt-1">${sol.NivelUrgencia}</span>
+                    <strong class="d-block text-white">${escaparHtml(sol.DescripcionProblema)}</strong>
+                    <span class="text-secondary small d-block">Specs: ${escaparHtml(sol.Especificaciones ?? 'Ninguna')}</span>
+                    <span class="badge bg-warning bg-opacity-25 text-warning border border-warning mt-1">${escaparHtml(sol.NivelUrgencia)}</span>
                 </td>
                 <td class="text-secondary small">
-                    <i class="bi bi-clock me-1"></i> ${sol.FechaProgramada ?? 'Por definir'}
+                    <i class="bi bi-clock me-1"></i> ${escaparHtml(sol.FechaProgramada ?? 'Por definir')}
                 </td>
                 <td>
                     ${valorFormateado
@@ -222,7 +470,7 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
                 <td>
                     ${obtenerBadgeEstado(sol.Estado)}
                 </td>
-                <td style="min-width: 190px;">
+                <td style="min-width: 195px;">
                     ${bloqueCotizacion}
                     ${botonAvance}
                 </td>
@@ -230,7 +478,12 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
         `;
     }).join('');
 
-    // Evento: Emitir cotización en COP
+    tbody.querySelectorAll('.btn-abrir-cotizacion').forEach(btn => {
+        btn.addEventListener('click', () => {
+            abrirModalCotizacion(Number(btn.dataset.solicitudId));
+        });
+    });
+
     tbody.querySelectorAll('.form-cotizacion-cop').forEach(formEl => {
         formEl.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -240,7 +493,7 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
             const btnSubmit = formEl.querySelector('button[type="submit"]');
 
             if (!Number.isFinite(montoCop) || montoCop <= 0) {
-                alert('Ingresa un monto válido en pesos COP.');
+                mostrarFeedbackPantalla('Ingresa un monto numérico positivo en pesos COP.', 'error');
                 return;
             }
 
@@ -248,10 +501,10 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
                 btnSubmit.disabled = true;
                 const res = await fetch(API_DASHBOARD, {
                     method: 'POST',
+                    credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         accion: 'cotizar',
-                        tecnico_id: tecnicoId,
                         solicitud_id: solicitudId,
                         monto_cop: montoCop
                     })
@@ -259,16 +512,15 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
                 const data = await res.json();
                 if (!data.success) throw new Error(data.message);
 
-                alert(data.message);
-                await cargarDashboard(tecnicoId);
+                mostrarFeedbackPantalla(data.message, 'success');
+                await cargarDashboard();
             } catch (err) {
-                alert('Error al cotizar: ' + err.message);
+                mostrarFeedbackPantalla('Error al cotizar: ' + err.message, 'error');
                 btnSubmit.disabled = false;
             }
         });
     });
 
-    // Evento: Avanzar estado (En Camino -> En Domicilio -> Completado)
     tbody.querySelectorAll('.btn-avanzar-estado').forEach(btnEl => {
         btnEl.addEventListener('click', async () => {
             const solicitudId = Number(btnEl.dataset.solicitudId);
@@ -277,19 +529,20 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
                 btnEl.disabled = true;
                 const res = await fetch(API_DASHBOARD, {
                     method: 'POST',
+                    credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         accion: 'avanzar_estado',
-                        tecnico_id: tecnicoId,
                         solicitud_id: solicitudId
                     })
                 });
                 const data = await res.json();
                 if (!data.success) throw new Error(data.message);
 
-                await cargarDashboard(tecnicoId);
+                mostrarFeedbackPantalla(data.message, 'success');
+                await cargarDashboard();
             } catch (err) {
-                alert('No se pudo avanzar el estado: ' + err.message);
+                mostrarFeedbackPantalla('No se pudo avanzar el estado: ' + err.message, 'error');
                 btnEl.disabled = false;
             }
         });
@@ -298,7 +551,7 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
 
 document.addEventListener('DOMContentLoaded', async () => {
     await cargarBarraNavegacion('panel');
-    const params = new URLSearchParams(window.location.search);
-    const tecnicoIdParam = params.get('id');
-    await cargarDashboard(tecnicoIdParam);
+    configurarModalCotizacion();
+    configurarEdicionFoto();
+    await cargarDashboard();
 });

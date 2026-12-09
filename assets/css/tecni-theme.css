@@ -1,0 +1,127 @@
+/* =====================================================================
+ * QAS45HU-71: SISTEMA DE DISEÑO DARK MODE / GLASSMORPHISM ALTO CONTRASTE
+ * TecniConecta - Hoja de estilos unificada
+ * ===================================================================== */
+
+:root {
+  --tc-bg-base: #060b16;
+  --tc-text-primary: #FFFFFF;
+  --tc-text-secondary: #CBD5E1;
+  --tc-accent-neon: #00D2FF;
+  --tc-accent-neon-soft: rgba(0, 210, 255, 0.16);
+  --tc-glass-bg: rgba(14, 23, 42, 0.72);
+  --tc-glass-border: rgba(0, 210, 255, 0.28);
+  --tc-glass-border-hover: rgba(0, 210, 255, 0.65);
+}
+
+/* 1. Fondo oscuro unificado con gradientes radiales ambientales */
+body {
+  background-color: var(--tc-bg-base) !important;
+  background-image:
+    radial-gradient(circle at 12% 15%, rgba(0, 210, 255, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(0, 149, 255, 0.14) 0%, transparent 45%) !important;
+  background-attachment: fixed !important;
+  color: var(--tc-text-primary) !important;
+}
+
+/* 2. Textos en blanco (#FFFFFF) y gris claro (#CBD5E1) sin opacidades translúcidas */
+h1, h2, h3, h4, h5, h6,
+.text-white,
+.card-title,
+.modal-title {
+  color: #FFFFFF !important;
+  opacity: 1 !important;
+}
+
+p,
+small,
+.small,
+.text-secondary,
+.text-muted,
+.text-muted-custom,
+.text-white-50,
+.form-label,
+.form-text {
+  color: #CBD5E1 !important;
+  opacity: 1 !important;
+}
+
+.opacity-75,
+.opacity-50 {
+  opacity: 1 !important;
+}
+
+/* 3. Acentos cian neón (#00D2FF) para elementos activos e interactivos */
+.nav-top-link.active,
+.subnav-pill.active,
+.notif-tab-btn.active,
+.tc-filter-pill.active {
+  background: linear-gradient(90deg, #0095ff 0%, #00D2FF 100%) !important;
+  color: #04101f !important;
+  border-color: #00D2FF !important;
+  box-shadow: 0 0 18px rgba(0, 210, 255, 0.45) !important;
+  font-weight: 700 !important;
+}
+
+.nav-top-link:hover,
+.subnav-pill:hover,
+.card-link,
+.footer-link:hover {
+  color: #00D2FF !important;
+}
+
+.btn-tc-primary,
+.btn-tecni,
+.btn-portal {
+  background: linear-gradient(90deg, #0084ff 0%, #00D2FF 100%) !important;
+  color: #04101f !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(0, 210, 255, 0.55) !important;
+  box-shadow: 0 4px 16px rgba(0, 210, 255, 0.28) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.btn-tc-primary:hover,
+.btn-tecni:hover,
+.btn-portal:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 22px rgba(0, 210, 255, 0.55) !important;
+}
+
+.form-control:focus,
+.form-select:focus,
+.search-bar-custom:focus,
+a:focus-visible,
+button:focus-visible {
+  border-color: #00D2FF !important;
+  box-shadow: 0 0 0 3px rgba(0, 210, 255, 0.28) !important;
+  outline: none !important;
+}
+
+/* 4. Tarjetas con backdrop-filter: blur(16px) y bordes contrastados */
+.tc-card,
+.card-tecni,
+.welcome-banner,
+.subnav-container,
+.notif-card,
+.hub-card,
+.login-card,
+.modal-content,
+.table-wrapper,
+.category-card,
+.stat-mini-card,
+.empty-notif-box,
+.tc-empty-state {
+  background-color: var(--tc-glass-bg) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid var(--tc-glass-border) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+}
+
+.tc-card:hover,
+.notif-card:hover,
+.category-card:hover {
+  border-color: var(--tc-glass-border-hover) !important;
+}
+

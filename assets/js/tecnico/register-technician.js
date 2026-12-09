@@ -1,4 +1,4 @@
-// === VALIDACIÓN Y REGISTRO DE TÉCNICO ===
+// VALIDACIÓN Y REGISTRO DE TÉCNICO 
 const formRegistro = document.getElementById('formRegistro');
 
 if (formRegistro) {

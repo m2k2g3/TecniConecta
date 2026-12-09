@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TecniConecta - Centro de Notificaciones</title>
+  <link rel="icon" type="image/x-icon" href="../../assets/favicon/logo.ico">
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Guard de seguridad -->
+  <script src="../../assets/js/auth/guard.js" data-rol="cliente"></script>
+
+  <style>
+    :root {
+      --bg-main: #070d19;
+      --bg-navbar: #091122;
+      --bg-card: #0e172a;
+      --bg-card-hover: #13203b;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --accent-blue: #0095ff;
+      --accent-cyan: #00d2ff;
+      --text-muted-custom: #8b9bb4;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* --- NAVBAR SUPERIOR --- */
+    .navbar-top {
+      background-color: var(--bg-navbar);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.75rem 2rem;
+    }
+
+    .brand-logo {
+      font-weight: 700;
+      font-size: 1.25rem;
+      color: #fff;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .brand-logo span { color: var(--accent-cyan); }
+
+    .brand-icon-glow {
+      color: var(--accent-blue);
+      filter: drop-shadow(0 0 8px rgba(0, 149, 255, 0.7));
+      font-size: 1.4rem;
+    }
+
+    .nav-top-link {
+      color: var(--text-muted-custom);
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .nav-top-link:hover { color: #fff; }
+
+    .nav-top-link.active {
+      background-color: rgba(0, 149, 255, 0.12);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(0, 210, 255, 0.3);
+    }
+
+    .user-pill {
+      background-color: #111c33;
+      border: 1px solid var(--border-subtle);
+      border-radius: 50px;
+      padding: 0.35rem 0.9rem;
+      color: #fff;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+
+    .notif-btn {
+      position: relative;
+      background-color: #111c33;
+      border: 1px solid rgba(0, 210, 255, 0.4);
+      color: #fbbf24;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+
+    .notif-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      background-color: #ef4444;
+      color: white;
+      font-size: 0.65rem;
+      font-weight: 700;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* --- SUB-NAVBAR DE PESTAÑAS --- */
+    .subnav-container {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 0.65rem 1rem;
+      margin-top: 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .subnav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .subnav-pill {
+      color: #cbd5e1;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.45rem 0.95rem;
+      border-radius: 50px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: all 0.2s;
+    }
+
+    .subnav-pill:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+      color: #fff;
+    }
+
+    .subnav-pill.active {
+      background: linear-gradient(90deg, #0084ff 0%, #00b4ff 100%);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 0 15px rgba(0, 149, 255, 0.35);
+    }
+
+    .pill-counter {
+      background-color: #00b4ff;
+      color: #041024;
+      font-weight: 700;
+      font-size: 0.7rem;
+      padding: 0.05rem 0.45rem;
+      border-radius: 50px;
+    }
+
+    .client-badge {
+      background-color: rgba(0, 180, 255, 0.08);
+      border: 1px solid rgba(0, 180, 255, 0.25);
+      color: #38bdf8;
+      font-size: 0.75rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 50px;
+    }
+
+    /* --- ENCABEZADO DE PÁGINA --- */
+    .page-icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(0, 149, 255, 0.2), rgba(0, 210, 255, 0.1));
+      border: 1px solid rgba(0, 210, 255, 0.3);
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+
+    /* --- PESTAÑAS DE FILTRADO --- */
+    .notif-filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .notif-tab-btn {
+      background-color: #0b1325;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #e2e8f0;
+      border-radius: 50px;
+      padding: 0.5rem 1.1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .notif-tab-btn:hover {
+      background-color: #16233b;
+      color: #ffffff;
+      border-color: #38bdf8;
+    }
+
+    .notif-tab-btn.active {
+      background: linear-gradient(90deg, #0084ff 0%, #00d2ff 100%);
+      color: #04101f;
+      border-color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 0 15px rgba(0, 210, 255, 0.35);
+    }
+
+    .notif-tab-count {
+      background-color: rgba(255, 255, 255, 0.14);
+      color: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.1rem 0.45rem;
+      border-radius: 50px;
+    }
+
+    /* --- TARJETAS DE NOTIFICACIÓN --- */
+    .notif-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 1.25rem;
+      transition: all 0.2s ease;
+    }
+
+    .notif-card.unread {
+      border-left: 4px solid var(--accent-cyan);
+      background: linear-gradient(90deg, rgba(0, 210, 255, 0.07) 0%, var(--bg-card) 45%);
+      border-color: rgba(0, 210, 255, 0.28);
+    }
+
+    .notif-card:hover {
+      background-color: var(--bg-card-hover);
+    }
+
+    .notif-cat-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.25rem 0.65rem;
+      border-radius: 50px;
+    }
+
+    .cat-cotizaciones {
+      background-color: rgba(250, 204, 21, 0.15);
+      color: #facc15;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+    }
+
+    .cat-en-proceso {
+      background-color: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .cat-completadas {
+      background-color: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .btn-tc-primary {
+      background: linear-gradient(90deg, #0084ff, #00b4ff);
+      border: none;
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.42rem 0.9rem;
+      border-radius: 8px;
+    }
+
+    .btn-tc-primary:hover {
+      opacity: 0.92;
+      color: #fff;
+    }
+
+    .empty-notif-box {
+      background-color: var(--bg-card);
+      border: 1px dashed rgba(56, 189, 248, 0.35);
+      border-radius: 16px;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+    }
+  </style>
+  <!-- Tema unificado Dark Mode / Glassmorphism -->
+  <link rel="stylesheet" href="../../assets/css/tecni-theme.css">
+</head>
+<body>
+
+  <!-- NAVBAR PRINCIPAL -->
+  <nav class="navbar-top d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center gap-4">
+      <a href="../../index.php" class="brand-logo">
+        <i class="bi bi-cpu-fill brand-icon-glow"></i>
+        <div>Tecni<span>Conecta</span></div>
+      </a>
+      <div class="d-none d-md-flex align-items-center gap-2">
+        <a href="dashboardCliente.html" class="nav-top-link"><i class="bi bi-house-door me-1"></i> Inicio</a>
+        <a href="dashboardCliente.html#seccionTecnicosAprobados" class="nav-top-link"><i class="bi bi-tools me-1"></i> Catálogo de Técnicos</a>
+        <a href="notificaciones.html" class="nav-top-link active"><i class="bi bi-bell me-1"></i> Notificaciones</a>
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-3">
+      <a href="notificaciones.html" class="notif-btn" title="Notificaciones">
+        <i class="bi bi-bell-fill"></i>
+        <span class="notif-badge" id="topbarNotifBadge">0</span>
+      </a>
+      <div class="dropdown">
+        <div class="user-pill dropdown-toggle" data-bs-toggle="dropdown">
+          <i class="bi bi-person-circle text-info"></i>
+          <span id="navUserName">Cliente</span>
+        </div>
+        <ul class="dropdown-menu dropdown-menu-end bg-dark border-secondary">
+          <li><a class="dropdown-item text-light" href="profile-client.html">Mi Perfil</a></li>
+          <li><hr class="dropdown-divider border-secondary"></li>
+          <li><button type="button" class="dropdown-item text-danger" id="btnLogoutMenu">Cerrar Sesión</button></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="container-xl pb-5">
+
+    <!-- SUB-NAVBAR -->
+    <div class="subnav-container">
+      <div class="subnav-tabs">
+        <a href="dashboardCliente.html" class="subnav-pill"><i class="bi bi-speedometer2"></i> Panel Principal</a>
+        <a href="mis-solicitudes.html" class="subnav-pill"><i class="bi bi-journal-text"></i> Mis Solicitudes</a>
+        <a href="cotizacion-rapida.html" class="subnav-pill"><i class="bi bi-wrench-adjustable"></i> Solicitar Servicio</a>
+        <a href="notificaciones.html" class="subnav-pill active"><i class="bi bi-bell"></i> Notificaciones <span class="pill-counter" id="subnavNotifCount">0</span></a>
+        <a href="#" class="subnav-pill"><i class="bi bi-chat-dots"></i> Mensajes</a>
+        <a href="profile-client.html" class="subnav-pill"><i class="bi bi-person"></i> Mi Perfil</a>
+      </div>
+      <div class="client-badge">
+        <i class="bi bi-shield-check me-1"></i> Sesión de Cliente
+      </div>
+    </div>
+
+    <!-- ENCABEZADO DE NOTIFICACIONES -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mt-4 mb-4">
+      <div class="d-flex align-items-center gap-3">
+        <div class="page-icon-box">
+          <i class="bi bi-bell-fill"></i>
+        </div>
+        <div>
+          <h1 class="h4 fw-bold mb-1">Historial de Notificaciones</h1>
+          <p class="mb-0 small" style="color: var(--text-muted-custom);">
+            Revisa avisos de cotizaciones, servicios en proceso y trabajos completados.
+          </p>
+        </div>
+      </div>
+
+      <button type="button" id="btnMarcarTodas" class="btn btn-outline-info btn-sm fw-semibold rounded-pill px-3">
+        <i class="bi bi-check2-all me-1"></i> Marcar todas como leídas
+      </button>
+    </div>
+
+    <!-- ALERTAS DINÁMICAS -->
+    <div id="notifAlertContainer"></div>
+
+    <!-- 1. PESTAÑAS DE FILTRADO POR CATEGORÍA -->
+    <div class="notif-filter-tabs mb-4" id="notifTabs" role="tablist" aria-label="Filtrar notificaciones por categoría">
+      <button type="button" class="notif-tab-btn active" data-categoria="Todas">
+        <i class="bi bi-collection"></i> Todas <span class="notif-tab-count" id="countTodas">0</span>
+      </button>
+      <button type="button" class="notif-tab-btn" data-categoria="Cotizaciones">
+        <i class="bi bi-receipt"></i> Cotizaciones <span class="notif-tab-count" id="countCotizaciones">0</span>
+      </button>
+      <button type="button" class="notif-tab-btn" data-categoria="En Proceso">
+        <i class="bi bi-gear-wide-connected"></i> En Proceso <span class="notif-tab-count" id="countEnProceso">0</span>
+      </button>
+      <button type="button" class="notif-tab-btn" data-categoria="Completadas">
+        <i class="bi bi-check-circle"></i> Completadas <span class="notif-tab-count" id="countCompletadas">0</span>
+      </button>
+    </div>
+
+    <!-- LISTA DE NOTIFICACIONES -->
+    <div id="listaNotificaciones" class="d-flex flex-column gap-3">
+      <div class="text-center py-5 text-secondary">
+        <div class="spinner-border text-info mb-2" role="status"></div>
+        <p class="small mb-0">Cargando notificaciones...</p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- MODAL DE CHAT RÁPIDO CON TÉCNICO -->
+  <div class="modal fade" id="modalChatNotif" tabindex="-1" aria-labelledby="modalChatNotifLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-dark border border-info border-opacity-50 text-white">
+        <div class="modal-header border-bottom border-secondary border-opacity-25">
+          <div>
+            <h5 class="modal-title fw-bold text-info mb-0" id="modalChatNotifLabel">
+              <i class="bi bi-chat-dots-fill me-2"></i>Chat de Servicio
+            </h5>
+            <small class="text-secondary" id="chatSubtitulo">Técnico asignado</small>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div id="chatMensajesBox" class="d-flex flex-column gap-2 p-3 rounded-3 mb-3" style="background-color: #070d19; max-height: 260px; overflow-y: auto;">
+          </div>
+          <form id="formChatRapido" class="d-flex gap-2">
+            <input type="text" id="inputMensajeChat" class="form-control bg-dark text-white border-secondary" placeholder="Escribe un mensaje al técnico..." required>
+            <button type="submit" class="btn btn-info fw-bold text-dark text-nowrap">
+              <i class="bi bi-send-fill"></i> Enviar
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Script de Notificaciones -->
+  <script src="../../assets/js/cliente/notificaciones.js"></script>
+</body>
+</html>

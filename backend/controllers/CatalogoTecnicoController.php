@@ -1,10 +1,6 @@
 <?php
-// backend/controllers/CatalogoTecnicoController.php
+require_once __DIR__ . '/../middleware/guard.php';
 require_once __DIR__ . '/../../config/conexion.php';
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 
 class CatalogoTecnicoController {
     private $conexion;
@@ -18,44 +14,50 @@ class CatalogoTecnicoController {
     private const TAMANO_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 
     public function __construct() {
-        $conexionDB = new Conexion();
-        $this->conexion = $conexionDB->conectar();
+        iniciarSesionSegura();
+        $this->conexion = obtenerConexion();
     }
 
-    /**
-     * Resuelve el Tecnico.Id real de la sesión (o ID de prueba si aún no hay login activo).
-     */
-    public function resolverTecnicoId(?int $solicitadoId = null): int {
-        $usuarioSesionId = $_SESSION['usuario_id'] ?? null;
-        $rolSesion = $_SESSION['rol'] ?? null;
+    // Resuelve el Tecnico.Id real exclusivamente a partir de la sesión activa del técnico.
+    public function resolverTecnicoId(): int {
+        $sesionUsuario = $_SESSION['usuario'] ?? null;
+        $usuarioSesionId = (int)($sesionUsuario['id'] ?? ($_SESSION['usuario_id'] ?? 0));
+        $rolSesion = strtolower((string)($sesionUsuario['rol'] ?? ($_SESSION['rol'] ?? '')));
 
-        if ($usuarioSesionId && $rolSesion === 'Tecnico') {
-            $sql = "SELECT Id FROM Tecnicos WHERE UsuarioId = :usuarioId LIMIT 1";
-            $stmt = $this->conexion->prepare($sql);
-            $stmt->execute([':usuarioId' => $usuarioSesionId]);
-            $row = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($row) {
-                return (int)$row['Id'];
-            }
+        if ($usuarioSesionId < 1 || $rolSesion !== 'tecnico') {
+            throw new Exception("Sesión de técnico no iniciada o no autorizada.");
+        }
+
+        $sql = "SELECT Id FROM Tecnicos WHERE UsuarioId = :usuarioId LIMIT 1";
+        $stmt = $this->conexion->prepare($sql);
+        $stmt->execute([':usuarioId' => $usuarioSesionId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$row) {
             throw new Exception("No se encontró el perfil de técnico para la sesión activa.");
         }
 
-        $id = $solicitadoId ?? 1;
-        $sqlCheck = "SELECT Id FROM Tecnicos WHERE Id = :id LIMIT 1";
-        $stmtCheck = $this->conexion->prepare($sqlCheck);
-        $stmtCheck->execute([':id' => $id]);
-        $existe = $stmtCheck->fetch(PDO::FETCH_ASSOC);
-
-        if (!$existe) {
-            throw new Exception("Técnico no válido.");
-        }
-
-        return (int)$existe['Id'];
+        return (int)$row['Id'];
     }
 
-    /**
-     * Lista exclusivamente los trabajos del catálogo pertenecientes al técnico en sesión.
-     */
+    public function obtenerNombreUsuarioSesion(): string {
+        $sesionUsuario = $_SESSION['usuario'] ?? [];
+        if (!empty($sesionUsuario['nombre'])) {
+            return (string)$sesionUsuario['nombre'];
+        }
+        $usuarioSesionId = (int)($sesionUsuario['id'] ?? ($_SESSION['usuario_id'] ?? 0));
+        if ($usuarioSesionId > 0) {
+            $stmt = $this->conexion->prepare("SELECT NombreCompleto FROM Usuarios WHERE Id = :id LIMIT 1");
+            $stmt->execute([':id' => $usuarioSesionId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($row && !empty($row['NombreCompleto'])) {
+                return (string)$row['NombreCompleto'];
+            }
+        }
+        return 'Técnico';
+    }
+
+    // Lista exclusivamente los trabajos del catálogo pertenecientes al técnico en sesión.
     public function listar(int $tecnicoId): array {
         $sql = "SELECT Id, TecnicoId, Titulo, Descripcion, Precio, UrlImagen, FechaCreacion
                 FROM ItemsCatalogoTecnico
@@ -68,13 +70,12 @@ class CatalogoTecnicoController {
         return [
             "success" => true,
             "tecnicoId" => $tecnicoId,
+            "nombreUsuario" => $this->obtenerNombreUsuarioSesion(),
             "items" => $items
         ];
     }
 
-    /**
-     * Crea un nuevo trabajo en el catálogo y guarda su imagen en /uploads/catalog/.
-     */
+    // Crea un nuevo trabajo en el catálogo y guarda su imagen en /uploads/catalog/
     public function crear(int $tecnicoId, array $datos, ?array $archivoImagen): array {
         $titulo = trim($datos['titulo'] ?? '');
         $descripcion = trim($datos['descripcion'] ?? '');
@@ -156,9 +157,7 @@ class CatalogoTecnicoController {
         }
     }
 
-    /**
-     * Elimina un trabajo del catálogo verificando que pertenezca al técnico en sesión.
-     */
+    //  Elimina un trabajo del catálogo verificando que pertenezca al técnico en sesión.
     public function eliminar(int $tecnicoId, int $itemId): array {
         if ($itemId <= 0) {
             throw new Exception("ID de trabajo inválido.");
@@ -183,7 +182,6 @@ class CatalogoTecnicoController {
             ':tecnicoId' => $tecnicoId
         ]);
 
-        // Eliminar archivo físico si está en uploads/catalog/
         if (!empty($item['UrlImagen'])) {
             $rel = ltrim((string)$item['UrlImagen'], '/');
             if (strpos($rel, 'uploads/catalog/') === 0) {
@@ -200,14 +198,11 @@ class CatalogoTecnicoController {
         ];
     }
 }
-
-// --- ROUTER DE PETICIONES ---
 header('Content-Type: application/json; charset=utf-8');
 
 try {
     $controller = new CatalogoTecnicoController();
-    $solicitadoId = isset($_GET['id']) ? (int)$_GET['id'] : (isset($_POST['tecnico_id']) ? (int)$_POST['tecnico_id'] : null);
-    $tecnicoId = $controller->resolverTecnicoId($solicitadoId);
+    $tecnicoId = $controller->resolverTecnicoId();
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         echo json_encode($controller->listar($tecnicoId));

@@ -1,14 +1,33 @@
 // assets/js/cliente/dashboardCliente.js
 
 const DASHBOARD_ENDPOINTS = {
+  session: '../../backend/controllers/AuthController.php?accion=sesion',
   summary: '../../backend/controllers/DashboardClienteController.php?action=resumen',
-  requestDetail: '../../backend/controllers/DashboardClienteController.php?action=detalleSolicitud'
+  requestDetail: '../../backend/controllers/DashboardClienteController.php?action=detalleSolicitud',
+  messages: '../../backend/controllers/MensajesClienteController.php'
 };
 
 let allRequests = [];
 let recommendedServices = [];
+let esTecnicoLogueado = false;
 let categoriaActiva = 'Todos';
-let textoBusqueda = '';
+
+let conversacionesChatCliente = [];
+let solicitudChatActivaId = null;
+
+function escaparHtmlChat(texto) {
+  const div = document.createElement('div');
+  div.textContent = texto ?? '';
+  return div.innerHTML;
+}
+
+function crearInsigniaColegaHTML() {
+  return `
+    <span class="badge-colega" title="Técnico acreditado: las cotizaciones entre colegas están deshabilitadas">
+      <i class="bi bi-patch-check-fill"></i> Colega
+    </span>
+  `;
+}
 
 function getInitials(fullName = '') {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -16,8 +35,77 @@ function getInitials(fullName = '') {
   return parts.slice(0, 2).map(p => p[0].toUpperCase()).join('');
 }
 
+function aplicarModoColegaEnVista() {
+  if (!esTecnicoLogueado) return;
+
+  // 1. Actualizar indicador de sesión en la barra superior
+  const roleBadge = document.querySelector('.client-badge');
+  if (roleBadge) {
+    roleBadge.className = 'badge-colega';
+    roleBadge.innerHTML = '<i class="bi bi-patch-check-fill"></i> Colega Acreditado';
+  }
+
+  // 2. Mostrar aviso informativo para el técnico que navega el catálogo
+  const bannerContainer = document.getElementById('colegaBannerContainer');
+  if (bannerContainer) {
+    bannerContainer.innerHTML = `
+      <div class="colega-banner d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+          ${crearInsigniaColegaHTML()}
+          <div>
+            <div class="fw-bold text-white small">Modo Catálogo para Profesionales</div>
+            <div class="small" style="color: var(--text-muted-custom);">
+              El sistema reconoció tu perfil de técnico acreditado. Los botones y modales de cotización están ocultos para evitar contrataciones entre colegas.
+            </div>
+          </div>
+        </div>
+        <a href="../tecnico/dashboard.html" class="btn btn-sm btn-outline-info rounded-pill px-3">
+          <i class="bi bi-tools me-1"></i> Volver a Mi Panel de Técnico
+        </a>
+      </div>
+    `;
+  }
+
+  // 3. Ocultar accesos a "Solicitar Servicio" / "Nueva solicitud" y posibles modales de cotización
+  document.querySelectorAll('a[href*="cotizacion-rapida.html"]').forEach(el => {
+    el.classList.add('d-none');
+  });
+
+  document.querySelectorAll('.tc-card').forEach(card => {
+    const titulo = card.querySelector('h2');
+    if (titulo && titulo.textContent.trim().toLowerCase() === 'solicitar servicio') {
+      const link = card.querySelector('a.card-link');
+      if (link) {
+        link.outerHTML = crearInsigniaColegaHTML();
+      }
+    }
+  });
+
+  document.querySelectorAll('.modal').forEach(modalEl => {
+    if (modalEl.id && /cotiz|quote|quickView/i.test(modalEl.id)) {
+      modalEl.classList.add('d-none');
+      modalEl.addEventListener('show.bs.modal', (ev) => ev.preventDefault());
+    }
+  });
+
+  // 4. Reemplazar botones estáticos de "Cotizar" en tarjetas del catálogo por la insignia Colega
+  const grid = document.getElementById('gridTecnicosAprobados');
+  if (grid) {
+    grid.querySelectorAll('button, a').forEach(el => {
+      if (el.textContent.trim().toLowerCase().includes('cotizar')) {
+        const contenedor = document.createElement('span');
+        contenedor.innerHTML = crearInsigniaColegaHTML();
+        el.replaceWith(contenedor.firstElementChild);
+      }
+    });
+  }
+}
+
 function renderUserInfo(user) {
   if (!user) return;
+
+  const rol = (user.rol || '').toLowerCase();
+  esTecnicoLogueado = Boolean(user.es_tecnico) || rol === 'tecnico';
 
   const navUserName = document.querySelector('.user-pill span');
   if (navUserName && user.nombre) navUserName.textContent = user.nombre;
@@ -45,6 +133,10 @@ function renderUserInfo(user) {
   const pillCounter = document.querySelector('.subnav-pill .pill-counter');
   if (pillCounter && typeof user.notificaciones_no_leidas !== 'undefined') {
     pillCounter.textContent = user.notificaciones_no_leidas;
+  }
+
+  if (esTecnicoLogueado) {
+    aplicarModoColegaEnVista();
   }
 }
 
@@ -77,7 +169,9 @@ function renderRequestsTable(requests = []) {
     tbody.innerHTML = `
       <tr>
         <td colspan="7" class="text-center py-4 text-secondary">
-          Aún no tienes solicitudes registradas.
+          ${esTecnicoLogueado
+            ? 'Estás en modo profesional (Colega). Gestiona tus trabajos desde el Panel de Técnico.'
+            : 'Aún no tienes solicitudes registradas.'}
         </td>
       </tr>
     `;
@@ -88,13 +182,13 @@ function renderRequestsTable(requests = []) {
     <tr>
       <td class="fw-bold text-secondary">#${req.id}</td>
       <td>
-        <div class="fw-semibold text-white">${req.servicio || ''}</div>
-        <div class="small text-secondary" style="font-size: 0.75rem;">${req.direccion || ''}</div>
+        <div class="fw-semibold text-white">${escaparHtmlChat(req.servicio || '')}</div>
+        <div class="small text-secondary" style="font-size: 0.75rem;">${escaparHtmlChat(req.direccion || '')}</div>
       </td>
-      <td>${req.tecnico_asignado || 'Por asignar'}</td>
-      <td>${req.fecha_programada || ''}</td>
-      <td class="fw-bold text-info">${req.costo_estimado || '$0 COP'}</td>
-      <td><span class="badge-status-pending"><i class="bi bi-hourglass-split me-1"></i>${req.estado || 'Solicitado'}</span></td>
+      <td>${escaparHtmlChat(req.tecnico_asignado || 'Por asignar')}</td>
+      <td>${escaparHtmlChat(req.fecha_programada || '')}</td>
+      <td class="fw-bold text-info">${escaparHtmlChat(req.costo_estimado || '$0 COP')}</td>
+      <td><span class="badge-status-pending"><i class="bi bi-hourglass-split me-1"></i>${escaparHtmlChat(req.estado || 'Solicitado')}</span></td>
       <td class="text-end">
         <button type="button" class="btn btn-tc-primary" data-request-id="${req.id}" onclick="handleRequestDetail(${req.id})">Ver detalle</button>
       </td>
@@ -102,121 +196,71 @@ function renderRequestsTable(requests = []) {
   `).join('');
 }
 
-// Renderiza los técnicos aprobados o un mensaje instructivo si no hay resultados
 function renderRecommendedServices(services = []) {
-  const grid = document.getElementById('gridTecnicosAprobados');
+  let grid = document.getElementById('gridTecnicosAprobados');
+  if (!grid) {
+    const section = document.querySelectorAll('section.mt-4.pt-2');
+    const recSection = section.length >= 2 ? section[section.length - 1] : null;
+    grid = recSection ? recSection.querySelector('.row.g-3') : null;
+  }
   if (!grid) return;
 
   if (!services.length) {
     grid.innerHTML = `
       <div class="col-12">
         <div class="tc-empty-state">
-          <i class="bi bi-search fs-2 text-info d-block mb-2"></i>
-          <h3 class="h6 fw-bold text-white mb-2">No se encontraron técnicos con los criterios seleccionados</h3>
-          <p class="small mb-3 mx-auto" style="color: #cbd5e1; max-width: 520px;">
-            Intenta buscar con otro <strong>nombre</strong>, <strong>especialidad</strong> o <strong>ciudad</strong>, o selecciona la píldora <strong>"Todos"</strong> para ver todos los técnicos aprobados disponibles.
-          </p>
-          <button type="button" class="btn btn-info fw-bold text-dark rounded-pill px-4" onclick="limpiarFiltrosTecnicos()">
-            <i class="bi bi-arrow-counterclockwise me-1"></i> Limpiar filtros y mostrar todos
-          </button>
+          <i class="bi bi-search fs-3 text-info mb-2 d-block"></i>
+          <div class="fw-semibold text-white">No hay técnicos disponibles para este filtro</div>
+          <p class="small text-secondary mb-0">Prueba seleccionando otra categoría o limpia el buscador.</p>
         </div>
       </div>
     `;
     return;
   }
 
-  grid.innerHTML = services.map(item => `
-    <div class="col-md-6 col-lg-4">
-      <div class="tc-card">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <span class="tech-tag">${item.categoria || item.especialidad || ''}</span>
-          <span class="small text-warning fw-semibold" style="font-size: 0.75rem;">★ ${item.calificacion || '0'} (${item.experiencia || ''})</span>
-        </div>
-        <h3 class="h6 fw-bold mb-1">${item.tecnico || ''}</h3>
-        <p class="small mb-1" style="color: #93c5fd; font-size: 0.75rem;">
-          <i class="bi bi-geo-alt-fill me-1"></i>${item.ciudad || 'Duitama'}
-          ${item.especialidad ? ` · ${item.especialidad}` : ''}
-        </p>
-        <p class="small mb-3" style="color: var(--text-muted-custom); font-size: 0.8rem;">
-          ${item.descripcion || ''}
-        </p>
-        <hr class="border-secondary opacity-25 my-2">
-        <div class="d-flex justify-content-between align-items-center pt-1">
-          <div>
-            <div style="font-size: 0.65rem; color: var(--text-muted-custom);">VISITA DESDE</div>
-            <div class="fw-bold">${item.tarifa_visita || '$0 COP'}</div>
+  grid.innerHTML = services.map(item => {
+    const idTecnico = encodeURIComponent(item.id_tecnico || item.id);
+    const accionCatalogo = esTecnicoLogueado
+      ? crearInsigniaColegaHTML()
+      : `
+        <button type="button" class="btn btn-tc-icon" title="Ver perfil" onclick="handleViewTechProfile(${item.id_tecnico || item.id})">
+          <i class="bi bi-person-badge"></i>
+        </button>
+        <a href="cotizacion-rapida.html?tecnico=${idTecnico}" class="btn btn-tc-primary">
+          Cotizar <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      `;
+
+    return `
+      <div class="col-md-6 col-lg-4">
+        <div class="tc-card">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="tech-tag">${escaparHtmlChat(item.especialidad || '')}</span>
+            <span class="small text-warning fw-semibold" style="font-size: 0.75rem;">★ ${escaparHtmlChat(item.calificacion || '0')} (${escaparHtmlChat(item.experiencia || '')})</span>
           </div>
-          <div class="d-flex gap-2">
-            <button type="button" class="btn btn-tc-icon" title="Ver perfil" onclick="handleViewTechProfile(${item.id_tecnico || item.id})"><i class="bi bi-person-badge"></i></button>
-            <a href="cotizacion-rapida.html?tecnico=${encodeURIComponent(item.id_tecnico || item.id)}" class="btn btn-tc-primary">Cotizar <i class="bi bi-arrow-right ms-1"></i></a>
+          <h3 class="h6 fw-bold mb-1">${escaparHtmlChat(item.tecnico || '')}</h3>
+          <p class="small mb-3" style="color: var(--text-muted-custom); font-size: 0.8rem;">
+            ${escaparHtmlChat(item.descripcion || '')}
+          </p>
+          <hr class="border-secondary opacity-25 my-2">
+          <div class="d-flex justify-content-between align-items-center pt-1">
+            <div>
+              <div style="font-size: 0.65rem; color: var(--text-muted-custom);">VISITA DESDE</div>
+              <div class="fw-bold">${escaparHtmlChat(item.tarifa_visita || '$0 COP')}</div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              ${accionCatalogo}
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
-// Lee las tarjetas iniciales del HTML como respaldo cuando no hay sesión PHP activa
-function cargarTecnicosInicialesDesdeDOM() {
-  const grid = document.getElementById('gridTecnicosAprobados');
-  if (!grid) return [];
-
-  const cards = Array.from(grid.querySelectorAll('.tc-card'));
-  return cards.map((card, idx) => {
-    const categoria = card.querySelector('.tech-tag')?.textContent?.trim() || '';
-    const tecnico = card.querySelector('h3')?.textContent?.trim() || '';
-    const descripcion = card.querySelector('p')?.textContent?.trim() || '';
-    const califRaw = card.querySelector('.text-warning')?.textContent?.trim() || '';
-    const tarifa = card.querySelector('.fw-bold:not(h3)')?.textContent?.trim() || '$0 COP';
-    return {
-      id: idx + 1,
-      id_tecnico: idx + 1,
-      categoria,
-      especialidad: categoria,
-      ciudad: 'Duitama',
-      calificacion: califRaw.replace('★', '').split('(')[0].trim() || '4,8',
-      experiencia: (califRaw.match(/\(([^)]+)\)/) || [])[1] || '',
-      tecnico,
-      descripcion,
-      tarifa_visita: tarifa,
-      aprobado: true
-    };
-  });
-}
-
-// Genera las píldoras de categoría en alto contraste dinámicamente según los técnicos aprobados
-function renderCategoryPills(services = []) {
-  const container = document.getElementById('filtrosCategoriaPills');
-  if (!container || !services.length) return;
-
-  const categorias = ['Todos', ...new Set(services.map(s => s.categoria || s.especialidad).filter(Boolean))];
-  container.innerHTML = categorias.map(cat => `
-    <button type="button"
-            class="tc-filter-pill ${cat === categoriaActiva ? 'active' : ''}"
-            data-categoria="${cat}">
-      ${cat}
-    </button>
-  `).join('');
-
-  bindCategoryPillEvents();
-}
-
-function bindCategoryPillEvents() {
-  const container = document.getElementById('filtrosCategoriaPills');
-  if (!container) return;
-
-  container.querySelectorAll('.tc-filter-pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      categoriaActiva = btn.dataset.categoria || 'Todos';
-      container.querySelectorAll('.tc-filter-pill').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      aplicarFiltrosTecnicos();
-    });
-  });
-}
-
-function aplicarFiltrosTecnicos() {
-  const term = textoBusqueda.trim().toLowerCase();
+function aplicarFiltrosCatalogo() {
+  const searchInput = document.querySelector('.search-bar-custom');
+  const term = searchInput ? searchInput.value.trim().toLowerCase() : '';
 
   const filteredRequests = term
     ? allRequests.filter(r =>
@@ -228,39 +272,287 @@ function aplicarFiltrosTecnicos() {
   renderRequestsTable(filteredRequests);
 
   const filteredServices = recommendedServices.filter(s => {
-    if (s.aprobado === false) return false;
-    const catItem = (s.categoria || s.especialidad || '').toLowerCase();
-    const coincideCat = categoriaActiva === 'Todos' || catItem === categoriaActiva.toLowerCase();
-    if (!coincideCat) return false;
-
-    if (!term) return true;
-    return (
-      (s.tecnico || '').toLowerCase().includes(term) ||
+    const coincideCategoria =
+      categoriaActiva === 'Todos' ||
+      (s.especialidad || '').toLowerCase() === categoriaActiva.toLowerCase();
+    const coincideTexto =
+      !term ||
       (s.especialidad || '').toLowerCase().includes(term) ||
-      (s.categoria || '').toLowerCase().includes(term) ||
-      (s.ciudad || '').toLowerCase().includes(term) ||
-      (s.descripcion || '').toLowerCase().includes(term)
-    );
+      (s.tecnico || '').toLowerCase().includes(term) ||
+      (s.descripcion || '').toLowerCase().includes(term);
+    return coincideCategoria && coincideTexto;
   });
 
-  renderRecommendedServices(filteredServices);
+  if (recommendedServices.length > 0) {
+    renderRecommendedServices(filteredServices);
+  }
 }
 
-window.limpiarFiltrosTecnicos = function () {
-  categoriaActiva = 'Todos';
-  textoBusqueda = '';
-  const searchInput = document.getElementById('inputBuscarTecnicos') || document.querySelector('.search-bar-custom');
-  if (searchInput) searchInput.value = '';
-  document.querySelectorAll('#filtrosCategoriaPills .tc-filter-pill').forEach(b => {
-    b.classList.toggle('active', (b.dataset.categoria || '') === 'Todos');
+/* =========================================================================
+   CENTRO DE MENSAJES / CHAT DEL CLIENTE CON TÉCNICOS
+   ========================================================================= */
+function montarSeccionChatCliente() {
+  const main = document.querySelector('main.container-xl');
+  if (!main || document.getElementById('seccionChatCliente')) return;
+
+  const seccion = document.createElement('section');
+  seccion.id = 'seccionChatCliente';
+  seccion.className = 'mt-4 pt-2';
+  seccion.innerHTML = `
+    <div class="tc-card" style="transform: none;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h2 class="h6 fw-bold mb-1"><i class="bi bi-chat-dots-fill text-info me-2"></i>Mensajes con Técnicos</h2>
+          <p class="small mb-0" style="color: var(--text-muted-custom);">
+            Revisa y envía mensajes guardados en tus órdenes de servicio.
+          </p>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3" id="btnRecargarChatCliente">
+          <i class="bi bi-arrow-clockwise me-1"></i> Actualizar
+        </button>
+      </div>
+
+      <div id="alertaChatCliente"></div>
+
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="p-3 rounded-3 h-100" style="background-color: #111c33; border: 1px solid rgba(255,255,255,0.08);">
+            <div class="small fw-bold text-white mb-2">Conversaciones</div>
+            <div id="listaConversacionesCliente" class="d-flex flex-column gap-2">
+              <p class="small text-secondary mb-0">Cargando conversaciones...</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-8">
+          <div class="p-3 rounded-3 h-100 d-flex flex-column justify-content-between" style="background-color: #111c33; border: 1px solid rgba(255,255,255,0.08);">
+            <div>
+              <div class="border-bottom border-secondary border-opacity-25 pb-2 mb-3">
+                <div class="fw-bold text-white small" id="tituloChatCliente">Selecciona una orden</div>
+                <div class="text-secondary" style="font-size: 0.75rem;" id="subtituloChatCliente"></div>
+              </div>
+
+              <div id="historialMensajesCliente" class="d-flex flex-column gap-2 mb-3 px-1" style="min-height: 220px; max-height: 320px; overflow-y: auto;">
+                <p class="small text-secondary text-center my-auto py-4">No hay una conversación seleccionada.</p>
+              </div>
+            </div>
+
+            <form id="formChatCliente" class="d-flex gap-2">
+              <input type="text"
+                     id="inputChatCliente"
+                     class="form-control"
+                     style="background-color: #162238; border-color: rgba(255,255,255,0.12); color: #fff;"
+                     placeholder="Escribe un mensaje para el técnico..."
+                     disabled
+                     required>
+              <button type="submit" class="btn btn-tc-primary px-4" id="btnEnviarChatCliente" disabled>
+                <i class="bi bi-send-fill"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  main.appendChild(seccion);
+
+  document.getElementById('btnRecargarChatCliente')?.addEventListener('click', () => {
+    cargarConversacionesChatCliente();
   });
-  aplicarFiltrosTecnicos();
-};
+
+  document.getElementById('formChatCliente')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!solicitudChatActivaId) return;
+
+    const input = document.getElementById('inputChatCliente');
+    const btn = document.getElementById('btnEnviarChatCliente');
+    const contenido = (input?.value || '').trim();
+    if (!contenido) return;
+
+    try {
+      if (btn) btn.disabled = true;
+      const res = await fetch(DASHBOARD_ENDPOINTS.messages, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          solicitud_id: solicitudChatActivaId,
+          contenido
+        })
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message || 'No se pudo enviar el mensaje.');
+
+      if (input) input.value = '';
+      await seleccionarConversacionChatCliente(solicitudChatActivaId);
+    } catch (err) {
+      const alerta = document.getElementById('alertaChatCliente');
+      if (alerta) {
+        alerta.innerHTML = `<div class="alert alert-danger py-2 px-3 small mb-2">${escaparHtmlChat(err.message)}</div>`;
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+}
+
+function renderizarListaConversacionesCliente() {
+  const listaEl = document.getElementById('listaConversacionesCliente');
+  if (!listaEl) return;
+
+  if (!conversacionesChatCliente.length) {
+    listaEl.innerHTML = `<p class="small text-secondary mb-0">No tienes solicitudes con chat activo.</p>`;
+    return;
+  }
+
+  listaEl.innerHTML = conversacionesChatCliente.map(conv => {
+    const activa = Number(conv.SolicitudId) === Number(solicitudChatActivaId);
+    const estiloActiva = activa
+      ? 'border-color: #00d2ff; background-color: rgba(0, 149, 255, 0.16);'
+      : 'border-color: rgba(255,255,255,0.08); background-color: #0e172a;';
+
+    return `
+      <div class="p-2 rounded-3" data-chat-solicitud="${Number(conv.SolicitudId)}" style="cursor: pointer; border: 1px solid; ${estiloActiva}">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div class="min-w-0">
+            <div class="fw-bold text-white small text-truncate">${escaparHtmlChat(conv.NombreTecnico)}</div>
+            <div class="text-secondary text-truncate" style="font-size: 0.75rem;">${escaparHtmlChat(conv.DescripcionProblema)}</div>
+          </div>
+          <span class="badge bg-info bg-opacity-25 text-info">#${Number(conv.SolicitudId)}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  listaEl.querySelectorAll('[data-chat-solicitud]').forEach(item => {
+    item.addEventListener('click', () => {
+      seleccionarConversacionChatCliente(Number(item.dataset.chatSolicitud));
+    });
+  });
+}
+
+async function seleccionarConversacionChatCliente(solicitudId) {
+  solicitudChatActivaId = Number(solicitudId);
+  renderizarListaConversacionesCliente();
+
+  const conv = conversacionesChatCliente.find(c => Number(c.SolicitudId) === solicitudChatActivaId);
+  const tituloEl = document.getElementById('tituloChatCliente');
+  const subtituloEl = document.getElementById('subtituloChatCliente');
+  const historialEl = document.getElementById('historialMensajesCliente');
+  const inputEl = document.getElementById('inputChatCliente');
+  const btnEl = document.getElementById('btnEnviarChatCliente');
+
+  if (tituloEl && conv) {
+    tituloEl.textContent = `Chat con ${conv.NombreTecnico} (Orden #${conv.SolicitudId})`;
+  }
+  if (subtituloEl && conv) {
+    subtituloEl.textContent = conv.DescripcionProblema || '';
+  }
+
+  if (inputEl) inputEl.disabled = false;
+  if (btnEl) btnEl.disabled = false;
+
+  try {
+    const res = await fetch(`${DASHBOARD_ENDPOINTS.messages}?solicitud_id=${encodeURIComponent(solicitudChatActivaId)}`, {
+      credentials: 'same-origin',
+      cache: 'no-store'
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message || 'No se pudieron cargar los mensajes.');
+
+    const mensajes = data.mensajes || [];
+    if (!mensajes.length) {
+      historialEl.innerHTML = `
+        <p class="small text-secondary text-center my-auto py-4">Aún no hay mensajes en esta orden. Escribe el primero abajo.</p>
+      `;
+      return;
+    }
+
+    historialEl.innerHTML = mensajes.map(msg => {
+      const esCliente = String(msg.RemitenteRol).toLowerCase() === 'cliente';
+      const alineacion = esCliente
+        ? 'align-self-end bg-primary text-white'
+        : 'align-self-start bg-dark border border-secondary text-light';
+
+      return `
+        <div class="p-3 rounded-3 ${alineacion}" style="max-width: 78%;">
+          <div class="small">${escaparHtmlChat(msg.Contenido)}</div>
+          <div class="text-end mt-1" style="font-size: 10px; opacity: 0.75;">${escaparHtmlChat(msg.FechaEnvio || '')}</div>
+        </div>
+      `;
+    }).join('');
+
+    historialEl.scrollTop = historialEl.scrollHeight;
+  } catch (err) {
+    if (historialEl) {
+      historialEl.innerHTML = `<div class="alert alert-danger small mb-0">${escaparHtmlChat(err.message)}</div>`;
+    }
+  }
+}
+
+async function cargarConversacionesChatCliente() {
+  const listaEl = document.getElementById('listaConversacionesCliente');
+  if (!listaEl) return;
+
+  try {
+    const res = await fetch(DASHBOARD_ENDPOINTS.messages, {
+      credentials: 'same-origin',
+      cache: 'no-store'
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message || 'No se pudieron cargar las conversaciones.');
+
+    conversacionesChatCliente = data.conversaciones || [];
+    renderizarListaConversacionesCliente();
+
+    if (conversacionesChatCliente.length > 0) {
+      const idObjetivo = solicitudChatActivaId && conversacionesChatCliente.some(c => Number(c.SolicitudId) === Number(solicitudChatActivaId))
+        ? Number(solicitudChatActivaId)
+        : Number(conversacionesChatCliente[0].SolicitudId);
+      await seleccionarConversacionChatCliente(idObjetivo);
+    } else {
+      solicitudChatActivaId = null;
+      const tituloEl = document.getElementById('tituloChatCliente');
+      const subtituloEl = document.getElementById('subtituloChatCliente');
+      const historialEl = document.getElementById('historialMensajesCliente');
+      const inputEl = document.getElementById('inputChatCliente');
+      const btnEl = document.getElementById('btnEnviarChatCliente');
+
+      if (tituloEl) tituloEl.textContent = 'Sin conversaciones disponibles';
+      if (subtituloEl) subtituloEl.textContent = '';
+      if (historialEl) {
+        historialEl.innerHTML = `<p class="small text-secondary text-center my-auto py-4">Aún no tienes solicitudes registradas para chatear con un técnico.</p>`;
+      }
+      if (inputEl) inputEl.disabled = true;
+      if (btnEl) btnEl.disabled = true;
+    }
+  } catch (err) {
+    listaEl.innerHTML = `<div class="alert alert-danger small mb-0">${escaparHtmlChat(err.message)}</div>`;
+  }
+}
+
+function enlazarBotonesMensajesDashboard() {
+  const elementos = document.querySelectorAll('a, button');
+  elementos.forEach(el => {
+    const texto = (el.textContent || '').trim().toLowerCase();
+    if (texto === 'mensajes' || texto.includes('abrir chat')) {
+      el.addEventListener('click', (e) => {
+        const seccion = document.getElementById('seccionChatCliente');
+        if (seccion) {
+          e.preventDefault();
+          seccion.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          document.getElementById('inputChatCliente')?.focus();
+        }
+      });
+    }
+  });
+}
 
 window.handleRequestDetail = async function (requestId) {
   try {
     const res = await fetch(`${DASHBOARD_ENDPOINTS.requestDetail}&id=${encodeURIComponent(requestId)}`, {
-      credentials: 'include',
+      credentials: 'same-origin',
       headers: { 'Accept': 'application/json' }
     });
     if (!res.ok) return;
@@ -272,23 +564,49 @@ window.handleRequestDetail = async function (requestId) {
 };
 
 window.handleViewTechProfile = function (techId) {
+  if (esTecnicoLogueado) return;
   window.location.href = `cotizacion-rapida.html?tecnico=${encodeURIComponent(techId)}`;
 };
 
 function setupServiceSearch() {
-  const searchInput = document.getElementById('inputBuscarTecnicos') || document.querySelector('.search-bar-custom');
-  if (!searchInput) return;
+  const searchInput = document.querySelector('.search-bar-custom');
+  if (searchInput) {
+    searchInput.addEventListener('input', aplicarFiltrosCatalogo);
+  }
 
-  searchInput.addEventListener('input', (e) => {
-    textoBusqueda = e.target.value || '';
-    aplicarFiltrosTecnicos();
-  });
+  const pillsContainer = document.getElementById('filtrosCategoriaPills');
+  if (pillsContainer) {
+    pillsContainer.addEventListener('click', (e) => {
+      const btn = e.target.closest('.tc-filter-pill');
+      if (!btn) return;
+      pillsContainer.querySelectorAll('.tc-filter-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      categoriaActiva = btn.dataset.categoria || 'Todos';
+      aplicarFiltrosCatalogo();
+    });
+  }
+}
+
+async function verificarRolDesdeSesion() {
+  try {
+    const res = await fetch(DASHBOARD_ENDPOINTS.session, {
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.ok && data.usuario) {
+      renderUserInfo(data.usuario);
+    }
+  } catch (error) {
+    console.error('No se pudo verificar la sesión actual:', error);
+  }
 }
 
 async function loadDashboardData() {
   try {
     const response = await fetch(DASHBOARD_ENDPOINTS.summary, {
-      credentials: 'include',
+      credentials: 'same-origin',
       headers: { 'Accept': 'application/json' }
     });
 
@@ -302,19 +620,22 @@ async function loadDashboardData() {
     allRequests = Array.isArray(data.solicitudes_recientes) ? data.solicitudes_recientes : [];
     renderRequestsTable(allRequests);
 
-    if (Array.isArray(data.servicios_recomendados) && data.servicios_recomendados.length > 0) {
-      recommendedServices = data.servicios_recomendados.filter(s => s.aprobado !== false);
-      renderCategoryPills(recommendedServices);
-      aplicarFiltrosTecnicos();
+    recommendedServices = Array.isArray(data.servicios_recomendados) ? data.servicios_recomendados : [];
+    if (recommendedServices.length > 0) {
+      aplicarFiltrosCatalogo();
+    } else if (esTecnicoLogueado) {
+      aplicarModoColegaEnVista();
     }
   } catch (error) {
-    console.error('No se pudieron cargar los datos del panel de cliente:', error);
+    console.error('No se pudieron cargar los datos del panel:', error);
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  recommendedServices = cargarTecnicosInicialesDesdeDOM();
-  bindCategoryPillEvents();
+document.addEventListener('DOMContentLoaded', async () => {
+  montarSeccionChatCliente();
+  enlazarBotonesMensajesDashboard();
   setupServiceSearch();
-  loadDashboardData();
+  await verificarRolDesdeSesion();
+  await loadDashboardData();
+  await cargarConversacionesChatCliente();
 });

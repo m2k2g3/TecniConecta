@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Auditoría y Gestión de Solicitudes - TecniConecta Admin</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+
+    <style>
+        :root {
+            --bg-main: #070d19;
+            --bg-navbar: #091122;
+            --bg-card: #0e172a;
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --accent-blue: #0095ff;
+            --accent-cyan: #00d2ff;
+            --muted: #8b9bb4;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .suave {
+            color: var(--muted);
+        }
+
+        .text-cyan {
+            color: var(--accent-cyan) !important;
+        }
+
+        .border-cyan {
+            border-color: var(--accent-cyan) !important;
+        }
+
+        /* Navbar superior */
+        .navbar-top {
+            background: var(--bg-navbar);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 0.75rem 2rem;
+        }
+
+        .brand-logo {
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: #fff;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .brand-logo span {
+            color: var(--accent-cyan);
+        }
+
+        .brand-icon-glow {
+            color: var(--accent-blue);
+            filter: drop-shadow(0 0 8px rgba(0, 149, 255, 0.7));
+            font-size: 1.4rem;
+        }
+
+        /* Subnavegación tipo píldoras */
+        .subnav-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 0.65rem 1rem;
+            margin-top: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .subnav-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .subnav-pill {
+            color: #cbd5e1;
+            font-size: 0.82rem;
+            font-weight: 500;
+            padding: 0.45rem 0.95rem;
+            border-radius: 50px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            transition: all 0.2s ease;
+        }
+
+        .subnav-pill:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .subnav-pill.active {
+            background: linear-gradient(90deg, #0084ff, #00b4ff);
+            color: #fff;
+            font-weight: 600;
+            box-shadow: 0 0 15px rgba(0, 149, 255, 0.35);
+        }
+
+        .admin-mode-badge {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            color: #fbbf24;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.35rem 0.85rem;
+            border-radius: 50px;
+        }
+
+        /* Tarjetas y contenedores */
+        .tarjeta {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+        }
+
+        .filter-bar {
+            background: rgba(14, 23, 42, 0.65);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 16px;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Formularios oscuros */
+        .form-dark {
+            background: rgba(255, 255, 255, 0.05) !important;
+            border: 1px solid rgba(255, 255, 255, 0.12) !important;
+            color: #ffffff !important;
+            border-radius: 10px;
+        }
+
+        .form-dark::placeholder {
+            color: rgba(255, 255, 255, 0.45);
+        }
+
+        .form-dark:focus {
+            border-color: var(--accent-cyan) !important;
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.3) !important;
+        }
+
+        /* Tabla Glassmorphism */
+        .table-glass {
+            background: rgba(14, 23, 42, 0.75);
+            border-radius: 20px;
+            border: 1px solid var(--border-subtle);
+            backdrop-filter: blur(16px);
+            overflow: hidden;
+        }
+
+        .table-glass table {
+            margin-bottom: 0;
+            color: #f8fafc !important;
+        }
+
+        .table-glass .table,
+        .table-glass .table > :not(caption) > * > * {
+            background-color: transparent !important;
+            color: #f8fafc !important;
+            border-bottom-color: rgba(255, 255, 255, 0.06) !important;
+        }
+
+        .table-glass thead th {
+            background: rgba(255, 255, 255, 0.04) !important;
+            color: var(--muted) !important;
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border-subtle) !important;
+            padding: 18px;
+        }
+
+        .table-glass td {
+            padding: 18px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+  
+    <!-- NAVBAR SUPERIOR -->
+    <header class="navbar-top d-flex justify-content-between align-items-center">
+        <a href="index.html" class="brand-logo">
+            <i class="bi bi-cpu-fill brand-icon-glow"></i>
+            Tecni<span>Conecta</span>
+        </a>
+        <span class="suave small">Panel Administrativo</span>
+    </header>
+      <div class="subnav-container">
+      <div class="subnav-tabs">
+        <a href="dashboard.html" class="subnav-pill"><i class="bi bi-grid"></i> Resumen</a>
+        <a href="validaciones.html" class="subnav-pill active"><i class="bi bi-patch-check"></i> Validaciones</a>
+        <a href="tecnicos.html" class="subnav-pill"><i class="bi bi-wrench-adjustable"></i> Técnicos</a>
+        <a href="solicitudes.html" class="subnav-pill"><i class="bi bi-journal-text"></i> Solicitudes</a>
+        <a href="clientes.html" class="subnav-pill"><i class="bi bi-people"></i> Clientes</a>
+        <a href="reportes.html" class="subnav-pill"><i class="bi bi-bar-chart"></i> Reportes</a>
+        <a href="perfil.html" class="subnav-pill"><i class="bi bi-person"></i> Mi Perfil</a>
+      </div>
+      <div class="admin-mode-badge"><i class="bi bi-shield-shaded me-1"></i> Modo Administrador</div>
+    </div>
+
+    <div class="container py-4">
+        <!-- NAVEGACIÓN ADMINISTRATIVA -->
+        <div class="subnav-container mb-4">
+            <div class="subnav-tabs">
+                <a href="clients.html" class="subnav-pill">
+                    <i class="bi bi-people"></i> Clientes
+                </a>
+                <a href="requests.html" class="subnav-pill active">
+                    <i class="bi bi-card-checklist"></i> Solicitudes
+                </a>
+            </div>
+            <span class="admin-mode-badge">
+                <i class="bi bi-shield-lock-fill me-1"></i> Modo Administrador
+            </span>
+        </div>
+
+        <!-- ENCABEZADO -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+            <div>
+                <h2 class="fw-bold text-white mb-1">
+                    <i class="bi bi-card-checklist text-cyan me-2"></i>Control de Solicitudes y Servicios
+                </h2>
+                <p class="text-white-50 small mb-0">Supervisa las órdenes de servicio activas, intermediadas y completadas en el sistema.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <span id="totalBadge" class="badge bg-primary bg-opacity-25 text-cyan border border-cyan border-opacity-25 px-3 py-2 rounded-pill">
+                    Total Registros: 2
+                </span>
+            </div>
+        </div>
+
+        <!-- FILTROS -->
+        <div class="filter-bar mb-4">
+            <form id="filterForm" method="get" action="requests.html" class="row g-3 align-items-center">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text form-dark border-end-0">
+                            <i class="bi bi-search text-white-50"></i>
+                        </span>
+                        <input
+                            id="searchInput"
+                            type="text"
+                            name="search"
+                            class="form-control form-dark border-start-0"
+                            placeholder="Buscar por cliente, técnico, categoría o dirección..."
+                        />
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <select id="statusSelect" name="status" class="form-select form-dark">
+                        <option value="Todos" selected>Todos los Estados</option>
+                        <option value="Solicitado">Solicitado (Nuevo)</option>
+                        <option value="Aceptado">Aceptado por Técnico</option>
+                        <option value="En Domicilio">En Domicilio / Ejecución</option>
+                        <option value="Completado">Completado</option>
+                        <option value="Cancelado">Cancelado</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button
+                        type="submit"
+                        class="btn btn-primary w-100 rounded-pill"
+                        style="background: linear-gradient(135deg, #00D2FF 0%, #0055FF 100%); border: none;"
+                    >
+                        Buscar
+                    </button>
+                    <button
+                        id="resetBtn"
+                        type="button"
+                        class="btn btn-outline-secondary rounded-pill d-none"
+                        title="Limpiar"
+                    >
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- TABLA DE SOLICITUDES -->
+        <div class="table-glass p-4">
+            <div id="emptyState" class="text-center py-5 text-white-50 d-none">
+                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                <p>No se encontraron solicitudes con el criterio de búsqueda.</p>
+                <button id="showAllBtn" type="button" class="btn btn-sm btn-outline-light rounded-pill">
+                    Ver todas las solicitudes
+                </button>
+            </div>
+
+            <div id="tableWrapper" class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>#ID / Fecha</th>
+                            <th>Cliente &amp; Dirección</th>
+                            <th>Técnico Asignado</th>
+                            <th>Problema Reportado</th>
+                            <th>Costo &amp; Pago</th>
+                            <th>Estado</th>
+                            <th>Acciones Funcionales</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestsTbody">
+                        <tr class="request-row" data-status="Solicitado" data-search="501 ana maria gomez calle 12 duitama domicilio juan perez redes wifi lento">
+                            <td>
+                                <strong class="text-white fs-6">#501</strong>
+                                <div class="text-white-50 small">07/12/2026</div>
+                                <div class="text-white-50 small">10:30 AM</div>
+                            </td>
+                            <td>
+                                <div class="text-white fw-bold">Ana María Gómez</div>
+                                <div class="text-white-50 small mb-1">
+                                    <i class="bi bi-geo-alt text-danger me-1"></i>Calle 12 # 8-45, Duitama
+                                </div>
+                                <span class="badge bg-info bg-opacity-25 text-white border border-secondary border-opacity-25" style="font-size: 0.75rem;">
+                                    🛵 A Domicilio
+                                </span>
+                            </td>
+                            <td>
+                                <div class="text-white fw-semibold">Juan Pérez</div>
+                                <span class="badge bg-secondary bg-opacity-50">Redes</span>
+                            </td>
+                            <td style="max-width: 250px;">
+                                <div class="text-truncate text-white-50 small" title="Sin señal Wi-Fi en el segundo piso y cortes constantes">
+                                    Sin señal Wi-Fi en el segundo piso y cortes constantes
+                                </div>
+                            </td>
+                            <td>
+                                <div class="text-cyan fw-bold fs-6">$85.000</div>
+                                <small class="text-white-50"><i class="bi bi-credit-card me-1"></i>Nequi</small>
+                            </td>
+                            <td class="status-cell">
+                                <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25 px-3 py-2 rounded-pill">
+                                    <i class="bi bi-clock me-1"></i> Solicitado
+                                </span>
+                            </td>
+                            <td>
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-light btn-sm rounded-pill dropdown-toggle px-3" type="button" data-bs-toggle="dropdown">
+                                        Cambiar Estado
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-dark">
+                                        <li><a class="dropdown-item status-action" href="#" data-next-status="Aceptado"><i class="bi bi-check me-2 text-info"></i>Marcar Aceptado</a></li>
+                                        <li><a class="dropdown-item status-action" href="#" data-next-status="En Domicilio"><i class="bi bi-truck me-2 text-primary"></i>Marcar En Domicilio</a></li>
+                                        <li><a class="dropdown-item text-success status-action" href="#" data-next-status="Completado"><i class="bi bi-check2-all me-2"></i>Marcar Completado</a></li>
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li><a class="dropdown-item text-danger status-action" href="#" data-next-status="Cancelado" data-confirm="true"><i class="bi bi-x-octagon me-2"></i>Cancelar Solicitud</a></li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr class="request-row" data-status="Completado" data-search="502 carlos eduardo rojas carrera 10 sogamoso punto fisico maria lopez portatil mantenimiento">
+                            <td>
+                                <strong class="text-white fs-6">#502</strong>
+                                <div class="text-white-50 small">06/12/2026</div>
+                                <div class="text-white-50 small">03:15 PM</div>
+                            </td>
+                            <td>
+                                <div class="text-white fw-bold">Carlos Eduardo Rojas</div>
+                                <div class="text-white-50 small mb-1">
+                                    <i class="bi bi-geo-alt text-danger me-1"></i>Carrera 10 # 15-20, Sogamoso
+                                </div>
+                                <span class="badge bg-primary bg-opacity-25 text-white border border-secondary border-opacity-25" style="font-size: 0.75rem;">
+                                    🏢 En Punto Físico
+                                </span>
+                            </td>
+                            <td>
+                                <div class="text-white fw-semibold">María López</div>
+                                <span class="badge bg-secondary bg-opacity-50">Hardware</span>
+                            </td>
+                            <td style="max-width: 250px;">
+                                <div class="text-truncate text-white-50 small" title="Mantenimiento preventivo, cambio de pasta térmica y limpieza interna">
+                                    Mantenimiento preventivo, cambio de pasta térmica y limpieza interna
+                                </div>
+                            </td>
+                            <td>
+                                <div class="text-cyan fw-bold fs-6">$120.000</div>
+                                <small class="text-white-50"><i class="bi bi-credit-card me-1"></i>Efectivo</small>
+                            </td>
+                            <td class="status-cell">
+                                <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 px-3 py-2 rounded-pill">
+                                    <i class="bi bi-check2-circle me-1"></i> Completado
+                                </span>
+                            </td>
+                            <td>
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-light btn-sm rounded-pill dropdown-toggle px-3" type="button" data-bs-toggle="dropdown">
+                                        Cambiar Estado
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-dark">
+                                        <li><a class="dropdown-item status-action" href="#" data-next-status="Aceptado"><i class="bi bi-check me-2 text-info"></i>Marcar Aceptado</a></li>
+                                        <li><a class="dropdown-item status-action" href="#" data-next-status="En Domicilio"><i class="bi bi-truck me-2 text-primary"></i>Marcar En Domicilio</a></li>
+                                        <li><a class="dropdown-item text-success status-action" href="#" data-next-status="Completado"><i class="bi bi-check2-all me-2"></i>Marcar Completado</a></li>
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li><a class="dropdown-item text-danger status-action" href="#" data-next-status="Cancelado" data-confirm="true"><i class="bi bi-x-octagon me-2"></i>Cancelar Solicitud</a></li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const form = document.getElementById("filterForm");
+            const searchInput = document.getElementById("searchInput");
+            const statusSelect = document.getElementById("statusSelect");
+            const resetBtn = document.getElementById("resetBtn");
+            const showAllBtn = document.getElementById("showAllBtn");
+            const rows = Array.from(document.querySelectorAll(".request-row"));
+            const emptyState = document.getElementById("emptyState");
+            const tableWrapper = document.getElementById("tableWrapper");
+            const totalBadge = document.getElementById("totalBadge");
+
+            const badgeTemplates = {
+                "Completado": '<span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25 px-3 py-2 rounded-pill"><i class="bi bi-check2-circle me-1"></i> Completado</span>',
+                "En Domicilio": '<span class="badge bg-primary bg-opacity-25 text-cyan border border-cyan border-opacity-25 px-3 py-2 rounded-pill"><i class="bi bi-truck me-1"></i> En Domicilio</span>',
+                "Aceptado": '<span class="badge bg-info bg-opacity-25 text-info border border-info border-opacity-25 px-3 py-2 rounded-pill"><i class="bi bi-hand-thumbs-up me-1"></i> Aceptado</span>',
+                "Cancelado": '<span class="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-25 px-3 py-2 rounded-pill"><i class="bi bi-x-circle me-1"></i> Cancelado</span>',
+                "Solicitado": '<span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25 px-3 py-2 rounded-pill"><i class="bi bi-clock me-1"></i> Solicitado</span>'
+            };
+
+            function filterRows() {
+                const q = searchInput.value.trim().toLowerCase();
+                const st = statusSelect.value;
+                let visible = 0;
+
+                rows.forEach((row) => {
+                    const matchText = !q || (row.dataset.search || row.textContent).toLowerCase().includes(q);
+                    const matchStatus = st === "Todos" || row.dataset.status === st;
+                    const show = matchText && matchStatus;
+                    row.classList.toggle("d-none", !show);
+                    if (show) visible++;
+                });
+
+                totalBadge.textContent = `Total Registros: ${visible}`;
+                resetBtn.classList.toggle("d-none", !q && st === "Todos");
+                emptyState.classList.toggle("d-none", visible > 0);
+                tableWrapper.classList.toggle("d-none", visible === 0);
+            }
+
+            form.addEventListener("submit", (e) => {
+                e.preventDefault();
+                filterRows();
+            });
+
+            statusSelect.addEventListener("change", filterRows);
+
+            function clearFilters() {
+                searchInput.value = "";
+                statusSelect.value = "Todos";
+                filterRows();
+            }
+
+            resetBtn.addEventListener("click", clearFilters);
+            showAllBtn.addEventListener("click", clearFilters);
+
+            document.querySelectorAll(".status-action").forEach((link) => {
+                link.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    if (link.dataset.confirm === "true" && !confirm("¿Seguro que deseas cancelar esta solicitud?")) {
+                        return;
+                    }
+                    const nextStatus = link.dataset.nextStatus;
+                    const row = link.closest(".request-row");
+                    if (row && nextStatus && badgeTemplates[nextStatus]) {
+                        row.dataset.status = nextStatus;
+                        row.querySelector(".status-cell").innerHTML = badgeTemplates[nextStatus];
+                        filterRows();
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
