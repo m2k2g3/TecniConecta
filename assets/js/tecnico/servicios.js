@@ -47,6 +47,14 @@ async function cargarBarraNavegacionServicios() {
     }
 }
 
+function actualizarEstadoDireccionServicios() {
+    const chk = document.getElementById('tieneUbicacion');
+    const inputDir = document.getElementById('direccionFisica');
+    if (!chk || !inputDir) return;
+    inputDir.disabled = !chk.checked;
+    inputDir.required = chk.checked;
+}
+
 async function cargarConfiguracionServicios() {
     try {
         const res = await fetch(API_SERVICIOS, {
@@ -69,6 +77,7 @@ async function cargarConfiguracionServicios() {
         const inputDir = document.getElementById('direccionFisica');
         const txtServicios = document.getElementById('serviciosOfrecidos');
         const inputBase = document.getElementById('precioBase');
+        const inputHoraMin = document.getElementById('tarifaHoraMin');
         const inputHora = document.getElementById('tarifaHora');
         const txtNotas = document.getElementById('notasPago');
 
@@ -76,8 +85,10 @@ async function cargarConfiguracionServicios() {
         if (inputDir) inputDir.value = cfg.DireccionFisica ?? '';
         if (txtServicios) txtServicios.value = cfg.ServiciosOfrecidos ?? '';
         if (inputBase) inputBase.value = cfg.PrecioBaseVisita !== null && cfg.PrecioBaseVisita !== undefined ? Number(cfg.PrecioBaseVisita) : '';
+        if (inputHoraMin) inputHoraMin.value = cfg.TarifaPorHoraMin !== null && cfg.TarifaPorHoraMin !== undefined ? Number(cfg.TarifaPorHoraMin) : '';
         if (inputHora) inputHora.value = cfg.TarifaPorHoraMax !== null && cfg.TarifaPorHoraMax !== undefined ? Number(cfg.TarifaPorHoraMax) : '';
         if (txtNotas) txtNotas.value = cfg.NotasExpectativaPago ?? '';
+        actualizarEstadoDireccionServicios();
     } catch (err) {
         mostrarAlertaServicios(err.message, 'error');
     }
@@ -85,18 +96,27 @@ async function cargarConfiguracionServicios() {
 
 function configurarFormularioServicios() {
     const form = document.getElementById('formServicios');
+    const chkUbicacion = document.getElementById('tieneUbicacion');
+    if (chkUbicacion) {
+        chkUbicacion.addEventListener('change', actualizarEstadoDireccionServicios);
+    }
     if (!form) return;
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
         const btnGuardar = document.getElementById('btnGuardarServicios');
+        const rawBase = String(document.getElementById('precioBase')?.value ?? '').trim();
+        const rawMin = String(document.getElementById('tarifaHoraMin')?.value ?? '').trim();
+        const rawMax = String(document.getElementById('tarifaHora')?.value ?? '').trim();
+
         const payload = {
             tieneUbicacion: document.getElementById('tieneUbicacion')?.checked ? 1 : 0,
             direccionFisica: String(document.getElementById('direccionFisica')?.value || '').trim(),
             serviciosOfrecidos: String(document.getElementById('serviciosOfrecidos')?.value || '').trim(),
-            precioBase: Number(document.getElementById('precioBase')?.value || 0),
-            tarifaHora: Number(document.getElementById('tarifaHora')?.value || 0),
+            precioBase: rawBase === '' ? 0 : Number(rawBase),
+            tarifaHoraMin: rawMin === '' ? null : Number(rawMin),
+            tarifaHoraMax: rawMax === '' ? null : Number(rawMax),
             notasPago: String(document.getElementById('notasPago')?.value || '').trim()
         };
 

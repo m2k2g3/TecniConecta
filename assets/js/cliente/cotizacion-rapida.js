@@ -12,6 +12,12 @@ let esTecnicoLogueado = false;
 let technicians = [];
 let selectedTechnician = null;
 
+function escaparHtml(valor) {
+  const div = document.createElement('div');
+  div.textContent = valor ?? '';
+  return div.innerHTML;
+}
+
 function crearInsigniaColegaHTML() {
   return `
     <span class="badge-colega" title="Técnico acreditado: las cotizaciones entre colegas están deshabilitadas">
@@ -176,7 +182,7 @@ function renderTechnicianHeader(tech) {
 
   const workshopAddress = document.getElementById('workshopAddress');
   if (workshopAddress && tech.taller) {
-    workshopAddress.innerHTML = `<i class="bi bi-building me-1"></i> ${tech.taller}`;
+    workshopAddress.innerHTML = `<i class="bi bi-building me-1"></i> ${escaparHtml(tech.taller)}`;
   }
 
   const techExp = document.getElementById('techExp');
@@ -187,6 +193,14 @@ function renderTechnicianHeader(tech) {
 
   const techBaseFee = document.getElementById('techBaseFee');
   if (techBaseFee && tech.tarifa_visita) techBaseFee.textContent = tech.tarifa_visita;
+
+  const techHourlyRange = document.getElementById('techHourlyRange');
+  if (techHourlyRange) techHourlyRange.textContent = tech.tarifa_hora_rango || 'Por acordar';
+
+  const techBillingNotes = document.getElementById('techBillingNotes');
+  if (techBillingNotes) {
+    techBillingNotes.textContent = tech.notas_cobro || 'Sin condiciones adicionales registradas.';
+  }
 
   const serviceSelect = document.getElementById('serviceSelect');
   if (serviceSelect && tech.especialidad) serviceSelect.value = tech.especialidad;
@@ -211,23 +225,28 @@ function renderQuickModalList(filterSpecialty = '') {
 
   container.innerHTML = filtered.map(tech => `
     <div class="col-md-6">
-      <div class="tech-quick-card d-flex flex-column justify-content-between gap-3">
-        <div class="d-flex align-items-center gap-3">
-          <img src="${tech.avatar || ''}" alt="${tech.nombre || 'Técnico'}" class="rounded-circle" style="width:52px;height:52px;object-fit:cover;">
-          <div>
-            <span class="badge-specialty">${tech.especialidad || ''}</span>
-            <div class="fw-bold mt-1">${tech.nombre || ''}</div>
-            <div class="small text-warning">★ ${tech.calificacion || '0'}/5.0 · <span class="text-muted-custom">${tech.experiencia || ''}</span></div>
+      <div class="tech-quick-card d-flex flex-column justify-content-between gap-2 h-100">
+        <div>
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <img src="${escaparHtml(tech.avatar || '')}" alt="${escaparHtml(tech.nombre || 'Técnico')}" class="rounded-circle" style="width:52px;height:52px;object-fit:cover;">
+            <div>
+              <span class="badge-specialty">${escaparHtml(tech.especialidad || '')}</span>
+              <div class="fw-bold mt-1">${escaparHtml(tech.nombre || '')}</div>
+              <div class="small text-warning">★ ${escaparHtml(tech.calificacion || '0')}/5.0 · <span class="text-muted-custom">${escaparHtml(tech.experiencia || '')}</span></div>
+            </div>
           </div>
+          <div class="small text-muted-custom mb-1"><i class="bi bi-building text-info me-1"></i>${escaparHtml(tech.taller || 'Atención a domicilio')}</div>
+          <div class="small text-muted-custom mb-1"><i class="bi bi-clock text-info me-1"></i>Hora: <strong class="text-white">${escaparHtml(tech.tarifa_hora_rango || 'Por acordar')}</strong></div>
+          ${tech.notas_cobro ? `<div class="small text-light opacity-75"><i class="bi bi-file-earmark-text text-warning me-1"></i>${escaparHtml(tech.notas_cobro)}</div>` : ''}
         </div>
         <div class="d-flex align-items-center justify-content-between pt-2 border-top border-secondary border-opacity-25">
           <div class="small">
-            <span class="text-muted-custom">Visita ref:</span>
-            <strong class="text-success">${tech.tarifa_visita || '$0 COP'}</strong>
+            <span class="text-muted-custom">Visita base:</span>
+            <strong class="text-success">${escaparHtml(tech.tarifa_visita || '$0 COP')}</strong>
           </div>
           ${esTecnicoLogueado
             ? crearInsigniaColegaHTML()
-            : `<button type="button" class="btn btn-sm btn-submit-quote" onclick="selectTechFromModal(${tech.id})">Seleccionar</button>`}
+            : `<button type="button" class="btn btn-sm btn-submit-quote" onclick="selectTechFromModal(${Number(tech.id)})">Seleccionar</button>`}
         </div>
       </div>
     </div>

@@ -274,7 +274,7 @@ function renderRecommendedServices(services = []) {
     const accionCatalogo = esTecnicoLogueado
       ? crearInsigniaColegaHTML()
       : `
-        <button type="button" class="btn btn-tc-icon" title="Ver perfil" onclick="handleViewTechProfile(${item.id_tecnico || item.id})">
+        <button type="button" class="btn btn-tc-icon" title="Ver ficha técnica pública" onclick="handleViewTechProfile(${item.id_tecnico || item.id})">
           <i class="bi bi-person-badge"></i>
         </button>
         <a href="cotizacion-rapida.html?tecnico=${idTecnico}" class="btn btn-tc-primary">
@@ -282,8 +282,16 @@ function renderRecommendedServices(services = []) {
         </a>
       `;
 
+    const tallerIcon = item.tiene_ubicacion_fisica ? 'bi-building text-info' : 'bi-house-door text-info';
+    const notasHtml = item.notas_cobro
+      ? `<div class="mt-2 pt-2 border-top border-secondary border-opacity-25 small" style="color: #cbd5e1; font-size: 0.75rem;">
+           <i class="bi bi-file-earmark-text text-info me-1"></i>${escaparHtmlChat(item.notas_cobro)}
+         </div>`
+      : '';
+
     return `
       <div class="col-md-6 col-lg-4">
+<<<<<<< HEAD
         <article class="tc-card tech-profile-card ${obtenerClaseCategoria(item.especialidad)}">
           <div class="d-flex align-items-center gap-3 mb-3">
             ${avatarHTML}
@@ -303,9 +311,36 @@ function renderRecommendedServices(services = []) {
             <div>
               <div class="tech-profile-price-label">VISITA DESDE</div>
               <div class="fw-bold">${escaparHtmlChat(item.tarifa_visita || '$0 COP')}</div>
+=======
+        <div class="tc-card h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="tech-tag">${escaparHtmlChat(item.especialidad || '')}</span>
+              <span class="small text-warning fw-semibold" style="font-size: 0.75rem;">★ ${escaparHtmlChat(item.calificacion || '0')} (${escaparHtmlChat(item.experiencia || '')})</span>
+>>>>>>> e888f9ca52f557ba8ab0a3fafb26e6e911b3f753
             </div>
-            <div class="d-flex align-items-center gap-2">
-              ${accionCatalogo}
+            <h3 class="h6 fw-bold mb-1">${escaparHtmlChat(item.tecnico || '')}</h3>
+            <p class="small mb-2" style="color: var(--text-muted-custom); font-size: 0.8rem;">
+              ${escaparHtmlChat(item.descripcion || '')}
+            </p>
+            <div class="small mb-2" style="color: #cbd5e1; font-size: 0.75rem;">
+              <i class="bi ${tallerIcon} me-1"></i>${escaparHtmlChat(item.taller || 'Atención a domicilio')}
+            </div>
+            <div class="small mb-2" style="color: #cbd5e1; font-size: 0.75rem;">
+              <i class="bi bi-clock text-warning me-1"></i>Hora: <strong class="text-white">${escaparHtmlChat(item.tarifa_hora_rango || 'Por acordar')}</strong>
+            </div>
+            ${notasHtml}
+          </div>
+          <div>
+            <hr class="border-secondary opacity-25 my-2">
+            <div class="d-flex justify-content-between align-items-center pt-1">
+              <div>
+                <div style="font-size: 0.65rem; color: var(--text-muted-custom);">VISITA BASE</div>
+                <div class="fw-bold text-success">${escaparHtmlChat(item.tarifa_visita || '$0 COP')}</div>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                ${accionCatalogo}
+              </div>
             </div>
           </div>
         </article>
@@ -620,9 +655,124 @@ window.handleRequestDetail = async function (requestId) {
   }
 };
 
+function formatearCopFicha(valor) {
+  const num = Number(valor);
+  if (!Number.isFinite(num) || num <= 0) return null;
+  return `$${num.toLocaleString('es-CO')} COP`;
+}
+
+function asegurarModalFichaTecnica() {
+  if (document.getElementById('modalFichaTecnicaPublica')) return;
+
+  const wrapper = document.createElement('div');
+  wrapper.innerHTML = `
+    <div class="modal fade" id="modalFichaTecnicaPublica" tabindex="-1" aria-labelledby="fichaTecnicaTitulo" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-dark text-white border border-info border-opacity-50" style="background-color: #0e172a !important;">
+          <div class="modal-header border-secondary border-opacity-25">
+            <h5 class="modal-title fw-bold text-info" id="fichaTecnicaTitulo">
+              <i class="bi bi-person-vcard-fill me-2"></i>Ficha Técnica Pública
+            </h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body" id="fichaTecnicaContenido"></div>
+          <div class="modal-footer border-secondary border-opacity-25">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+            <a href="#" class="btn btn-tc-primary" id="fichaTecnicaCotizarBtn">
+              Solicitar Cotización <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(wrapper.firstElementChild);
+}
+
 window.handleViewTechProfile = function (techId) {
-  if (esTecnicoLogueado) return;
-  window.location.href = `cotizacion-rapida.html?tecnico=${encodeURIComponent(techId)}`;
+  const tech = recommendedServices.find(t => Number(t.id_tecnico || t.id) === Number(techId));
+  if (!tech) {
+    if (!esTecnicoLogueado) {
+      window.location.href = `cotizacion-rapida.html?tecnico=${encodeURIComponent(techId)}`;
+    }
+    return;
+  }
+
+  asegurarModalFichaTecnica();
+  const bodyEl = document.getElementById('fichaTecnicaContenido');
+  const btnCotizar = document.getElementById('fichaTecnicaCotizarBtn');
+
+  const horaMinTxt = formatearCopFicha(tech.tarifa_hora_min) || 'No definida';
+  const horaMaxTxt = formatearCopFicha(tech.tarifa_hora_max) || 'No definida';
+
+  if (bodyEl) {
+    bodyEl.innerHTML = `
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+        <div>
+          <span class="tech-tag">${escaparHtmlChat(tech.especialidad || '')}</span>
+          <h4 class="fw-bold text-white mt-2 mb-1">${escaparHtmlChat(tech.tecnico || '')}</h4>
+          <div class="small text-secondary">
+            <span class="text-warning fw-semibold me-3">★ ${escaparHtmlChat(tech.calificacion || '5,0')} / 5.0</span>
+            <span class="me-3"><i class="bi bi-award text-info me-1"></i>${escaparHtmlChat(tech.experiencia || '')}</span>
+            <span><i class="bi bi-geo-alt text-danger me-1"></i>${escaparHtmlChat(tech.ciudad || 'Duitama')}</span>
+          </div>
+        </div>
+        <span class="badge bg-success bg-opacity-25 text-success border border-success px-3 py-2 rounded-pill">
+          <i class="bi bi-patch-check-fill me-1"></i>Verificado
+        </span>
+      </div>
+
+      <div class="p-3 rounded-3 mb-3" style="background-color: #111c33; border: 1px solid rgba(255,255,255,0.08);">
+        <div class="small fw-bold text-info mb-1"><i class="bi bi-tools me-1"></i>Servicios Ofrecidos</div>
+        <div class="small text-light">${escaparHtmlChat(tech.descripcion || 'Servicios técnicos profesionales.')}</div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <div class="p-3 rounded-3 h-100" style="background-color: #111c33; border: 1px solid rgba(255,255,255,0.08);">
+            <div class="text-secondary" style="font-size: 11px;">Tarifa Base de Visita</div>
+            <div class="fw-bold text-success fs-5">${escaparHtmlChat(tech.tarifa_visita || '$0 COP')}</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="p-3 rounded-3 h-100" style="background-color: #111c33; border: 1px solid rgba(255,255,255,0.08);">
+            <div class="text-secondary" style="font-size: 11px;">Tarifa Horaria Mínima</div>
+            <div class="fw-bold text-info fs-5">${escaparHtmlChat(horaMinTxt)}</div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="p-3 rounded-3 h-100" style="background-color: #111c33; border: 1px solid rgba(255,255,255,0.08);">
+            <div class="text-secondary" style="font-size: 11px;">Tarifa Horaria Máxima</div>
+            <div class="fw-bold text-warning fs-5">${escaparHtmlChat(horaMaxTxt)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-3 mb-3" style="background-color: #111c33; border: 1px solid rgba(255,255,255,0.08);">
+        <div class="small fw-bold text-info mb-1"><i class="bi bi-building me-1"></i>Modalidad y Taller Físico</div>
+        <div class="small text-white">${escaparHtmlChat(tech.taller || 'Atención a domicilio')}</div>
+      </div>
+
+      <div class="p-3 rounded-3" style="background-color: #111c33; border: 1px solid rgba(255,255,255,0.08);">
+        <div class="small fw-bold text-warning mb-1"><i class="bi bi-file-earmark-text me-1"></i>Notas y Condiciones de Cobro</div>
+        <div class="small text-light">${escaparHtmlChat(tech.notas_cobro || 'Sin notas o condiciones adicionales registradas.')}</div>
+      </div>
+    `;
+  }
+
+  if (btnCotizar) {
+    if (esTecnicoLogueado) {
+      btnCotizar.classList.add('d-none');
+    } else {
+      btnCotizar.classList.remove('d-none');
+      btnCotizar.href = `cotizacion-rapida.html?tecnico=${encodeURIComponent(tech.id_tecnico || tech.id)}`;
+    }
+  }
+
+  const modalEl = document.getElementById('modalFichaTecnicaPublica');
+  if (modalEl && window.bootstrap) {
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  }
 };
 
 function setupServiceSearch() {

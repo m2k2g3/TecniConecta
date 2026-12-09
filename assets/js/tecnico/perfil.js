@@ -69,6 +69,54 @@ function pintarFotoPerfil(urlFoto) {
     }
 }
 
+function formatearMontoCop(valor) {
+    const num = Number(valor);
+    if (!Number.isFinite(num) || num <= 0) return null;
+    return `$${num.toLocaleString('es-CO')} COP`;
+}
+
+function actualizarEstadoDireccionTaller() {
+    const chk = document.getElementById('perfilTieneUbicacion');
+    const inputDir = document.getElementById('perfilDireccionFisica');
+    const ayuda = document.getElementById('perfilDireccionAyuda');
+    if (!chk || !inputDir) return;
+
+    const activo = chk.checked;
+    inputDir.disabled = !activo;
+    inputDir.required = activo;
+    if (ayuda) {
+        ayuda.textContent = activo
+            ? 'Ingresa la dirección comercial exacta que verán tus clientes en tu ficha pública.'
+            : 'Activa el interruptor superior si recibes clientes en un taller o local comercial.';
+    }
+}
+
+function actualizarContadorNotasPerfil() {
+    const textarea = document.getElementById('perfilNotasPago');
+    const contador = document.getElementById('perfilNotasContador');
+    if (!textarea || !contador) return;
+    contador.textContent = `${textarea.value.length} / 470`;
+}
+
+function pintarResumenTarifas(p) {
+    const baseEl = document.getElementById('resumenTarifaBase');
+    const horaEl = document.getElementById('resumenTarifaHora');
+    const tallerEl = document.getElementById('resumenTallerModalidad');
+
+    if (baseEl) {
+        baseEl.textContent = formatearMontoCop(p.PrecioBaseVisita) || '$0 COP';
+    }
+    if (horaEl) {
+        horaEl.textContent = p.TarifaHoraRango || 'Por acordar';
+    }
+    if (tallerEl) {
+        const tieneFisico = Number(p.TieneUbicacionFisica) === 1;
+        tallerEl.textContent = tieneFisico
+            ? (p.DireccionFisica ? `Taller: ${p.DireccionFisica}` : 'Taller Físico')
+            : 'Solo a domicilio';
+    }
+}
+
 async function cargarPerfilTecnico() {
     try {
         const res = await fetch(API_PERFIL, {
@@ -103,6 +151,7 @@ async function cargarPerfilTecnico() {
         }
 
         pintarFotoPerfil(p.UrlFotoPerfil);
+        pintarResumenTarifas(p);
 
         const inputNombre = document.getElementById('perfilNombre');
         const inputCorreo = document.getElementById('perfilCorreo');
@@ -113,6 +162,23 @@ async function cargarPerfilTecnico() {
         if (inputCorreo) inputCorreo.value = p.CorreoElectronico ?? '';
         if (inputTelefono) inputTelefono.value = p.Telefono ?? '';
         if (inputCiudad) inputCiudad.value = p.Ciudad ?? '';
+
+        const inputBase = document.getElementById('perfilPrecioBase');
+        const inputMin = document.getElementById('perfilTarifaHoraMin');
+        const inputMax = document.getElementById('perfilTarifaHoraMax');
+        const chkUbicacion = document.getElementById('perfilTieneUbicacion');
+        const inputDir = document.getElementById('perfilDireccionFisica');
+        const txtNotas = document.getElementById('perfilNotasPago');
+
+        if (inputBase) inputBase.value = p.PrecioBaseVisita !== null && p.PrecioBaseVisita !== undefined ? Number(p.PrecioBaseVisita) : '';
+        if (inputMin) inputMin.value = p.TarifaPorHoraMin !== null && p.TarifaPorHoraMin !== undefined ? Number(p.TarifaPorHoraMin) : '';
+        if (inputMax) inputMax.value = p.TarifaPorHoraMax !== null && p.TarifaPorHoraMax !== undefined ? Number(p.TarifaPorHoraMax) : '';
+        if (chkUbicacion) chkUbicacion.checked = Number(p.TieneUbicacionFisica) === 1;
+        if (inputDir) inputDir.value = p.DireccionFisica ?? '';
+        if (txtNotas) txtNotas.value = p.NotasExpectativaPago ?? '';
+
+        actualizarEstadoDireccionTaller();
+        actualizarContadorNotasPerfil();
     } catch (err) {
         mostrarAlertaPerfil(err.message, 'error');
     }
@@ -199,9 +265,101 @@ function configurarFormularioPerfil() {
     });
 }
 
+function configurarFormularioTarifasPerfil() {
+    const form = document.getElementById('formTarifasPerfil');
+    const chkUbicacion = document.getElementById('perfilTieneUbicacion');
+    const txtNotas = document.getElementById('perfilNotasPago');
+
+    if (chkUbicacion) {
+        chkUbicacion.addEventListener('change', actualizarEstadoDireccionTaller);
+    }
+    if (txtNotas) {
+        txtNotas.addEventListener('input', actualizarContadorNotasPerfil);
+    }
+
+    if (!form) return;
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const btnGuardar = document.getElementById('btnGuardarTarifasPerfil');
+        const rawBase = String(document.getElementById('perfilPrecioBase')?.value ?? '').trim();
+        const rawMin = String(document.getElementById('perfilTarifaHoraMin')?.value ?? '').trim();
+        const rawMax = String(document.getElementById('perfilTarifaHoraMax')?.value ?? '').trim();
+        const tieneUbicacion = document.getElementById('perfilTieneUbicacion')?.checked ? 1 : 0;
+        const direccionFisica = String(document.getElementById('perfilDireccionFisica')?.value || '').trim();
+        const notasPago = String(document.getElementById('perfilNotasPago')?.value || '').trim();
+
+        const precioBase = rawBase === '' ? 0 : Number(rawBase);
+        const tarifaHoraMin = rawMin === '' ? null : Number(rawMin);
+        const tarifaHoraMax = rawMax === '' ? null : Number(rawMax);
+
+        if (!Number.isFinite(precioBase) || precioBase < 0) {
+            mostrarAlertaPerfil('La tarifa base de visita debe ser un valor numérico igual o mayor a 0.', 'error');
+            return;
+        }
+        if (tarifaHoraMin !== null && (!Number.isFinite(tarifaHoraMin) || tarifaHoraMin < 0)) {
+            mostrarAlertaPerfil('La tarifa horaria mínima debe ser un valor numérico positivo.', 'error');
+            return;
+        }
+        if (tarifaHoraMax !== null && (!Number.isFinite(tarifaHoraMax) || tarifaHoraMax < 0)) {
+            mostrarAlertaPerfil('La tarifa horaria máxima debe ser un valor numérico positivo.', 'error');
+            return;
+        }
+        if (tarifaHoraMin !== null && tarifaHoraMax !== null && tarifaHoraMin > 0 && tarifaHoraMax > 0 && tarifaHoraMin > tarifaHoraMax) {
+            mostrarAlertaPerfil('La tarifa horaria mínima no puede ser mayor que la tarifa horaria máxima.', 'error');
+            return;
+        }
+        if (tieneUbicacion === 1 && direccionFisica === '') {
+            mostrarAlertaPerfil('Ingresa la dirección comercial de tu taller si activas la opción de taller físico.', 'error');
+            return;
+        }
+
+        const payload = {
+            accion: 'actualizar_tarifas',
+            precioBase,
+            tarifaHoraMin,
+            tarifaHoraMax,
+            tieneUbicacion,
+            direccionFisica,
+            notasPago
+        };
+
+        try {
+            if (btnGuardar) {
+                btnGuardar.disabled = true;
+                btnGuardar.innerHTML = '<i class="bi bi-hourglass-split me-1"></i> Guardando...';
+            }
+
+            const res = await fetch(API_PERFIL, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+
+            if (!data.success) {
+                throw new Error(data.message || 'No se pudieron guardar las tarifas.');
+            }
+
+            mostrarAlertaPerfil(data.message || 'Tarifas y condiciones actualizadas correctamente.', 'success');
+            await cargarPerfilTecnico();
+        } catch (err) {
+            mostrarAlertaPerfil(err.message, 'error');
+        } finally {
+            if (btnGuardar) {
+                btnGuardar.disabled = false;
+                btnGuardar.innerHTML = '<i class="bi bi-save me-1"></i> Guardar Tarifas y Condiciones';
+            }
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     await cargarBarraNavegacionPerfil();
     configurarCambioFotoPerfil();
     configurarFormularioPerfil();
+    configurarFormularioTarifasPerfil();
     await cargarPerfilTecnico();
 });

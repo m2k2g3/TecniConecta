@@ -2,7 +2,8 @@
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 
-require_once __DIR__ . '/../../config/conexion.php'; 
+require_once __DIR__ . '/../../config/conexion.php';
+require_once __DIR__ . '/../helpers/TarifasHelper.php';
 
 try {
     $conexion = obtenerConexion();
@@ -41,9 +42,9 @@ $accion = $_GET['action'] ?? '';
 // =====================================================
 if ($accion === 'disponibles') {
     try {
-        $sql = "SELECT t.Id, u.NombreCompleto AS nombre, u.UrlFotoPerfil AS avatar,
-                       c.Nombre AS especialidad, t.AnosExperiencia, t.PrecioBaseVisita,
-                       t.DireccionFisica, t.TieneUbicacionFisica, t.ServiciosOfrecidos,
+        $sql = "SELECT t.Id, u.NombreCompleto AS nombre, u.UrlFotoPerfil AS avatar, u.Ciudad AS ciudad,
+                       c.Nombre AS especialidad, t.AnosExperiencia, t.PrecioBaseVisita, t.TarifaPorHoraMax,
+                       t.DireccionFisica, t.TieneUbicacionFisica, t.ServiciosOfrecidos, t.NotasExpectativaPago,
                        COALESCE(e.CalificacionPromedio, 5.0) AS calificacion
                 FROM Tecnicos t
                 JOIN Usuarios u ON u.Id = t.UsuarioId
@@ -55,22 +56,18 @@ if ($accion === 'disponibles') {
 
         $resultado = array_map(function ($row) {
             $anos = (int)($row['AnosExperiencia'] ?? 0);
-            $tarifa = '$' . number_format((float)($row['PrecioBaseVisita'] ?? 0), 0, ',', '.') . ' COP';
-            $taller = (!empty($row['TieneUbicacionFisica']) && !empty($row['DireccionFisica']))
-                ? 'Taller Físico: ' . $row['DireccionFisica']
-                : 'Atención a domicilio';
+            $resumenTarifas = formatearResumenTarifasPublico($row);
 
-            return [
-                'id'            => (int)$row['Id'],
-                'nombre'        => $row['nombre'],
-                'avatar'        => $row['avatar'] ?: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=160&q=80',
-                'especialidad'  => $row['especialidad'],
-                'experiencia'   => $anos . ' años',
-                'calificacion'  => number_format((float)$row['calificacion'], 1, ',', ''),
-                'tarifa_visita' => $tarifa,
-                'taller'        => $taller,
-                'servicios'     => $row['ServiciosOfrecidos'] ?? ''
-            ];
+            return array_merge([
+                'id'           => (int)$row['Id'],
+                'nombre'       => $row['nombre'],
+                'ciudad'       => $row['ciudad'] ?? 'Duitama',
+                'avatar'       => $row['avatar'] ?: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=160&q=80',
+                'especialidad' => $row['especialidad'],
+                'experiencia'  => $anos . ' años',
+                'calificacion' => number_format((float)$row['calificacion'], 1, ',', ''),
+                'servicios'    => $row['ServiciosOfrecidos'] ?? '',
+            ], $resumenTarifas);
         }, $rows);
 
         echo json_encode(['ok' => true, 'data' => $resultado], JSON_UNESCAPED_UNICODE);

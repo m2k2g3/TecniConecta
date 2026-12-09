@@ -2,6 +2,7 @@
 // backend/controllers/ServiciosTecnicoController.php
 require_once __DIR__ . '/../middleware/guard.php';
 require_once __DIR__ . '/../../config/conexion.php';
+require_once __DIR__ . '/../helpers/TarifasHelper.php';
 
 class ServiciosTecnicoController {
     private $conexion;
@@ -63,6 +64,10 @@ class ServiciosTecnicoController {
             throw new Exception("Técnico no encontrado.");
         }
 
+        [$tarifaMin, $notasLimpias] = decodificarNotas($cfg['NotasExpectativaPago'] ?? '');
+        $cfg['TarifaPorHoraMin'] = $tarifaMin;
+        $cfg['NotasExpectativaPago'] = $notasLimpias;
+
         return [
             "success" => true,
             "tecnicoId" => $tecnicoId,
@@ -72,44 +77,49 @@ class ServiciosTecnicoController {
     }
 
     public function guardarConfiguracion(int $tecnicoId, array $datos): array {
-        $tieneUbicacion = !empty($datos['tieneUbicacion']) ? 1 : 0;
-        $direccionFisica = trim((string)($datos['direccionFisica'] ?? ''));
         $serviciosOfrecidos = trim((string)($datos['serviciosOfrecidos'] ?? ''));
-        $precioBase = isset($datos['precioBase']) && $datos['precioBase'] !== '' ? (float)$datos['precioBase'] : 0.0;
-        $tarifaHora = isset($datos['tarifaHora']) && $datos['tarifaHora'] !== '' ? (float)$datos['tarifaHora'] : 0.0;
-        $notasPago = trim((string)($datos['notasPago'] ?? ''));
+        $norm = validarYNormalizarTarifasYCondiciones($datos);
 
-        if ($precioBase < 0 || $tarifaHora < 0) {
-            throw new Exception("Las tarifas en COP no pueden ser negativas.");
+        $this->conexion->beginTransaction();
+        try {
+            $stLock = $this->conexion->prepare("SELECT Id FROM Tecnicos WHERE Id = :tecnicoId LIMIT 1 FOR UPDATE");
+            $stLock->execute([':tecnicoId' => $tecnicoId]);
+            if (!$stLock->fetch(PDO::FETCH_ASSOC)) {
+                $this->conexion->rollBack();
+                throw new Exception("Técnico no encontrado.");
+            }
+
+            $sql = "UPDATE Tecnicos
+                    SET TieneUbicacionFisica = :tieneUbicacion,
+                        DireccionFisica = :direccionFisica,
+                        ServiciosOfrecidos = :serviciosOfrecidos,
+                        PrecioBaseVisita = :precioBase,
+                        TarifaPorHoraMax = :tarifaHoraMax,
+                        NotasExpectativaPago = :notasPago
+                    WHERE Id = :tecnicoId";
+
+            $stmt = $this->conexion->prepare($sql);
+            $stmt->execute([
+                ':tieneUbicacion'     => $norm['tieneUbicacion'],
+                ':direccionFisica'    => $norm['direccionFisica'],
+                ':serviciosOfrecidos' => $serviciosOfrecidos !== '' ? $serviciosOfrecidos : null,
+                ':precioBase'         => $norm['precioBase'],
+                ':tarifaHoraMax'      => $norm['tarifaHoraMax'],
+                ':notasPago'          => $norm['notasCodificadas'],
+                ':tecnicoId'          => $tecnicoId
+            ]);
+
+            $this->conexion->commit();
+        } catch (Throwable $e) {
+            if ($this->conexion->inTransaction()) {
+                $this->conexion->rollBack();
+            }
+            throw $e;
         }
-
-        if ($tieneUbicacion === 1 && $direccionFisica === '') {
-            throw new Exception("Ingresa la dirección de tu taller o local si indicas que tienes punto físico.");
-        }
-
-        $sql = "UPDATE Tecnicos
-                SET TieneUbicacionFisica = :tieneUbicacion,
-                    DireccionFisica = :direccionFisica,
-                    ServiciosOfrecidos = :serviciosOfrecidos,
-                    PrecioBaseVisita = :precioBase,
-                    TarifaPorHoraMax = :tarifaHora,
-                    NotasExpectativaPago = :notasPago
-                WHERE Id = :tecnicoId";
-
-        $stmt = $this->conexion->prepare($sql);
-        $stmt->execute([
-            ':tieneUbicacion' => $tieneUbicacion,
-            ':direccionFisica' => $direccionFisica !== '' ? $direccionFisica : null,
-            ':serviciosOfrecidos' => $serviciosOfrecidos !== '' ? $serviciosOfrecidos : null,
-            ':precioBase' => round($precioBase, 2),
-            ':tarifaHora' => $tarifaHora > 0 ? round($tarifaHora, 2) : null,
-            ':notasPago' => $notasPago !== '' ? $notasPago : null,
-            ':tecnicoId' => $tecnicoId
-        ]);
 
         return [
             "success" => true,
-            "message" => "Configuración de servicios y tarifas guardada correctamente."
+            "message" => "Configuración de servicios, tarifas y condiciones guardada correctamente."
         ];
     }
 }

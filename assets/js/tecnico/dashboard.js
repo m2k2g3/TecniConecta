@@ -16,6 +16,52 @@ function formatearCOP(valor) {
     return `$${numero.toLocaleString('es-CO')} COP`;
 }
 
+function formatearFechaHora(raw) {
+    if (!raw) return '';
+    const normalizada = String(raw).replace(' ', 'T');
+    const fecha = new Date(normalizada);
+    if (Number.isNaN(fecha.getTime())) return String(raw);
+    return fecha.toLocaleString('es-CO', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+function actualizarContadorElemento(elementoId, nuevoTexto, animar = false) {
+    const el = document.getElementById(elementoId);
+    if (!el) return;
+    const textoNuevo = String(nuevoTexto ?? '0');
+    const cambio = el.textContent !== textoNuevo;
+    el.textContent = textoNuevo;
+
+    if (animar && cambio) {
+        const card = el.closest('.stat-card');
+        if (card) {
+            card.classList.remove('stat-updated');
+            void card.offsetWidth;
+            card.classList.add('stat-updated');
+            setTimeout(() => card.classList.remove('stat-updated'), 1100);
+        }
+    }
+}
+
+function actualizarContadoresDashboard(estadisticas = {}, animar = false) {
+    if (!estadisticas || typeof estadisticas !== 'object') return;
+
+    const activos = estadisticas.serviciosActivos ?? estadisticas.trabajosEnEjecucion ?? 0;
+    const completados = estadisticas.completados ?? 0;
+
+    actualizarContadorElemento('statTotalSolicitudes', estadisticas.totales ?? 0, animar);
+    actualizarContadorElemento('statCotizacionesPendientes', estadisticas.cotizacionesPendientes ?? 0, animar);
+    actualizarContadorElemento('statServiciosActivos', activos, animar);
+    actualizarContadorElemento('statTrabajosEnEjecucion', estadisticas.trabajosEnEjecucion ?? activos, animar);
+    actualizarContadorElemento('statServiciosCompletados', completados, animar);
+    actualizarContadorElemento('statIngresosMes', `$${Number(estadisticas.ingresosMes || 0).toLocaleString('es-CO')}`, animar);
+}
+
 function mostrarFeedbackPantalla(mensaje, tipo = 'success') {
     const contenedor = document.getElementById('feedbackPanelContainer');
     if (!contenedor) {
@@ -47,13 +93,17 @@ function obtenerBadgeEstado(estado) {
         case 'Pendiente':
             return '<span class="badge bg-warning bg-opacity-25 text-warning border border-warning rounded-pill">Cotización Pendiente</span>';
         case 'Cotizado':
-            return '<span class="badge bg-info bg-opacity-25 text-info border border-info rounded-pill">Cotizado</span>';
+            return '<span class="badge bg-info bg-opacity-25 text-info border border-info rounded-pill"><i class="bi bi-tag-fill me-1"></i>Cotizado</span>';
         case 'Aceptado':
-            return '<span class="badge bg-info bg-opacity-25 text-info border border-info rounded-pill">Aceptado / En Ruta</span>';
+            return '<span class="badge bg-info bg-opacity-25 text-info border border-info rounded-pill"><i class="bi bi-check2-circle me-1"></i>Aceptado</span>';
+        case 'En Camino':
+            return '<span class="badge bg-primary bg-opacity-25 text-info border border-primary rounded-pill"><i class="bi bi-truck me-1"></i>En Camino</span>';
+        case 'En Domicilio':
+            return '<span class="badge bg-primary bg-opacity-50 text-white border border-info rounded-pill"><i class="bi bi-house-check-fill me-1"></i>En Domicilio</span>';
         case 'EnProceso':
             return '<span class="badge bg-primary bg-opacity-25 text-info border border-primary rounded-pill">En Ejecución</span>';
         case 'Completado':
-            return '<span class="badge bg-success bg-opacity-25 text-success border border-success rounded-pill">Completado</span>';
+            return '<span class="badge bg-success bg-opacity-25 text-success border border-success rounded-pill"><i class="bi bi-patch-check-fill me-1"></i>Completado</span>';
         case 'Cancelado':
             return '<span class="badge bg-danger bg-opacity-25 text-danger border border-danger rounded-pill">Cancelado</span>';
         default:
@@ -218,21 +268,17 @@ async function cargarDashboard() {
                 : 'Atención a domicilio en Duitama';
         }
         if (tarifaBaseEl) tarifaBaseEl.textContent = formatearCOP(tecnico.PrecioBaseVisita) || '$0 COP';
-        if (tarifaHoraEl) tarifaHoraEl.textContent = formatearCOP(tecnico.TarifaPorHoraMax) || 'No definida';
-        if (notasPagoEl && tecnico.NotasExpectativaPago) {
-            notasPagoEl.textContent = tecnico.NotasExpectativaPago;
+        if (tarifaHoraEl) tarifaHoraEl.textContent = tecnico.TarifaHoraRango || formatearCOP(tecnico.TarifaPorHoraMax) || 'No definida';
+        if (notasPagoEl) {
+            if (tecnico.NotasExpectativaPago && String(tecnico.NotasExpectativaPago).trim() !== '') {
+                notasPagoEl.textContent = tecnico.NotasExpectativaPago;
+            } else {
+                notasPagoEl.innerHTML = '<i class="bi bi-info-circle-fill text-info me-1"></i> Configura tus condiciones de cobro y métodos de pago aceptados.';
+            }
         }
 
-        // 3. Contadores
-        const statTotalEl = document.getElementById('statTotalSolicitudes');
-        const statCotPendientesEl = document.getElementById('statCotizacionesPendientes');
-        const statEnEjecucionEl = document.getElementById('statTrabajosEnEjecucion');
-        const statIngresosEl = document.getElementById('statIngresosMes');
-
-        if (statTotalEl) statTotalEl.textContent = estadisticas.totales;
-        if (statCotPendientesEl) statCotPendientesEl.textContent = estadisticas.cotizacionesPendientes;
-        if (statEnEjecucionEl) statEnEjecucionEl.textContent = estadisticas.trabajosEnEjecucion;
-        if (statIngresosEl) statIngresosEl.textContent = `$${Number(estadisticas.ingresosMes || 0).toLocaleString('es-CO')}`;
+        // 3. Contadores en tiempo real
+        actualizarContadoresDashboard(estadisticas, false);
 
         // 4. Catálogo y solicitudes
         renderizarCatalogo(catalogo);
@@ -328,6 +374,28 @@ function abrirModalCotizacion(solicitudId) {
     }
 }
 
+async function enviarCotizacionApi(solicitudId, montoCop, nota = '') {
+    const res = await fetch(API_DASHBOARD, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            accion: 'cotizar',
+            solicitud_id: solicitudId,
+            monto_cop: montoCop,
+            nota
+        })
+    });
+    const data = await res.json();
+    if (!data.success) {
+        throw new Error(data.message || 'No se pudo enviar la cotización.');
+    }
+    if (data.estadisticas) {
+        actualizarContadoresDashboard(data.estadisticas, true);
+    }
+    return data;
+}
+
 function configurarModalCotizacion() {
     const formCot = document.getElementById('formEmitirCotizacion');
     const moInput = document.getElementById('cotizacionManoObra');
@@ -364,22 +432,7 @@ function configurarModalCotizacion() {
                 btnSubmit.textContent = 'Enviando cotización...';
             }
 
-            const res = await fetch(API_DASHBOARD, {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    accion: 'cotizar',
-                    solicitud_id: solicitudId,
-                    monto_cop: totalEstimado,
-                    nota: detalle
-                })
-            });
-
-            const data = await res.json();
-            if (!data.success) {
-                throw new Error(data.message || 'No se pudo enviar la cotización.');
-            }
+            const data = await enviarCotizacionApi(solicitudId, totalEstimado, detalle);
 
             const modalEl = document.getElementById('modalEmitirCotizacion');
             if (modalEl && window.bootstrap) {
@@ -399,6 +452,93 @@ function configurarModalCotizacion() {
     });
 }
 
+function obtenerIndiceEtapaFlujo(estadoRaw) {
+    const estado = String(estadoRaw || 'Pendiente').trim();
+    switch (estado) {
+        case 'Pendiente':
+            return 0;
+        case 'Cotizado':
+        case 'Aceptado':
+            return 1;
+        case 'En Camino':
+            return 2;
+        case 'En Domicilio':
+        case 'EnProceso':
+            return 3;
+        case 'Completado':
+            return 4;
+        default:
+            return -1;
+    }
+}
+
+function renderizarFlujoSecuencial(sol) {
+    const estado = String(sol.Estado || 'Pendiente').trim();
+    if (estado === 'Cancelado') {
+        return `<span class="badge bg-danger bg-opacity-25 text-danger w-100 py-2">Orden Cancelada</span>`;
+    }
+
+    const etapaActual = obtenerIndiceEtapaFlujo(estado);
+    const pasos = [
+        { indice: 1, estado: 'Cotizado',     etiqueta: '1. Cotizado',     icono: 'bi-tag-fill',         claseActiva: 'btn-warning text-dark' },
+        { indice: 2, estado: 'En Camino',    etiqueta: '2. En Camino',    icono: 'bi-truck',            claseActiva: 'btn-primary' },
+        { indice: 3, estado: 'En Domicilio', etiqueta: '3. En Domicilio', icono: 'bi-house-check-fill', claseActiva: 'btn-info text-dark' },
+        { indice: 4, estado: 'Completado',   etiqueta: '4. Completado',   icono: 'bi-check-circle-fill',claseActiva: 'btn-success' }
+    ];
+
+    const botonesHtml = pasos.map(paso => {
+        const completado = etapaActual >= paso.indice;
+        const esSiguiente = etapaActual === (paso.indice - 1);
+
+        if (completado) {
+            return `
+                <button type="button" class="btn btn-step btn-step-done" disabled title="Etapa completada">
+                    <span><i class="bi bi-check-circle-fill me-1"></i>${paso.etiqueta}</span>
+                    <i class="bi bi-check2"></i>
+                </button>
+            `;
+        }
+
+        if (esSiguiente) {
+            if (paso.estado === 'Cotizado') {
+                return `
+                    <button type="button"
+                            class="btn btn-step btn-step-active ${paso.claseActiva} btn-abrir-cotizacion"
+                            data-solicitud-id="${Number(sol.Id)}"
+                            title="Emitir cotización para avanzar a Cotizado">
+                        <span><i class="bi ${paso.icono} me-1"></i>${paso.etiqueta}</span>
+                        <i class="bi bi-arrow-right-short fs-6"></i>
+                    </button>
+                `;
+            }
+
+            return `
+                <button type="button"
+                        class="btn btn-step btn-step-active ${paso.claseActiva} btn-avanzar-estado"
+                        data-solicitud-id="${Number(sol.Id)}"
+                        data-siguiente-estado="${escaparHtml(paso.estado)}"
+                        title="Marcar orden como ${escaparHtml(paso.estado)}">
+                    <span><i class="bi ${paso.icono} me-1"></i>${paso.etiqueta}</span>
+                    <i class="bi bi-arrow-right-short fs-6"></i>
+                </button>
+            `;
+        }
+
+        return `
+            <button type="button" class="btn btn-step btn-step-locked" disabled title="Completa el paso anterior primero">
+                <span><i class="bi ${paso.icono} me-1"></i>${paso.etiqueta}</span>
+                <i class="bi bi-lock-fill"></i>
+            </button>
+        `;
+    }).join('');
+
+    const cierreHtml = (estado === 'Completado' && sol.CompletedAt)
+        ? `<div class="completed-at-pill text-center mt-1"><i class="bi bi-calendar2-check me-1"></i>Cerrado: ${escaparHtml(formatearFechaHora(sol.CompletedAt))}</div>`
+        : '';
+
+    return `<div class="workflow-steps" data-flujo-solicitud="${Number(sol.Id)}">${botonesHtml}${cierreHtml}</div>`;
+}
+
 function renderizarSolicitudes(solicitudes, tecnicoId) {
     const tbody = document.getElementById('tbodySolicitudes');
     if (!tbody) return;
@@ -411,7 +551,9 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
     tbody.innerHTML = solicitudes.map(sol => {
         const valorFormateado = formatearCOP(sol.CostoEstimado);
         const puedeCotizar = sol.Estado !== 'Completado' && sol.Estado !== 'Cancelado';
-        const tieneSiguienteEstado = Boolean(sol.SiguienteEstadoBD);
+        const fechaCierreHtml = (sol.Estado === 'Completado' && sol.CompletedAt)
+            ? `<div class="completed-at-pill mt-1 d-inline-block"><i class="bi bi-clock-history me-1"></i>${escaparHtml(formatearFechaHora(sol.CompletedAt))}</div>`
+            : '';
 
         const bloqueCotizacion = puedeCotizar ? `
             <div class="d-grid gap-1 mb-2">
@@ -433,14 +575,6 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
                 </div>
             </form>
         ` : '';
-
-        const botonAvance = tieneSiguienteEstado ? `
-            <button type="button"
-                    class="btn btn-primary btn-sm fw-bold w-100 btn-avanzar-estado"
-                    data-solicitud-id="${Number(sol.Id)}">
-                <i class="bi bi-arrow-right-circle me-1"></i> ${escaparHtml(sol.EtiquetaSiguienteEstado)}
-            </button>
-        ` : `<span class="badge bg-success bg-opacity-25 text-success w-100 py-2">Flujo Finalizado</span>`;
 
         return `
             <tr data-orden-id="${Number(sol.Id)}">
@@ -469,10 +603,11 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
                 </td>
                 <td>
                     ${obtenerBadgeEstado(sol.Estado)}
+                    ${fechaCierreHtml}
                 </td>
-                <td style="min-width: 195px;">
+                <td style="min-width: 225px;">
                     ${bloqueCotizacion}
-                    ${botonAvance}
+                    ${renderizarFlujoSecuencial(sol)}
                 </td>
             </tr>
         `;
@@ -499,19 +634,7 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
 
             try {
                 btnSubmit.disabled = true;
-                const res = await fetch(API_DASHBOARD, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        accion: 'cotizar',
-                        solicitud_id: solicitudId,
-                        monto_cop: montoCop
-                    })
-                });
-                const data = await res.json();
-                if (!data.success) throw new Error(data.message);
-
+                const data = await enviarCotizacionApi(solicitudId, montoCop);
                 mostrarFeedbackPantalla(data.message, 'success');
                 await cargarDashboard();
             } catch (err) {
@@ -524,26 +647,36 @@ function renderizarSolicitudes(solicitudes, tecnicoId) {
     tbody.querySelectorAll('.btn-avanzar-estado').forEach(btnEl => {
         btnEl.addEventListener('click', async () => {
             const solicitudId = Number(btnEl.dataset.solicitudId);
+            const estadoObjetivo = String(btnEl.dataset.siguienteEstado || '');
+            const contenidoOriginal = btnEl.innerHTML;
 
             try {
                 btnEl.disabled = true;
+                btnEl.innerHTML = '<span><span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Actualizando...</span>';
+
                 const res = await fetch(API_DASHBOARD, {
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         accion: 'avanzar_estado',
-                        solicitud_id: solicitudId
+                        solicitud_id: solicitudId,
+                        estado_objetivo: estadoObjetivo
                     })
                 });
                 const data = await res.json();
-                if (!data.success) throw new Error(data.message);
+                if (!data.success) throw new Error(data.message || 'Error al actualizar el estado.');
+
+                if (data.estadisticas) {
+                    actualizarContadoresDashboard(data.estadisticas, true);
+                }
 
                 mostrarFeedbackPantalla(data.message, 'success');
                 await cargarDashboard();
             } catch (err) {
                 mostrarFeedbackPantalla('No se pudo avanzar el estado: ' + err.message, 'error');
                 btnEl.disabled = false;
+                btnEl.innerHTML = contenidoOriginal;
             }
         });
     });

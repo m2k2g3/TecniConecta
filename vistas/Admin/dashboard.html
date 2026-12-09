@@ -1,112 +1,461 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-bs-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel de Administración - TecniConecta</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
-    <script src="../../assets/js/auth/guard.js" data-rol="admin"></script>
-    <style>
-        body {
-            background-color: #0b1120;
-            color: #f1f5f9;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            min-height: 100vh;
-        }
-        .navbar-tecni {
-            background-color: #111c33;
-            border-bottom: 1px solid #1e2e4f;
-        }
-        .card-tecni {
-            background-color: #111c33;
-            border: 1px solid #1e2e4f;
-            border-radius: 14px;
-        }
-    </style>
-    <!-- Tema unificado Dark Mode / Glassmorphism -->
-    <link rel="stylesheet" href="../../assets/css/tecni-theme.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="../../assets/js/auth/guard.js" data-rol="admin"></script>
+  <link rel="icon" type="image/x-icon" href="../../assets/favicon/logo.ico">
+  <title>Panel Administrativo - TecniConecta</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-main: #070d19;
+      --bg-navbar: #091122;
+      --bg-card: #0e172a;
+      --bg-inner: #111c33;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --accent-blue: #0095ff;
+      --accent-cyan: #00d2ff;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+    }
+
+    .navbar-top {
+      background-color: var(--bg-navbar);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.75rem 2rem;
+    }
+
+    .brand-logo {
+      font-weight: 700;
+      font-size: 1.25rem;
+      color: #fff;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .brand-logo span {
+      color: var(--accent-cyan);
+    }
+
+    .brand-icon-glow {
+      color: var(--accent-blue);
+      filter: drop-shadow(0 0 8px rgba(0, 149, 255, 0.7));
+      font-size: 1.4rem;
+    }
+
+    .user-pill {
+      background-color: #111c33;
+      border: 1px solid var(--border-subtle);
+      border-radius: 50px;
+      padding: 0.35rem 0.9rem;
+      color: #fff;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+
+    .subnav-container {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 0.65rem 1rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .subnav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .subnav-pill {
+      color: #cbd5e1;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.45rem 0.95rem;
+      border-radius: 50px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: all 0.2s ease;
+    }
+
+    .subnav-pill:hover {
+      color: #fff;
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .subnav-pill.active {
+      background: linear-gradient(90deg, #0084ff 0%, #00b4ff 100%);
+      color: #04101f !important;
+      font-weight: 700;
+      box-shadow: 0 0 15px rgba(0, 210, 255, 0.35);
+    }
+
+    .admin-mode-badge {
+      background-color: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fbbf24;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.35rem 0.85rem;
+      border-radius: 50px;
+    }
+
+    .kpi-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 1.25rem;
+      height: 100%;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 210, 255, 0.45);
+    }
+
+    .kpi-icon-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+
+    .panel-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 1.35rem;
+      height: 100%;
+    }
+
+    .alert-pending-highlight {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(180, 83, 9, 0.12));
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      border-radius: 16px;
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.18);
+    }
+
+    .alert-ok-highlight {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(6, 95, 70, 0.1));
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 16px;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 260px;
+      width: 100%;
+    }
+
+    .mini-metric {
+      background-color: var(--bg-inner);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 0.8rem 1rem;
+    }
+
+    .table-admin th {
+      background-color: #0b1324 !important;
+      color: #94a3b8;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .table-admin td {
+      background-color: transparent !important;
+      border-color: rgba(255, 255, 255, 0.06);
+      vertical-align: middle;
+      font-size: 0.84rem;
+    }
+
+    .footer-tc {
+      background-color: #080f1e;
+      border-top: 1px solid var(--border-subtle);
+      padding: 2rem 0;
+      margin-top: 3rem;
+    }
+  </style>
+  <link rel="stylesheet" href="../../assets/css/tecni-theme.css">
 </head>
 <body>
 
-    <nav class="navbar navbar-expand-lg navbar-tecni sticky-top py-3">
-        <div class="container">
-            <a class="navbar-brand d-flex align-items-center gap-2" href="../index.html">
-                <i class="bi bi-gear-wide-connected fs-3 text-primary"></i>
-                <span class="fw-bold fs-4 text-white">Tecni<span class="text-primary">Conecta</span></span>
-            </a>
-            
-            <div class="d-flex align-items-center gap-3">
-                <span class="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-50 px-3 py-2 rounded-pill">
-                    <i class="bi bi-shield-lock me-1"></i> Panel de Administrador
-                </span>
-                <a href="validaciones.html" class="btn btn-primary btn-sm rounded-3"><i class="bi bi-patch-check me-1"></i> Validar técnicos</a>
-                <button type="button" class="btn btn-outline-danger btn-sm rounded-3" onclick="window.cerrarSesion()" title="Cerrar sesión">
-                    <i class="bi bi-box-arrow-right me-1"></i> Salir
-                </button>
-            </div>
-        </div>
-    </nav>
-
-    <div class="container py-5">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h2 class="fw-bold text-white mb-1">Panel de Control del Administrador</h2>
-                <p class="text-secondary small mb-0">Gestión de verificación de técnicos, usuarios y solicitudes de servicio.</p>
-            </div>
-        </div>
-
-        <div class="row g-4 mb-4">
-            <div class="col-md-4">
-                <div class="card card-tecni p-4 shadow">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="bg-primary bg-opacity-10 p-3 rounded-circle text-primary fs-3">
-                            <i class="bi bi-person-badge"></i>
-                        </div>
-                        <div>
-                            <h6 class="text-secondary small mb-1">Técnicos Pendientes</h6>
-                            <h3 class="fw-bold text-white mb-0">Revisión</h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card card-tecni p-4 shadow">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="bg-success bg-opacity-10 p-3 rounded-circle text-success fs-3">
-                            <i class="bi bi-people"></i>
-                        </div>
-                        <a href="Clientes.html" class="btn btn-primary btn-sm rounded-3"><i class="bi bi-patch-check me-1"></i> Ver Clientes</a>
-                        <div>
-                            <h6 class="text-secondary small mb-1">Usuarios Totales</h6>
-                            <h3 class="fw-bold text-white mb-0">Clientes / Técnicos</h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card card-tecni p-4 shadow">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="bg-info bg-opacity-10 p-3 rounded-circle text-info fs-3">
-                            <i class="bi bi-clipboard-check"></i>
-                        </div>
-                        <div>
-                            <h6 class="text-secondary small mb-1">Servicios</h6>
-                            <h3 class="fw-bold text-white mb-0">Plataforma</h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="card card-tecni p-4 shadow">
-            <h5 class="fw-bold text-white mb-3"><i class="bi bi-info-circle text-primary me-2"></i>Módulo en Construcción</h5>
-            <p class="text-secondary mb-0">
-                El panel de administración está conectado al sistema de autenticación de TecniConecta. Desde aquí se podrán aprobar los técnicos registrados y auditar las operaciones del sistema.
-            </p>
-        </div>
+  <!-- NAVBAR SUPERIOR -->
+  <nav class="navbar-top d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center gap-3">
+      <a href="dashboard.html" class="brand-logo">
+        <i class="bi bi-cpu-fill brand-icon-glow"></i>
+        <div>Tecni<span>Conecta</span></div>
+      </a>
+      <span class="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-50 px-3 py-1 rounded-pill d-none d-sm-inline-flex align-items-center gap-1">
+        <i class="bi bi-shield-lock"></i> Administración
+      </span>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <div class="d-flex align-items-center gap-3">
+      <div class="dropdown">
+        <button class="user-pill dropdown-toggle border-0" type="button" data-bs-toggle="dropdown">
+          <i class="bi bi-person-circle text-info"></i>
+          <span id="adminNombreNav">Administrador</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end bg-dark border-secondary">
+          <li><a class="dropdown-item text-light" href="Validaciones.html">Validar Técnicos</a></li>
+          <li><a class="dropdown-item text-light" href="reportes.html">Reportes Analíticos</a></li>
+          <li><hr class="dropdown-divider border-secondary"></li>
+          <li><button type="button" class="dropdown-item text-danger" onclick="window.cerrarSesion()">Cerrar Sesión</button></li>
+        </ul>
+      </div>
+      <button type="button" class="btn btn-outline-danger btn-sm rounded-3" onclick="window.cerrarSesion()" title="Cerrar sesión">
+        <i class="bi bi-box-arrow-right me-1"></i> Salir
+      </button>
+    </div>
+  </nav>
+
+  <main class="container-xl py-4">
+
+    <!-- Barra de navegación administrativa _AdminNav -->
+    <div id="adminNavContainer"></div>
+
+    <!-- Encabezado y actualización en tiempo real -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <h1 class="h3 fw-bold text-white mb-1">
+          <i class="bi bi-speedometer2 text-info me-2"></i>Dashboard Administrativo Global
+        </h1>
+        <p class="mb-0" style="color: #cbd5e1; font-size: 0.86rem;">
+          Monitoreo en tiempo real de usuarios, técnicos activos, solicitudes por categoría y validaciones pendientes.
+        </p>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-dark border border-secondary px-3 py-2 rounded-pill" style="color: #cbd5e1; font-size: 0.76rem;">
+          <i class="bi bi-broadcast text-success me-1"></i>
+          <span id="adminActualizadoEn">Sincronizando...</span>
+        </span>
+        <button type="button" class="btn btn-outline-info btn-sm rounded-pill px-3" id="btnRefrescarDashboard">
+          <i class="bi bi-arrow-clockwise me-1"></i> Actualizar
+        </button>
+      </div>
+    </div>
+
+    <!-- Feedback de error si falla la consulta -->
+    <div id="adminErrorContainer"></div>
+
+    <!-- Alerta destacada sobre técnicos pendientes de aprobación -->
+    <section id="alertaTecnicosPendientes" class="mb-4" aria-live="polite"></section>
+
+    <!-- 4 KPIs Principales en tiempo real -->
+    <section class="row g-3 mb-4">
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card tc-card d-flex align-items-center gap-3">
+          <div class="kpi-icon-box bg-primary bg-opacity-25 text-info border border-info border-opacity-25">
+            <i class="bi bi-people-fill"></i>
+          </div>
+          <div>
+            <div style="font-size: 0.78rem; color: #cbd5e1;">Usuarios Registrados</div>
+            <div class="fw-bold fs-2 text-white lh-sm" id="kpiUsuariosRegistrados">0</div>
+            <div style="font-size: 0.74rem; color: #94a3b8;" id="kpiUsuariosSub">0 clientes • 0 activos</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card tc-card d-flex align-items-center gap-3">
+          <div class="kpi-icon-box bg-success bg-opacity-25 text-success border border-success border-opacity-25">
+            <i class="bi bi-person-check-fill"></i>
+          </div>
+          <div>
+            <div style="font-size: 0.78rem; color: #cbd5e1;">Técnicos Activos</div>
+            <div class="fw-bold fs-2 lh-sm" style="color: #4ade80;" id="kpiTecnicosActivos">0</div>
+            <div style="font-size: 0.74rem; color: #94a3b8;" id="kpiTecnicosSub">0 verificados de 0 totales</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card tc-card d-flex align-items-center gap-3">
+          <div class="kpi-icon-box bg-info bg-opacity-25 text-info border border-info border-opacity-25">
+            <i class="bi bi-clipboard2-data-fill"></i>
+          </div>
+          <div>
+            <div style="font-size: 0.78rem; color: #cbd5e1;">Solicitudes Totales</div>
+            <div class="fw-bold fs-2 text-info lh-sm" id="kpiSolicitudesTotales">0</div>
+            <div style="font-size: 0.74rem; color: #94a3b8;" id="kpiSolicitudesSub">0 activas • 0 completadas</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card tc-card d-flex align-items-center gap-3">
+          <div class="kpi-icon-box bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25">
+            <i class="bi bi-hourglass-split"></i>
+          </div>
+          <div>
+            <div style="font-size: 0.78rem; color: #cbd5e1;">Validaciones Pendientes</div>
+            <div class="fw-bold fs-2 lh-sm" style="color: #fbbf24;" id="kpiValidacionesPendientes">0</div>
+            <div style="font-size: 0.74rem; color: #94a3b8;" id="kpiValidacionesSub">Sin aspirantes pendientes</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Resumen operativo complementario -->
+    <section class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="mini-metric d-flex justify-content-between align-items-center">
+          <span style="font-size: 0.8rem; color: #cbd5e1;">En Curso / Activas</span>
+          <strong class="fs-5 text-info" id="metricActivas">0</strong>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="mini-metric d-flex justify-content-between align-items-center">
+          <span style="font-size: 0.8rem; color: #cbd5e1;">Completadas</span>
+          <strong class="fs-5" style="color: #4ade80;" id="metricCompletadas">0</strong>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="mini-metric d-flex justify-content-between align-items-center">
+          <span style="font-size: 0.8rem; color: #cbd5e1;">Canceladas</span>
+          <strong class="fs-5" style="color: #f87171;" id="metricCanceladas">0</strong>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="mini-metric d-flex justify-content-between align-items-center">
+          <span style="font-size: 0.8rem; color: #cbd5e1;">Volumen Cerrado</span>
+          <strong class="fs-6" style="color: #4ade80;" id="metricVolumenCop">$0 COP</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gráficas: Servicios por Categoría y Solicitudes Mensuales -->
+    <section class="row g-4 mb-4">
+      <div class="col-lg-5">
+        <div class="panel-card tc-card d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+              <div>
+                <h2 class="h6 fw-bold text-white mb-1">
+                  <i class="bi bi-pie-chart-fill text-info me-2"></i>Servicios por Categoría
+                </h2>
+                <p class="mb-0" style="font-size: 0.78rem; color: #94a3b8;">
+                  Distribución de solicitudes registradas y técnicos activos por especialidad.
+                </p>
+              </div>
+              <span class="badge bg-info bg-opacity-25 text-info border border-info rounded-pill" id="badgeTotalCategorias">0 categorías</span>
+            </div>
+
+            <div class="chart-box my-2">
+              <canvas id="chartServiciosCategoria"></canvas>
+            </div>
+          </div>
+
+          <div id="listaCategoriasResumen" class="d-flex flex-column gap-2 mt-3 pt-2 border-top border-secondary border-opacity-25"></div>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="panel-card tc-card d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+              <div>
+                <h2 class="h6 fw-bold text-white mb-1">
+                  <i class="bi bi-bar-chart-line-fill text-info me-2"></i>Solicitudes Mensuales
+                </h2>
+                <p class="mb-0" style="font-size: 0.78rem; color: #94a3b8;">
+                  Evolución mensual de órdenes recibidas y completadas en los últimos 6 meses.
+                </p>
+              </div>
+              <span class="badge bg-primary bg-opacity-25 text-info border border-primary rounded-pill" id="badgeTendenciaMensual">Últimos 6 meses</span>
+            </div>
+
+            <div class="chart-box my-2">
+              <canvas id="chartSolicitudesMensuales"></canvas>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-2 border-top border-secondary border-opacity-25" style="font-size: 0.78rem; color: #cbd5e1;">
+            <span><i class="bi bi-circle-fill text-info me-1" style="font-size: 0.6rem;"></i> Total mensual de solicitudes</span>
+            <span><i class="bi bi-circle-fill text-success me-1" style="font-size: 0.6rem;"></i> Servicios completados</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Auditoría rápida de solicitudes recientes -->
+    <section class="panel-card tc-card">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h2 class="h6 fw-bold text-white mb-1">
+            <i class="bi bi-activity text-info me-2"></i>Actividad Reciente de Órdenes de Servicio
+          </h2>
+          <p class="mb-0" style="font-size: 0.78rem; color: #94a3b8;">
+            Últimas solicitudes registradas en la plataforma.
+          </p>
+        </div>
+        <a href="solicitudes.html" class="btn btn-outline-info btn-sm rounded-pill px-3">
+          Ver todas las solicitudes <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-admin mb-0">
+          <thead>
+            <tr>
+              <th># ID</th>
+              <th>Cliente</th>
+              <th>Técnico</th>
+              <th>Categoría</th>
+              <th>Modalidad</th>
+              <th>Valor COP</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tbodySolicitudesRecientes">
+            <tr>
+              <td colspan="7" class="text-center py-4" style="color: #94a3b8;">Cargando actividad reciente...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer-tc text-center" style="color: #94a3b8; font-size: 0.82rem;">
+    <div class="container">
+      © 2026 <strong class="text-white">TecniConecta</strong> · Panel Administrativo de Supervisión y Métricas Globales.
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="../../assets/js/Admin/dashboard.js"></script>
 </body>
 </html>
