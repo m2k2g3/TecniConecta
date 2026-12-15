@@ -42,88 +42,6 @@ body {
     border-color: var(--accent-cyan) !important;
 }
 
-/* Navbar superior */
-.navbar-top {
-    background: var(--bg-navbar);
-    border-bottom: 1px solid var(--border-subtle);
-    padding: 0.75rem 2rem;
-}
-
-.brand-logo {
-    font-weight: 700;
-    font-size: 1.25rem;
-    color: #fff;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.brand-logo span {
-    color: var(--accent-cyan);
-}
-
-.brand-icon-glow {
-    color: var(--accent-blue);
-    filter: drop-shadow(0 0 8px rgba(0, 149, 255, 0.7));
-    font-size: 1.4rem;
-}
-
-/* Subnavegación tipo píldoras */
-.subnav-container {
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: 14px;
-    padding: 0.65rem 1rem;
-    margin-top: 1.5rem;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-}
-
-.subnav-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-}
-
-.subnav-pill {
-    color: #cbd5e1;
-    font-size: 0.82rem;
-    font-weight: 500;
-    padding: 0.45rem 0.95rem;
-    border-radius: 50px;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    transition: all 0.2s ease;
-}
-
-.subnav-pill:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.05);
-}
-
-.subnav-pill.active {
-    background: linear-gradient(90deg, #0084ff, #00b4ff);
-    color: #fff;
-    font-weight: 600;
-    box-shadow: 0 0 15px rgba(0, 149, 255, 0.35);
-}
-
-.admin-mode-badge {
-    background: rgba(245, 158, 11, 0.1);
-    border: 1px solid rgba(245, 158, 11, 0.3);
-    color: #fbbf24;
-    font-size: 0.75rem;
-    font-weight: 600;
-    padding: 0.35rem 0.85rem;
-    border-radius: 50px;
-}
-
 /* Tarjetas y contenedores */
 .tarjeta {
     background: var(--bg-card);
@@ -193,6 +111,7 @@ body {
     vertical-align: middle;
 }
     </style>
+    <link rel="stylesheet" href="../../assets/css/admin-nav.css">
 </head>
 <body>
   <div id="adminHeader"></div>
