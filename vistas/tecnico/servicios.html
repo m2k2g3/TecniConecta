@@ -46,12 +46,30 @@
         }
         .form-control, .form-select {
             background-color: #111a2e !important;
-            border: 1px solid #1e293b !important;
+            border: 1px solid #334155 !important;
             color: #ffffff !important;
+            border-radius: 8px;
+            min-height: 42px;
+        }
+        .form-control::placeholder {
+            color: #94a3b8 !important;
+            opacity: 1;
+        }
+        textarea.form-control {
+            min-height: 96px;
+            resize: vertical;
+        }
+        .box-interno .text-success {
+            color: #4ade80 !important;
         }
         .form-control:disabled {
             background-color: #0b1324 !important;
-            border-color: rgba(148, 163, 184, 0.2) !important;
+            border-color: #334155 !important;
+            color: #94a3b8 !important;
+            -webkit-text-fill-color: #94a3b8;
+            opacity: 1;
+        }
+        .form-control:disabled::placeholder {
             color: #64748b !important;
         }
         .footer-custom {
@@ -70,7 +88,6 @@
                 <i class="bi bi-tools fs-4"></i> TecniConecta
             </a>
             <div class="navbar-nav me-auto ms-4 d-flex flex-row gap-3 align-items-center">
-                <a class="nav-link text-light small" href="../index.html"><i class="bi bi-house me-1"></i> Inicio</a>
                 <a class="btn btn-sm rounded-pill px-3 fw-bold" style="background-color: #0f2d26; color: #20c997; border: 1px solid #198754;" href="panel_technician.html">
                     <i class="bi bi-tools me-1"></i> Mi Panel de Técnico
                 </a>
