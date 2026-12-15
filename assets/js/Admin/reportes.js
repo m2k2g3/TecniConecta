@@ -58,7 +58,7 @@ function renderOperationalReport(op = {}) {
             color: '#cbd5e1',
             boxWidth: 10,
             padding: 16,
-            font: { size: 11, family: 'Inter' }
+            font: { size: 11, family: 'Plus Jakarta Sans' }
           }
         }
       }
@@ -112,14 +112,14 @@ function renderEcosystemReport(eco = {}) {
       scales: {
         x: {
           grid: { display: false },
-          ticks: { color: '#94a3b8', font: { size: 11, family: 'Inter' } }
+          ticks: { color: '#94a3b8', font: { size: 11, family: 'Plus Jakarta Sans' } }
         },
         y: {
           beginAtZero: true,
           ticks: {
             stepSize: 1,
             color: '#8b9bb4',
-            font: { size: 10, family: 'Inter' }
+            font: { size: 10, family: 'Plus Jakarta Sans' }
           },
           grid: { color: 'rgba(255, 255, 255, 0.06)' }
         }

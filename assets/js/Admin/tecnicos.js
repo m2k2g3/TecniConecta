@@ -7,6 +7,13 @@ const ADMIN_TECH_ENDPOINTS = {
 
 let techniciansList = [];
 
+function showTechnicianError(message = '') {
+  const alert = document.getElementById('techniciansError');
+  if (!alert) return;
+  alert.textContent = message;
+  alert.classList.toggle('d-none', !message);
+}
+
 function formatCOP(value) {
   const num = Number(value || 0);
   return '$' + num.toLocaleString('es-CO') + ' COP';
@@ -150,8 +157,10 @@ window.toggleTechnicianStatus = async function (techId, newStatus) {
         : t
     );
     applyClientFilters();
+    showTechnicianError('');
   } catch (error) {
     console.error('Error al cambiar estado del técnico:', error);
+    showTechnicianError(error.message || 'No se pudo actualizar el estado del técnico.');
   }
 };
 
@@ -175,8 +184,10 @@ async function loadTechniciansDirectory() {
     renderAdminHeader(data.admin);
     techniciansList = Array.isArray(data.tecnicos) ? data.tecnicos : [];
     applyClientFilters();
+    showTechnicianError('');
   } catch (error) {
     console.error('Error al cargar el directorio de técnicos:', error);
+    showTechnicianError(error.message || 'No se pudo cargar el directorio de técnicos.');
   }
 }
 

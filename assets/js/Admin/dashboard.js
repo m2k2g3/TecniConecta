@@ -32,25 +32,6 @@ function mostrarErrorDashboard(mensaje) {
   `;
 }
 
-async function cargarBarraNavegacionAdmin(navActiva = 'dashboard') {
-  const cont = document.getElementById('adminNavContainer');
-  if (!cont) return;
-
-  try {
-    const res = await fetch('_AdminNav.html', {
-      credentials: 'same-origin',
-      cache: 'no-store'
-    });
-    if (res.ok) {
-      cont.innerHTML = await res.text();
-      const link = cont.querySelector(`[data-nav="${navActiva}"]`);
-      if (link) link.classList.add('active');
-    }
-  } catch (err) {
-    console.error('Error cargando _AdminNav.html:', err);
-  }
-}
-
 function actualizarBadgeNavPendientes(cantidad) {
   const badge = document.getElementById('adminNavPendientesBadge');
   if (!badge) return;
@@ -390,7 +371,6 @@ async function cargarDashboardAdmin(esManual = false) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  await cargarBarraNavegacionAdmin('dashboard');
   await cargarDashboardAdmin();
 
   document.getElementById('btnRefrescarDashboard')?.addEventListener('click', () => {
