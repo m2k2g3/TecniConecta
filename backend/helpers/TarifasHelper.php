@@ -129,7 +129,7 @@ function formatearResumenTarifasPublico(array $row): array {
         'tarifa_hora_min'        => $tarifaMin,
         'tarifa_hora_max'        => $tarifaMax,
         'tarifa_hora_rango'      => formatearTarifaHoraRango($tarifaMin, $tarifaMax),
-        'tiene_ubicacion_fisica' => $tieneFisico,
+        'tiene_ubicacion_fisica' => $tieneFisico ? 1 : 0,
         'direccion_fisica'       => $direccionFisica !== '' ? $direccionFisica : null,
         'taller'                 => $tallerTexto,
         'notas_cobro'            => trim($notasLimpias),
