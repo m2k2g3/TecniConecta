@@ -6,9 +6,10 @@ const ADMIN_REQUESTS_ENDPOINTS = {
 };
 
 const AVAILABLE_STATUSES = [
-  'Solicitado',
+  'Pendiente',
+  'Cotizado',
   'Aceptado',
-  'En Domicilio',
+  'EnProceso',
   'Completado',
   'Cancelado'
 ];
@@ -48,13 +49,13 @@ function getModalityBadge(modality = '') {
 
 function renderAdminHeader(admin) {
   if (!admin || !admin.nombre) return;
-  const navName = document.getElementById('adminNavName');
+  const navName = document.getElementById('adminNombreTop');
   if (navName) navName.textContent = admin.nombre;
 }
 
 function renderRequestsTable(items) {
-  const tbody = document.getElementById('requestsTableBody');
-  const totalBadge = document.getElementById('totalRecordsBadge');
+  const tbody = document.getElementById('tbodySolicitudesAdmin');
+  const totalBadge = document.getElementById('totalRegistrosBadge');
 
   if (totalBadge) {
     totalBadge.textContent = `Total Registros: ${items.length}`;
@@ -130,8 +131,8 @@ function renderRequestsTable(items) {
 }
 
 function applyRequestsFilters() {
-  const query = (document.getElementById('searchRequestsInput')?.value || '').trim().toLowerCase();
-  const statusFilter = (document.getElementById('statusFilterSelect')?.value || '').trim().toLowerCase();
+  const query = (document.getElementById('buscarSolicitudInput')?.value || '').trim().toLowerCase();
+  const statusFilter = (document.getElementById('filtroEstadoSelect')?.value || '').trim().toLowerCase();
 
   const filtered = requestsList.filter(req => {
     const matchesQuery = !query ||
@@ -142,7 +143,9 @@ function applyRequestsFilters() {
       (req.especialidad || '').toLowerCase().includes(query) ||
       (req.problema || '').toLowerCase().includes(query);
 
-    const matchesStatus = !statusFilter || (req.estado || '').toLowerCase().trim() === statusFilter;
+    const matchesStatus = !statusFilter ||
+      statusFilter === 'todos' ||
+      (req.estado || '').toLowerCase().trim() === statusFilter;
 
     return matchesQuery && matchesStatus;
   });
@@ -179,26 +182,37 @@ window.changeRequestStatus = async function (requestId, newStatus) {
 };
 
 async function loadAdminRequests() {
+  const alertContainer = document.getElementById('alertaSolicitudesAdmin');
+
   try {
     const response = await fetch(ADMIN_REQUESTS_ENDPOINTS.list, {
       credentials: 'include',
       headers: { 'Accept': 'application/json' }
     });
 
-    if (!response.ok) return;
-    const data = await response.json();
-    if (data.ok === false) return;
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.ok === false) {
+      throw new Error(data.mensaje || 'No se pudieron cargar las solicitudes');
+    }
 
     renderAdminHeader(data.admin);
     requestsList = Array.isArray(data.solicitudes) ? data.solicitudes : [];
     applyRequestsFilters();
   } catch (error) {
     console.error('Error al cargar las solicitudes:', error);
+    if (alertContainer) {
+      alertContainer.innerHTML = `
+        <div class="alert alert-danger" role="alert">
+          ${error.message || 'No se pudieron cargar las solicitudes.'}
+        </div>
+      `;
+    }
+    renderRequestsTable([]);
   }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const form = document.getElementById('filterRequestsForm');
+  const form = document.getElementById('formFiltroSolicitudes');
   if (form) {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -206,8 +220,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  document.getElementById('searchRequestsInput')?.addEventListener('input', applyRequestsFilters);
-  document.getElementById('statusFilterSelect')?.addEventListener('change', applyRequestsFilters);
+  document.getElementById('buscarSolicitudInput')?.addEventListener('input', applyRequestsFilters);
+  document.getElementById('filtroEstadoSelect')?.addEventListener('change', applyRequestsFilters);
 
   loadAdminRequests();
 });
