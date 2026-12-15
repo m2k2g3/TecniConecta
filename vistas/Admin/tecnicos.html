@@ -334,57 +334,16 @@
       color: #38bdf8;
     }
   </style>
+  <link rel="stylesheet" href="../../assets/css/tecni-theme.css">
+  <link rel="stylesheet" href="../../assets/css/admin-nav.css">
 </head>
 <body>
-
-  <!-- NAVBAR PRINCIPAL -->
-  <nav class="navbar-top d-flex align-items-center justify-content-between">
-    <div class="d-flex align-items-center gap-4">
-      <a href="../../index.html" class="brand-logo">
-        <i class="bi bi-cpu-fill brand-icon-glow"></i>
-        <div>Tecni<span>Conecta</span></div>
-      </a>
-      <div class="d-none d-md-flex align-items-center gap-2">
-        <a href="../../index.html" class="nav-top-link"><i class="bi bi-house-door me-1"></i> Inicio</a>
-        <a href="#" class="nav-top-link"><i class="bi bi-tools me-1"></i> Catálogo de Técnicos</a>
-        <a href="dashboardAdmin.html" class="nav-top-link active"><i class="bi bi-shield-lock me-1"></i> Panel Administrador</a>
-      </div>
-    </div>
-
-    <div class="dropdown">
-      <div class="user-pill dropdown-toggle" data-bs-toggle="dropdown">
-        <i class="bi bi-person-circle text-info"></i>
-        <span id="adminNavName">Administrador Principal</span>
-      </div>
-      <ul class="dropdown-menu dropdown-menu-end bg-dark border-secondary">
-        <li><a class="dropdown-item text-light" href="#">Mi Perfil</a></li>
-        <li><hr class="dropdown-divider border-secondary"></li>
-        <li><button type="button" class="dropdown-item text-danger" onclick="window.cerrarSesion()">Cerrar Sesión</button></li>
-      </ul>
-    </div>
-  </nav>
-
-  <!-- CONTENEDOR PRINCIPAL -->
-  <main class="container-xl">
-
-    <!-- SUB-NAVBAR -->
-    <div class="subnav-container">
-      <div class="subnav-tabs">
-        <a href="dashboardAdmin.html" class="subnav-pill"><i class="bi bi-grid"></i> Resumen</a>
-        <a href="validaciones.html" class="subnav-pill"><i class="bi bi-patch-check"></i> Validaciones</a>
-        <a href="tecnicos.html" class="subnav-pill active"><i class="bi bi-wrench-adjustable"></i> Técnicos</a>
-        <a href="solicitudes.html" class="subnav-pill"><i class="bi bi-journal-text"></i> Solicitudes</a>
-        <a href="clientes.html" class="subnav-pill"><i class="bi bi-people"></i> Clientes</a>
-        <a href="reportes.html" class="subnav-pill"><i class="bi bi-bar-chart"></i> Reportes</a>
-        <a href="perfil.html" class="subnav-pill"><i class="bi bi-person"></i> Mi Perfil</a>
-      </div>
-      <div class="admin-mode-badge">
-        <i class="bi bi-shield-shaded me-1"></i> Modo Administrador
-      </div>
-    </div>
+  <div id="adminHeader"></div>
+  <main class="container-xl py-4">
+    <div id="adminNavContainer"></div>
 
     <!-- ENCABEZADO -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-4 mb-3">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
       <div>
         <h1 class="h4 fw-bold mb-1"><i class="bi bi-wrench-adjustable text-info me-2"></i>Directorio General de Técnicos</h1>
         <p class="mb-0 small text-muted-custom">
@@ -393,6 +352,8 @@
       </div>
       <span class="total-badge" id="totalProfessionalsBadge">Total: 0 profesionales</span>
     </div>
+
+    <div id="techniciansError" class="alert alert-danger d-none" role="alert" aria-live="polite"></div>
 
     <!-- BARRA DE BÚSQUEDA Y FILTROS -->
     <form id="filterTechniciansForm" class="filter-bar row g-2 align-items-center mb-4">
@@ -416,10 +377,7 @@
           <option value="">Todas las Categorías</option>
           <option value="Plomería">Plomería</option>
           <option value="Electricidad">Electricidad</option>
-          <option value="Soporte Técnico">Soporte Técnico</option>
-          <option value="Cerrajería">Cerrajería</option>
-          <option value="Pintura y Acabados">Pintura y Acabados</option>
-          <option value="Refrigeración">Refrigeración</option>
+          <option value="Tecnología y Computación">Tecnología y Computación</option>
         </select>
       </div>
 
@@ -460,7 +418,7 @@
     <div class="container-xl">
       <div class="row gy-4">
         <div class="col-lg-4">
-          <a href="../../index.html" class="brand-logo mb-2">
+          <a href="../../index.php" class="brand-logo mb-2">
             <i class="bi bi-cpu-fill brand-icon-glow"></i>
             <div>Tecni<span>Conecta</span></div>
           </a>
@@ -475,18 +433,17 @@
 
         <div class="col-6 col-lg-2">
           <h6 class="fw-bold mb-3"><i class="bi bi-compass text-info me-1"></i> Explorar</h6>
-          <a href="../../index.html" class="footer-link">> Inicio</a>
-          <a href="#" class="footer-link">> Catálogo</a>
-          <a href="#" class="footer-link">> Solicitar Cita</a>
-          <a href="#" class="footer-link">> Mensajes</a>
+          <a href="../../index.php" class="footer-link">> Inicio</a>
+          <a href="tecnicos.html" class="footer-link">> Directorio de Técnicos</a>
+          <a href="solicitudes.html" class="footer-link">> Solicitudes</a>
+          <a href="Clientes.html" class="footer-link">> Clientes</a>
         </div>
 
         <div class="col-6 col-lg-3">
           <h6 class="fw-bold mb-3"><i class="bi bi-tools text-info me-1"></i> Servicios</h6>
-          <a href="#" class="footer-link"><i class="bi bi-droplet me-1 text-info"></i> Plomería</a>
-          <a href="#" class="footer-link"><i class="bi bi-lightning-charge me-1 text-warning"></i> Electricidad</a>
-          <a href="#" class="footer-link"><i class="bi bi-pc-display me-1 text-info"></i> Soporte Técnico</a>
-          <a href="#" class="footer-link"><i class="bi bi-key me-1 text-secondary"></i> Cerrajería</a>
+          <a href="Validaciones.html" class="footer-link"><i class="bi bi-patch-check me-1 text-info"></i> Validaciones</a>
+          <a href="reportes.html" class="footer-link"><i class="bi bi-bar-chart me-1 text-warning"></i> Reportes</a>
+          <a href="dashboard.html" class="footer-link"><i class="bi bi-speedometer2 me-1 text-info"></i> Resumen</a>
         </div>
 
         <div class="col-lg-3">
@@ -494,7 +451,7 @@
           <p class="small text-muted-custom">
             Atención personalizada y acompañamiento técnico local en Boyacá.
           </p>
-          <a href="dashboardAdmin.html" class="btn btn-outline-info btn-sm w-100 rounded-3">
+          <a href="dashboard.html" class="btn btn-outline-info btn-sm w-100 rounded-3">
             <i class="bi bi-speedometer2 me-1"></i> Ir a Mi Panel de Control
           </a>
         </div>
@@ -509,6 +466,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="../../assets/js/admin/tecnicos.js"></script>
+  <script src="../../assets/js/Admin/admin-layout.js"></script>
+  <script src="../../assets/js/Admin/tecnicos.js"></script>
 </body>
 </html>
