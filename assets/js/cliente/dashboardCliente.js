@@ -14,6 +14,7 @@ let categoriaActiva = 'Todos';
 
 let conversacionesChatCliente = [];
 let solicitudChatActivaId = null;
+let cargandoConversacionesChatCliente = false;
 
 function escaparHtmlChat(texto) {
   const div = document.createElement('div');
@@ -55,6 +56,43 @@ function obtenerRutaFotoTecnico(ruta = '') {
   if (!rutaNormalizada) return '';
   if (/^https?:\/\//i.test(rutaNormalizada)) return rutaNormalizada;
   return `../../${rutaNormalizada.replace(/^\/+/, '')}`;
+}
+
+function formatearCOP(valor) {
+  const numero = Number(valor);
+  if (!Number.isFinite(numero) || numero < 0) return '$0 COP';
+  return `$${numero.toLocaleString('es-CO', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  })} COP`;
+}
+
+function formatearCalificacion(valor, totalResenas) {
+  if (valor === null || valor === undefined || String(valor).trim() === '') {
+    return 'Sin calificaciones';
+  }
+  const promedio = Number(valor);
+  const cantidad = Number(totalResenas) || 0;
+  if (cantidad <= 0 || !Number.isFinite(promedio)) return 'Sin calificaciones';
+  return `${promedio.toFixed(1)} / 5.0`;
+}
+
+function obtenerDatosUbicacion(item) {
+  const tieneUbicacion = Number(item.tiene_ubicacion_fisica) === 1;
+  const direccion = String(item.direccion_fisica || '').trim();
+  return { tieneUbicacion, direccion };
+}
+
+function obtenerExperiencia(item) {
+  const anosRaw = item.anos_experiencia;
+  if (anosRaw === null || anosRaw === undefined || String(anosRaw).trim() === '') {
+    return String(item.experiencia || '').trim() || 'Experiencia no especificada';
+  }
+  const anos = Number(anosRaw);
+  if (Number.isFinite(anos) && anos >= 0) {
+    return `${anos} ${anos === 1 ? 'año' : 'años'} exp.`;
+  }
+  return String(item.experiencia || '').trim() || 'Experiencia no especificada';
 }
 
 function aplicarModoColegaEnVista() {
@@ -242,19 +280,20 @@ function renderRecommendedServices(services = []) {
 
   grid.innerHTML = services.map(item => {
     const idTecnico = encodeURIComponent(item.id_tecnico || item.id);
-    const nombreTecnico = String(item.tecnico || '');
+    const nombreTecnico = String(item.nombre || item.tecnico || '');
+    const categoriaTecnico = String(item.categoria || item.especialidad || '');
     const fotoTecnico = obtenerRutaFotoTecnico(item.avatar);
-    const tieneTaller = Boolean(item.tiene_taller) && String(item.direccion_taller || '').trim() !== '';
+    const { tieneUbicacion, direccion } = obtenerDatosUbicacion(item);
     const cantidadResenas = Number(item.total_resenas) || 0;
-    const calificacion = Number(item.calificacion);
-    const calificacionHTML = cantidadResenas > 0 && Number.isFinite(calificacion)
-      ? `<span class="tech-profile-rating"><i class="bi bi-star-fill"></i> ${escaparHtmlChat(String(item.calificacion))} <span>(${cantidadResenas} ${cantidadResenas === 1 ? 'reseña' : 'reseñas'})</span></span>`
+    const textoCalificacion = formatearCalificacion(item.promedio_calificacion, cantidadResenas);
+    const calificacionHTML = textoCalificacion !== 'Sin calificaciones'
+      ? `<span class="tech-profile-rating"><i class="bi bi-star-fill"></i> ${escaparHtmlChat(textoCalificacion)} <span>(${cantidadResenas} ${cantidadResenas === 1 ? 'reseña' : 'reseñas'})</span></span>`
       : '<span class="tech-profile-rating tech-profile-rating--empty">Sin calificaciones</span>';
-    const ubicacionHTML = tieneTaller
+    const ubicacionHTML = tieneUbicacion
       ? `
         <div class="tech-profile-location">
           <span class="badge"><i class="bi bi-shop me-1"></i> Taller físico</span>
-          <span class="small">${escaparHtmlChat(item.direccion_taller)}</span>
+          ${direccion ? `<span class="small">${escaparHtmlChat(direccion)}</span>` : ''}
         </div>
       `
       : `
@@ -282,7 +321,6 @@ function renderRecommendedServices(services = []) {
         </a>
       `;
 
-    const tallerIcon = item.tiene_ubicacion_fisica ? 'bi-building text-info' : 'bi-house-door text-info';
     const notasHtml = item.notas_cobro
       ? `<div class="mt-2 pt-2 border-top border-secondary border-opacity-25 small" style="color: #cbd5e1; font-size: 0.75rem;">
            <i class="bi bi-file-earmark-text text-info me-1"></i>${escaparHtmlChat(item.notas_cobro)}
@@ -291,14 +329,14 @@ function renderRecommendedServices(services = []) {
 
     return `
       <div class="col-md-6 col-lg-4">
-        <article class="tc-card tech-profile-card ${obtenerClaseCategoria(item.especialidad)}">
+        <article class="tc-card tech-profile-card ${obtenerClaseCategoria(categoriaTecnico)}">
           <div class="d-flex align-items-center gap-3 mb-3">
             ${avatarHTML}
             <div class="flex-grow-1 min-w-0">
-              <span class="tech-tag">${escaparHtmlChat(item.especialidad || '')}</span>
+              <span class="tech-tag">${escaparHtmlChat(categoriaTecnico)}</span>
               <h3 class="h6 fw-bold mb-1 mt-2">${escaparHtmlChat(nombreTecnico)}</h3>
               ${calificacionHTML}
-              <div class="small text-secondary mt-1"><i class="bi bi-clock me-1"></i>${escaparHtmlChat(item.experiencia || 'Experiencia no especificada')}</div>
+              <div class="small text-secondary mt-1"><i class="bi bi-clock me-1"></i>${escaparHtmlChat(obtenerExperiencia(item))}</div>
             </div>
           </div>
           <div class="tech-profile-services small mb-3">
@@ -313,7 +351,7 @@ function renderRecommendedServices(services = []) {
           <div class="d-flex justify-content-between align-items-center gap-2">
             <div>
               <div class="tech-profile-price-label">VISITA DESDE</div>
-              <div class="fw-bold">${escaparHtmlChat(item.tarifa_visita || '$0 COP')}</div>
+              <div class="fw-bold">${escaparHtmlChat(formatearCOP(item.precio_base_visita))}</div>
             </div>
             <div class="d-flex align-items-center gap-2">
               ${accionCatalogo}
@@ -341,13 +379,13 @@ function aplicarFiltrosCatalogo() {
   const filteredServices = recommendedServices.filter(s => {
     const coincideCategoria =
       categoriaActiva === 'Todos' ||
-      (s.especialidad || '').toLowerCase() === categoriaActiva.toLowerCase();
+      (s.categoria || s.especialidad || '').toLowerCase() === categoriaActiva.toLowerCase();
     const coincideTexto =
       !term ||
-      (s.especialidad || '').toLowerCase().includes(term) ||
-      (s.tecnico || '').toLowerCase().includes(term) ||
+      (s.categoria || s.especialidad || '').toLowerCase().includes(term) ||
+      (s.nombre || s.tecnico || '').toLowerCase().includes(term) ||
       (s.descripcion || '').toLowerCase().includes(term) ||
-      (s.direccion_taller || '').toLowerCase().includes(term);
+      (s.direccion_fisica || '').toLowerCase().includes(term);
     return coincideCategoria && coincideTexto;
   });
 
@@ -385,7 +423,17 @@ function montarSeccionChatCliente() {
       <div class="row g-3">
         <div class="col-md-4">
           <div class="p-3 rounded-3 h-100" style="background-color: #111c33; border: 1px solid rgba(255,255,255,0.08);">
-            <div class="small fw-bold text-white mb-2">Conversaciones</div>
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+              <div class="small fw-bold text-white">Conversaciones</div>
+              <a href="cotizacion-rapida.html" class="btn btn-sm btn-outline-info rounded-pill px-2 py-1" title="Solicitar un servicio para iniciar un chat">
+                <i class="bi bi-plus-lg me-1"></i>Nuevo chat
+              </a>
+            </div>
+            <input type="search"
+                   id="buscadorConversacionesCliente"
+                   class="form-control form-control-sm mb-2"
+                   placeholder="Buscar técnico por nombre..."
+                   aria-label="Buscar técnico por nombre">
             <div id="listaConversacionesCliente" class="d-flex flex-column gap-2">
               <p class="small text-secondary mb-0">Cargando conversaciones...</p>
             </div>
@@ -428,6 +476,7 @@ function montarSeccionChatCliente() {
   document.getElementById('btnRecargarChatCliente')?.addEventListener('click', () => {
     cargarConversacionesChatCliente();
   });
+  document.getElementById('buscadorConversacionesCliente')?.addEventListener('input', renderizarListaConversacionesCliente);
 
   document.getElementById('formChatCliente')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -453,7 +502,7 @@ function montarSeccionChatCliente() {
       if (!data.success) throw new Error(data.message || 'No se pudo enviar el mensaje.');
 
       if (input) input.value = '';
-      await seleccionarConversacionChatCliente(solicitudChatActivaId);
+      await cargarConversacionesChatCliente();
     } catch (err) {
       const alerta = document.getElementById('alertaChatCliente');
       if (alerta) {
@@ -469,12 +518,25 @@ function renderizarListaConversacionesCliente() {
   const listaEl = document.getElementById('listaConversacionesCliente');
   if (!listaEl) return;
 
-  if (!conversacionesChatCliente.length) {
-    listaEl.innerHTML = `<p class="small text-secondary mb-0">No tienes solicitudes con chat activo.</p>`;
+  const normalizarTexto = texto => String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('es');
+  const buscador = document.getElementById('buscadorConversacionesCliente');
+  const termino = normalizarTexto(buscador?.value).trim();
+  const conversacionesVisibles = conversacionesChatCliente.filter(conv =>
+    normalizarTexto(conv.NombreTecnico).includes(termino)
+  );
+
+  if (!conversacionesVisibles.length) {
+    const mensaje = conversacionesChatCliente.length
+      ? 'No se encontraron técnicos con ese nombre.'
+      : 'No tienes conversaciones activas. Solicita un servicio para iniciar un chat.';
+    listaEl.innerHTML = `<p class="small text-secondary mb-0">${mensaje}</p>`;
     return;
   }
 
-  listaEl.innerHTML = conversacionesChatCliente.map(conv => {
+  listaEl.innerHTML = conversacionesVisibles.map(conv => {
     const activa = Number(conv.SolicitudId) === Number(solicitudChatActivaId);
     const estiloActiva = activa
       ? 'border-color: #00d2ff; background-color: rgba(0, 149, 255, 0.16);'
@@ -487,13 +549,18 @@ function renderizarListaConversacionesCliente() {
             <div class="fw-bold text-white small text-truncate">${escaparHtmlChat(conv.NombreTecnico)}</div>
             <div class="text-secondary text-truncate" style="font-size: 0.75rem;">${escaparHtmlChat(conv.DescripcionProblema)}</div>
           </div>
-          <span class="badge bg-info bg-opacity-25 text-info">#${Number(conv.SolicitudId)}</span>
+          <div class="d-flex align-items-center gap-1">
+            ${Number(conv.MensajesNoLeidos) > 0
+              ? `<span class="badge rounded-pill bg-danger" aria-label="${Number(conv.MensajesNoLeidos)} mensajes no leídos">${Number(conv.MensajesNoLeidos)}</span>`
+              : ''}
+            <span class="badge bg-info bg-opacity-25 text-info">#${Number(conv.SolicitudId)}</span>
+          </div>
         </div>
       </div>
     `;
   }).join('');
 
-  listaEl.querySelectorAll('[data-chat-solicitud]').forEach(item => {
+  listaEl.querySelectorAll('[data-chat-solicitud]:not(.d-none)').forEach(item => {
     item.addEventListener('click', () => {
       seleccionarConversacionChatCliente(Number(item.dataset.chatSolicitud));
     });
@@ -534,24 +601,27 @@ async function seleccionarConversacionChatCliente(solicitudId) {
       historialEl.innerHTML = `
         <p class="small text-secondary text-center my-auto py-4">Aún no hay mensajes en esta orden. Escribe el primero abajo.</p>
       `;
-      return;
+    } else {
+      historialEl.innerHTML = mensajes.map(msg => {
+        const esCliente = String(msg.RemitenteRol).toLowerCase() === 'cliente';
+        const alineacion = esCliente
+          ? 'align-self-end bg-primary text-white'
+          : 'align-self-start bg-dark border border-secondary text-light';
+
+        return `
+          <div class="p-3 rounded-3 ${alineacion}" style="max-width: 78%;">
+            <div class="small">${escaparHtmlChat(msg.Contenido)}</div>
+            <div class="text-end mt-1" style="font-size: 10px; opacity: 0.75;">${escaparHtmlChat(msg.FechaEnvio || '')}</div>
+          </div>
+        `;
+      }).join('');
+      historialEl.scrollTop = historialEl.scrollHeight;
     }
 
-    historialEl.innerHTML = mensajes.map(msg => {
-      const esCliente = String(msg.RemitenteRol).toLowerCase() === 'cliente';
-      const alineacion = esCliente
-        ? 'align-self-end bg-primary text-white'
-        : 'align-self-start bg-dark border border-secondary text-light';
-
-      return `
-        <div class="p-3 rounded-3 ${alineacion}" style="max-width: 78%;">
-          <div class="small">${escaparHtmlChat(msg.Contenido)}</div>
-          <div class="text-end mt-1" style="font-size: 10px; opacity: 0.75;">${escaparHtmlChat(msg.FechaEnvio || '')}</div>
-        </div>
-      `;
-    }).join('');
-
-    historialEl.scrollTop = historialEl.scrollHeight;
+    if (conv) {
+      conv.MensajesNoLeidos = 0;
+      renderizarListaConversacionesCliente();
+    }
   } catch (err) {
     if (historialEl) {
       historialEl.innerHTML = `<div class="alert alert-danger small mb-0">${escaparHtmlChat(err.message)}</div>`;
@@ -561,7 +631,8 @@ async function seleccionarConversacionChatCliente(solicitudId) {
 
 async function cargarConversacionesChatCliente() {
   const listaEl = document.getElementById('listaConversacionesCliente');
-  if (!listaEl) return;
+  if (!listaEl || cargandoConversacionesChatCliente) return;
+  cargandoConversacionesChatCliente = true;
 
   try {
     const res = await fetch(DASHBOARD_ENDPOINTS.messages, {
@@ -590,13 +661,15 @@ async function cargarConversacionesChatCliente() {
       if (tituloEl) tituloEl.textContent = 'Sin conversaciones disponibles';
       if (subtituloEl) subtituloEl.textContent = '';
       if (historialEl) {
-        historialEl.innerHTML = `<p class="small text-secondary text-center my-auto py-4">Aún no tienes solicitudes registradas para chatear con un técnico.</p>`;
+        historialEl.innerHTML = `<p class="small text-secondary text-center my-auto py-4">Aún no tienes chats activos. Solicita un servicio para iniciar una conversación con un técnico.</p>`;
       }
       if (inputEl) inputEl.disabled = true;
       if (btnEl) btnEl.disabled = true;
     }
   } catch (err) {
     listaEl.innerHTML = `<div class="alert alert-danger small mb-0">${escaparHtmlChat(err.message)}</div>`;
+  } finally {
+    cargandoConversacionesChatCliente = false;
   }
 }
 
@@ -680,16 +753,24 @@ window.handleViewTechProfile = function (techId) {
 
   const horaMinTxt = formatearCopFicha(tech.tarifa_hora_min) || 'No definida';
   const horaMaxTxt = formatearCopFicha(tech.tarifa_hora_max) || 'No definida';
+  const calificacionFicha = formatearCalificacion(
+    tech.promedio_calificacion,
+    tech.total_resenas
+  );
+  const modalidadFicha = Number(tech.tiene_ubicacion_fisica) === 1
+    ? 'Taller físico'
+    : 'Atención a domicilio';
+  const direccionFicha = String(tech.direccion_fisica || '').trim();
 
   if (bodyEl) {
     bodyEl.innerHTML = `
       <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
         <div>
-          <span class="tech-tag">${escaparHtmlChat(tech.especialidad || '')}</span>
-          <h4 class="fw-bold text-white mt-2 mb-1">${escaparHtmlChat(tech.tecnico || '')}</h4>
+          <span class="tech-tag">${escaparHtmlChat(tech.categoria || tech.especialidad || '')}</span>
+          <h4 class="fw-bold text-white mt-2 mb-1">${escaparHtmlChat(tech.nombre || tech.tecnico || '')}</h4>
           <div class="small text-secondary">
-            <span class="text-warning fw-semibold me-3">★ ${escaparHtmlChat(tech.calificacion || '5,0')} / 5.0</span>
-            <span class="me-3"><i class="bi bi-award text-info me-1"></i>${escaparHtmlChat(tech.experiencia || '')}</span>
+            <span class="text-warning fw-semibold me-3">★ ${escaparHtmlChat(calificacionFicha)}</span>
+            <span class="me-3"><i class="bi bi-award text-info me-1"></i>${escaparHtmlChat(obtenerExperiencia(tech))}</span>
             <span><i class="bi bi-geo-alt text-danger me-1"></i>${escaparHtmlChat(tech.ciudad || 'Duitama')}</span>
           </div>
         </div>
@@ -707,7 +788,7 @@ window.handleViewTechProfile = function (techId) {
         <div class="col-md-4">
           <div class="p-3 rounded-3 h-100" style="background-color: #111c33; border: 1px solid rgba(255,255,255,0.08);">
             <div class="text-secondary" style="font-size: 11px;">Tarifa Base de Visita</div>
-            <div class="fw-bold text-success fs-5">${escaparHtmlChat(tech.tarifa_visita || '$0 COP')}</div>
+            <div class="fw-bold text-success fs-5">${escaparHtmlChat(formatearCOP(tech.precio_base_visita))}</div>
           </div>
         </div>
         <div class="col-md-4">
@@ -726,7 +807,9 @@ window.handleViewTechProfile = function (techId) {
 
       <div class="p-3 rounded-3 mb-3" style="background-color: #111c33; border: 1px solid rgba(255,255,255,0.08);">
         <div class="small fw-bold text-info mb-1"><i class="bi bi-building me-1"></i>Modalidad y Taller Físico</div>
-        <div class="small text-white">${escaparHtmlChat(tech.taller || 'Atención a domicilio')}</div>
+        <div class="small text-white">${escaparHtmlChat(
+          direccionFicha ? `${modalidadFicha}: ${direccionFicha}` : modalidadFicha
+        )}</div>
       </div>
 
       <div class="p-3 rounded-3" style="background-color: #111c33; border: 1px solid rgba(255,255,255,0.08);">
@@ -828,4 +911,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   await verificarRolDesdeSesion();
   await loadDashboardData();
   await cargarConversacionesChatCliente();
+  window.setInterval(() => {
+    if (document.visibilityState === 'visible') cargarConversacionesChatCliente();
+  }, 15000);
 });

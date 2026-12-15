@@ -128,6 +128,8 @@ button:focus-visible {
 .tech-profile-card {
   position: relative;
   overflow: hidden;
+  height: 100%;
+  min-width: 0;
   border: 1px solid var(--tech-profile-border, rgba(100, 116, 139, 0.45)) !important;
   border-left: 3px solid var(--tech-profile-accent, #64748B) !important;
 }
@@ -139,6 +141,18 @@ button:focus-visible {
 
 .tech-profile-card .min-w-0 {
   min-width: 0;
+}
+
+.tech-profile-card h3,
+.tech-profile-card .tech-profile-services,
+.tech-profile-location,
+.tech-profile-location .small {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.tech-profile-card .d-flex.justify-content-between {
+  flex-wrap: wrap;
 }
 
 .tech-profile-card--plomeria {
@@ -206,6 +220,24 @@ button:focus-visible {
   color: #86EFAC;
   font-size: 0.68rem;
   font-weight: 600;
+}
+
+@media (max-width: 575.98px) {
+  .tech-profile-card {
+    padding: 1rem !important;
+  }
+
+  .tech-profile-card .d-flex.align-items-center.gap-3 {
+    align-items: flex-start !important;
+  }
+
+  .tech-profile-card .d-flex.justify-content-between {
+    align-items: flex-start !important;
+  }
+
+  .tech-profile-card .d-flex.align-items-center.gap-2 {
+    flex-wrap: wrap;
+  }
 }
 
 .tech-profile-rating {

@@ -129,8 +129,14 @@ function logout(): void {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         responderJson(['ok' => false, 'mensaje' => 'Método no permitido'], 405);
     }
+
+    $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    if (!validarSolicitudLogout($token !== '' ? $token : null)) {
+        responderJson(['ok' => false, 'mensaje' => 'Solicitud de cierre de sesión inválida'], 403);
+    }
+
     cerrarSesionActual();
-    responderJson(['ok' => true]);
+    responderJson(['ok' => true, 'mensaje' => 'Sesión cerrada correctamente']);
 }
 
 function sesion(): void {
@@ -138,7 +144,12 @@ function sesion(): void {
     if (!$u) {
         responderJson(['ok' => false]);
     }
-    responderJson(['ok' => true, 'usuario' => $u, 'redirect' => RUTAS_POR_ROL[$u['rol']]]);
+    responderJson([
+        'ok' => true,
+        'usuario' => $u,
+        'redirect' => RUTAS_POR_ROL[$u['rol']],
+        'csrf_token' => generarTokenCsrf(),
+    ]);
 }
 
 function formatearPerfilUsuario(array $u): array {
