@@ -1,0 +1,44 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const root = path.resolve(__dirname, '..');
+const leer = (ruta) => fs.readFileSync(path.join(root, ruta), 'utf8');
+
+test('logout usa POST, token antiforgery y reemplaza el historial', () => {
+  const guard = leer('assets/js/auth/guard.js');
+  assert.match(guard, /method:\s*'POST'/);
+  assert.match(guard, /X-CSRF-Token/);
+  assert.match(guard, /location\.replace/);
+  assert.match(guard, /event\.persisted/);
+});
+
+test('login muestra confirmación después del logout', () => {
+  const login = leer('assets/js/auth/login.js');
+  assert.match(login, /params\.get\('logout'\)\s*===\s*'1'/);
+  assert.match(login, /Sesión cerrada correctamente/);
+});
+
+test('roles tienen opción de logout y rutas protegidas', () => {
+  const paginas = [
+    'vistas/cliente/dashboardCliente.html',
+    'vistas/tecnico/panel_technician.html',
+    'vistas/admin/dashboard.html',
+    'vistas/admin/reportes.html',
+    'vistas/admin/tecnicos.html',
+    'vistas/admin/Clientes.html',
+  ];
+
+  for (const pagina of paginas) {
+    const html = leer(pagina);
+    assert.match(html, /guard\.js[^>]*data-rol=/, pagina);
+    assert.match(html, /window\.cerrarSesion/, pagina);
+  }
+});
+
+test('logout elimina cookie y sesión del servidor', () => {
+  const guard = leer('backend/middleware/guard.php');
+  assert.match(guard, /setcookie\(/);
+  assert.match(guard, /session_destroy\(\)/);
+});

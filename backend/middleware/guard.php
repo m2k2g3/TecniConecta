@@ -35,6 +35,24 @@ function cerrarSesionActual(): void {
     }
 }
 
+function generarTokenCsrf(): string {
+    iniciarSesionSegura();
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return (string)$_SESSION['csrf_token'];
+}
+
+function validarSolicitudLogout(?string $token): bool {
+    iniciarSesionSegura();
+    if (empty($_SESSION['usuario'])) {
+        return true;
+    }
+
+    $esperado = (string)($_SESSION['csrf_token'] ?? '');
+    return $esperado !== '' && $token !== null && hash_equals($esperado, $token);
+}
+
 function responderJson(array $datos, int $codigo = 200): void {
     http_response_code($codigo);
     header('Content-Type: application/json; charset=utf-8');
