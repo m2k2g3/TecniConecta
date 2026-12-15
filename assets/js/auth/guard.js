@@ -57,25 +57,48 @@ document.documentElement.style.visibility = '';
     if (event.persisted) validarSesion();
   });
 
+  let cerrandoSesion = false;
   window.cerrarSesion = async () => {
-    let ok = false;
+    if (cerrandoSesion) return;
+    cerrandoSesion = true;
+
     try {
+      const sesionRespuesta = await fetch(`${api}?accion=sesion`, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      const sesion = await sesionRespuesta.json();
+      if (!sesionRespuesta.ok) {
+        throw new Error(sesion.mensaje || 'No se pudo validar la sesión.');
+      }
+      if (!sesion.ok) {
+        limpiarAlmacenamientoTemporal();
+        location.replace(login);
+        return;
+      }
+
+      csrfToken = sesion.csrf_token || '';
+      if (!csrfToken) {
+        throw new Error('No se pudo validar la solicitud de cierre de sesión.');
+      }
+
       const respuesta = await fetch(`${api}?accion=logout`, {
         method: 'POST',
         credentials: 'same-origin',
         cache: 'no-store',
-        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
+        headers: { 'X-CSRF-Token': csrfToken },
       });
       const datos = await respuesta.json();
-      ok = respuesta.ok && datos.ok === true;
-      if (!ok) {
-        console.error(datos.mensaje || 'No se pudo cerrar la sesión.');
+      if (!respuesta.ok || datos.ok !== true) {
+        throw new Error(datos.mensaje || 'No se pudo cerrar la sesión.');
       }
+
+      limpiarAlmacenamientoTemporal();
+      location.replace(`${login}?logout=1`);
     } catch (e) {
       console.error('Error al cerrar sesión:', e);
-    } finally {
-      limpiarAlmacenamientoTemporal();
+      cerrandoSesion = false;
+      alert(e.message || 'No se pudo cerrar la sesión. Inténtalo de nuevo.');
     }
-    location.replace(ok ? `${login}?logout=1` : login);
   };
 })();
