@@ -26,6 +26,9 @@ function mostrarError(texto) {
   if (params.get('cuenta_eliminada') === '1') {
     mostrarAlerta('Tu cuenta y datos personales han sido eliminados permanentemente.', 'success');
   }
+  if (params.get('logout') === '1') {
+    mostrarAlerta('Sesión cerrada correctamente.', 'success');
+  }
 })();
 
 function cargando(activo) {

@@ -4,6 +4,7 @@
   const api     = new URL('../../../backend/controllers/AuthController.php', script ? script.src : window.location.href).href;
   const raiz    = new URL('../../../', script ? script.src : window.location.href).href;
   const login   = raiz + 'vistas/login.html';
+  let csrfToken = '';
 
   document.documentElement.style.visibility = 'hidden'; // Evita parpadeo antes de validar rol
   [
@@ -41,6 +42,7 @@
         return;
       }
       window.usuarioActual = d.usuario;
+      csrfToken = d.csrf_token || '';
       document.documentElement.style.visibility = '';
     } catch {
       limpiarAlmacenamientoTemporal();
@@ -54,17 +56,24 @@
   });
 
   window.cerrarSesion = async () => {
+    let ok = false;
     try {
-      await fetch(`${api}?accion=logout`, {
+      const respuesta = await fetch(`${api}?accion=logout`, {
         method: 'POST',
         credentials: 'same-origin',
         cache: 'no-store',
+        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
       });
+      const datos = await respuesta.json();
+      ok = respuesta.ok && datos.ok === true;
+      if (!ok) {
+        console.error(datos.mensaje || 'No se pudo cerrar la sesión.');
+      }
     } catch (e) {
       console.error('Error al cerrar sesión:', e);
     } finally {
       limpiarAlmacenamientoTemporal();
     }
-    location.replace(login);
+    location.replace(ok ? `${login}?logout=1` : login);
   };
 })();
