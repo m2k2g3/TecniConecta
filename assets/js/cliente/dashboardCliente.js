@@ -25,10 +25,20 @@ function escaparHtmlChat(texto) {
 function resolverAvatarCliente(urlFoto) {
   const ruta = String(urlFoto || '').trim();
   if (!ruta) return '';
-  if (/^(https?:|data:|blob:)/.test(ruta)) return ruta;
-  if (ruta.startsWith('/')) return ruta;
-  const base = new URL('../../', window.location.href);
-  return new URL(ruta, base).href + (ruta.includes('?') ? '&' : '?') + 'v=' + Date.now();
+  let url;
+  if (/^(https?:|data:|blob:)/i.test(ruta)) {
+    url = new URL(ruta);
+  } else if (ruta.startsWith('/')) {
+    url = new URL(ruta, window.location.origin);
+  } else if (/^(\.\.\/|\.\/)/.test(ruta)) {
+    url = new URL(ruta, window.location.href);
+  } else {
+    url = new URL(ruta, new URL('../../', window.location.href));
+  }
+  if (!/^data:|^blob:/i.test(url.protocol)) {
+    url.searchParams.set('v', String(Date.now()));
+  }
+  return url.href;
 }
 
 function crearInsigniaColegaHTML() {
@@ -179,29 +189,7 @@ function renderUserInfo(user) {
   const navUserName = document.querySelector('.user-pill span');
   if (navUserName && user.nombre) navUserName.textContent = user.nombre;
 
-  const avatarCircle = document.querySelector('.avatar-circle');
-  if (avatarCircle) {
-    const initials = getInitials(user.nombre);
-    const rutaFoto = resolverAvatarCliente(user.fotoPerfil);
-    const status = avatarCircle.querySelector('.avatar-status');
-    avatarCircle.replaceChildren();
-
-    if (rutaFoto) {
-      const img = document.createElement('img');
-      img.className = 'avatar-client-photo';
-      img.alt = user.nombre || 'Foto de perfil';
-      img.src = rutaFoto;
-      avatarCircle.dataset.initials = initials;
-      avatarCircle.appendChild(img);
-    } else {
-      avatarCircle.appendChild(document.createTextNode(initials));
-    }
-
-    if (status) {
-      status.style.display = '';
-      avatarCircle.appendChild(status);
-    }
-  }
+  actualizarAvatarDashboard(user.nombre, user.fotoPerfil);
 
   const welcomeTitle = document.querySelector('.welcome-banner h1');
   if (welcomeTitle && user.nombre) {
@@ -220,6 +208,49 @@ function renderUserInfo(user) {
 
   if (esTecnicoLogueado) {
     aplicarModoColegaEnVista();
+  }
+}
+
+function actualizarAvatarDashboard(nombre, urlFoto) {
+  const avatarCircle = document.querySelector('.avatar-circle');
+  if (avatarCircle) {
+    const initials = getInitials(nombre);
+    const rutaFoto = resolverAvatarCliente(urlFoto);
+    let img = avatarCircle.querySelector('img.avatar-client-photo');
+
+    if (rutaFoto) {
+      if (!img) {
+        img = document.createElement('img');
+        img.className = 'avatar-client-photo';
+        avatarCircle.insertBefore(img, avatarCircle.querySelector('.avatar-status') || null);
+      }
+      img.alt = `Foto de perfil de ${nombre || 'cliente'}`;
+      img.onerror = () => {
+        img.remove();
+        Array.from(avatarCircle.childNodes)
+          .filter(node => node.nodeType === Node.TEXT_NODE)
+          .forEach(node => node.remove());
+        avatarCircle.insertBefore(
+          document.createTextNode(initials),
+          avatarCircle.querySelector('.avatar-status') || null
+        );
+      };
+      Array.from(avatarCircle.childNodes)
+        .filter(node => node.nodeType === Node.TEXT_NODE)
+        .forEach(node => node.remove());
+      img.src = rutaFoto;
+      const status = avatarCircle.querySelector('.avatar-status');
+      avatarCircle.insertBefore(img, status || null);
+      avatarCircle.dataset.initials = initials;
+      if (status) status.style.display = '';
+    } else {
+      if (img) img.remove();
+      Array.from(avatarCircle.childNodes)
+        .filter(node => node.nodeType === Node.TEXT_NODE)
+        .forEach(node => node.remove());
+      const status = avatarCircle.querySelector('.avatar-status');
+      avatarCircle.insertBefore(document.createTextNode(initials), status || null);
+    }
   }
 }
 
@@ -884,6 +915,7 @@ async function loadDashboardData() {
   try {
     const response = await fetch(DASHBOARD_ENDPOINTS.summary, {
       credentials: 'same-origin',
+      cache: 'no-store',
       headers: { 'Accept': 'application/json' }
     });
 
@@ -914,6 +946,12 @@ async function loadDashboardData() {
     }
   }
 }
+
+window.addEventListener('storage', event => {
+  if (event.key !== 'tecni_avatar_url' || !event.newValue) return;
+  const navUserName = document.querySelector('.user-pill span');
+  actualizarAvatarDashboard(navUserName?.textContent || '', event.newValue);
+});
 
 document.addEventListener('DOMContentLoaded', async () => {
   montarSeccionChatCliente();
