@@ -498,6 +498,11 @@ function montarSeccionChatCliente() {
   `;
 
   main.appendChild(seccion);
+  if (window.location.hash === '#seccionChatCliente') {
+    window.requestAnimationFrame(() => {
+      seccion.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
 
   document.getElementById('btnRecargarChatCliente')?.addEventListener('click', () => {
     cargarConversacionesChatCliente();
@@ -697,23 +702,6 @@ async function cargarConversacionesChatCliente() {
   } finally {
     cargandoConversacionesChatCliente = false;
   }
-}
-
-function enlazarBotonesMensajesDashboard() {
-  const elementos = document.querySelectorAll('a, button');
-  elementos.forEach(el => {
-    const texto = (el.textContent || '').trim().toLowerCase();
-    if (texto === 'mensajes' || texto.includes('abrir chat')) {
-      el.addEventListener('click', (e) => {
-        const seccion = document.getElementById('seccionChatCliente');
-        if (seccion) {
-          e.preventDefault();
-          seccion.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          document.getElementById('inputChatCliente')?.focus();
-        }
-      });
-    }
-  });
 }
 
 window.handleRequestDetail = async function (requestId) {
@@ -932,7 +920,6 @@ async function loadDashboardData() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   montarSeccionChatCliente();
-  enlazarBotonesMensajesDashboard();
   setupServiceSearch();
   await verificarRolDesdeSesion();
   await loadDashboardData();
