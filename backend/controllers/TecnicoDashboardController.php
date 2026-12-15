@@ -104,6 +104,7 @@ class TecnicoDashboardController {
                     RemitenteRol VARCHAR(20) NOT NULL,
                     Contenido TEXT NOT NULL,
                     FechaEnvio DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    Leido TINYINT(1) NOT NULL DEFAULT 0,
                     INDEX idx_solicitud (SolicitudId)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
             );
