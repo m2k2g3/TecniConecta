@@ -2,6 +2,7 @@ const API_MENSAJES = '../../backend/controllers/MensajesTecnicoController.php';
 
 let conversacionesCache = [];
 let solicitudActivaId = null;
+let refrescandoConversaciones = false;
 
 function escaparHTML(texto) {
     const div = document.createElement('div');
@@ -45,7 +46,8 @@ async function cargarBarraNavegacionMensajes() {
 
 async function cargarConversaciones() {
     const listaEl = document.getElementById('listaConversaciones');
-    if (!listaEl) return;
+    if (!listaEl || refrescandoConversaciones) return;
+    refrescandoConversaciones = true;
 
     try {
         const res = await fetch(API_MENSAJES, {
@@ -83,6 +85,8 @@ async function cargarConversaciones() {
         }
     } catch (err) {
         listaEl.innerHTML = `<div class="alert alert-danger small mb-0">${escaparHTML(err.message)}</div>`;
+    } finally {
+        refrescandoConversaciones = false;
     }
 }
 
@@ -90,12 +94,25 @@ function renderizarConversaciones() {
     const listaEl = document.getElementById('listaConversaciones');
     if (!listaEl) return;
 
-    if (!conversacionesCache.length) {
-        listaEl.innerHTML = `<p class="text-secondary small mb-0">No tienes conversaciones asignadas.</p>`;
+    const normalizarTexto = texto => String(texto || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLocaleLowerCase('es');
+    const buscador = document.getElementById('buscadorConversaciones');
+    const termino = normalizarTexto(buscador?.value).trim();
+    const conversacionesVisibles = conversacionesCache.filter(conv =>
+        normalizarTexto(conv.NombreCliente).includes(termino)
+    );
+
+    if (!conversacionesVisibles.length) {
+        const mensaje = conversacionesCache.length
+            ? 'No se encontraron clientes con ese nombre.'
+            : 'No tienes solicitudes activas ni chats con clientes.';
+        listaEl.innerHTML = `<p class="text-secondary small mb-0">${mensaje}</p>`;
         return;
     }
 
-    listaEl.innerHTML = conversacionesCache.map(conv => {
+    listaEl.innerHTML = conversacionesVisibles.map(conv => {
         const activa = Number(conv.SolicitudId) === Number(solicitudActivaId) ? 'activa' : '';
         return `
             <div class="conversacion-item p-3 ${activa}" data-solicitud-id="${Number(conv.SolicitudId)}">
@@ -104,7 +121,12 @@ function renderizarConversaciones() {
                         <strong class="text-white small d-block">${escaparHTML(conv.NombreCliente)}</strong>
                         <span class="text-secondary small d-block">${escaparHTML(conv.DescripcionProblema)}</span>
                     </div>
-                    <span class="badge bg-info bg-opacity-25 text-info">#${Number(conv.SolicitudId)}</span>
+                    <div class="d-flex align-items-center gap-1">
+                        ${Number(conv.MensajesNoLeidos) > 0
+                            ? `<span class="badge rounded-pill bg-danger" aria-label="${Number(conv.MensajesNoLeidos)} mensajes no leídos">${Number(conv.MensajesNoLeidos)}</span>`
+                            : ''}
+                        <span class="badge bg-info bg-opacity-25 text-info">#${Number(conv.SolicitudId)}</span>
+                    </div>
                 </div>
             </div>
         `;
@@ -147,6 +169,10 @@ async function seleccionarConversacion(solicitudId) {
         if (!data.success) throw new Error(data.message);
 
         const mensajes = data.mensajes || [];
+        if (conv) {
+            conv.MensajesNoLeidos = 0;
+            renderizarConversaciones();
+        }
         if (!mensajes.length) {
             historialEl.innerHTML = `
                 <p class="text-secondary small text-center my-auto py-4">Aún no hay mensajes en esta orden. Escribe el primero abajo.</p>
@@ -199,7 +225,7 @@ function configurarEnvioMensaje() {
             if (!data.success) throw new Error(data.message);
 
             input.value = '';
-            await seleccionarConversacion(solicitudActivaId);
+            await cargarConversaciones();
         } catch (err) {
             mostrarAlertaMensajes(err.message, 'error');
         } finally {
@@ -211,5 +237,9 @@ function configurarEnvioMensaje() {
 document.addEventListener('DOMContentLoaded', async () => {
     await cargarBarraNavegacionMensajes();
     configurarEnvioMensaje();
+    document.getElementById('buscadorConversaciones')?.addEventListener('input', renderizarConversaciones);
     await cargarConversaciones();
+    window.setInterval(() => {
+        if (document.visibilityState === 'visible') cargarConversaciones();
+    }, 15000);
 });

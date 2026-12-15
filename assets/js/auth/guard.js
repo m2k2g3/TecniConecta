@@ -41,9 +41,11 @@
         location.replace(raiz + d.redirect);
         return;
       }
-      window.usuarioActual = d.usuario;
-      csrfToken = d.csrf_token || '';
-      document.documentElement.style.visibility = '';
+    window.usuarioActual = d.usuario;
+csrfToken = d.csrf_token || '';
+// Avisa a otros scripts (p. ej. admin-layout.js) que ya se conoce al usuario
+document.dispatchEvent(new CustomEvent('usuario:listo', { detail: d.usuario }));
+document.documentElement.style.visibility = '';
     } catch {
       limpiarAlmacenamientoTemporal();
       location.replace(login);
