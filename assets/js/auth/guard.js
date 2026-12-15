@@ -41,6 +41,8 @@
         return;
       }
       window.usuarioActual = d.usuario;
+      // Avisa a otros scripts (p. ej. admin-layout.js) que ya se conoce al usuario
+      document.dispatchEvent(new CustomEvent('usuario:listo', { detail: d.usuario }));
       document.documentElement.style.visibility = '';
     } catch {
       limpiarAlmacenamientoTemporal();
