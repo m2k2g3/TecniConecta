@@ -59,7 +59,7 @@ test('mantiene enlaces de cliente y marca la vista actual de forma accesible', (
       new RegExp(`data-nav="${activePage}"[^>]*aria-current="page"`)
     );
     assert.match(html, /href="mis-solicitudes\.html"/);
-    assert.match(html, /href="dashboardCliente\.html#seccionChatCliente"/);
+    assert.doesNotMatch(html, />\s*Mensajes/);
     assert.match(html, /id="subnavNotifCount"/);
     assert.match(html, /aria-label="Navegación de cliente"/);
   }

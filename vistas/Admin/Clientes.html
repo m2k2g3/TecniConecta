@@ -211,17 +211,32 @@ body {
     <div id="clientsError" aria-live="polite"></div>
 
     <form id="searchForm" class="filter-bar mb-4">
-      <div class="row g-3 align-items-center">
-        <div class="col-md-9">
+      <div class="row g-3 align-items-end">
+        <div class="col-lg-3 col-md-6">
           <div class="input-group">
             <span class="input-group-text form-dark border-end-0"><i class="bi bi-search text-white-50"></i></span>
             <input id="searchInput" type="search" class="form-control form-dark border-start-0"
-                   placeholder="Buscar por nombre, correo, teléfono, ciudad o dirección...">
+                   placeholder="Buscar nombre, correo, teléfono...">
           </div>
         </div>
-        <div class="col-md-3 d-flex gap-2">
-          <button type="submit" class="btn btn-primary w-100 rounded-pill">Buscar Cliente</button>
-          <button id="resetBtn" type="button" class="btn btn-outline-secondary rounded-pill d-none" title="Limpiar filtro">
+        <div class="col-lg-2 col-md-4">
+          <label for="clientNameFilter" class="form-label small mb-1">Nombre</label>
+          <input id="clientNameFilter" type="search" class="form-control form-dark" placeholder="Filtrar nombre">
+        </div>
+        <div class="col-lg-2 col-md-4">
+          <label for="clientEmailFilter" class="form-label small mb-1">Correo</label>
+          <input id="clientEmailFilter" type="search" class="form-control form-dark" placeholder="Filtrar correo">
+        </div>
+        <div class="col-lg-2 col-md-4">
+          <label for="clientCityFilter" class="form-label small mb-1">Ciudad</label>
+          <input id="clientCityFilter" type="search" class="form-control form-dark" placeholder="Filtrar ciudad">
+        </div>
+        <div class="col-lg-3 col-md-12 d-flex gap-2">
+          <button type="submit" class="btn btn-primary flex-grow-1 rounded-pill">Buscar</button>
+          <a id="exportClientsBtn" class="btn btn-outline-info rounded-pill text-nowrap" href="../../backend/controllers/AdminClientesController.php?action=exportar">
+            <i class="bi bi-download me-1"></i>Exportar CSV
+          </a>
+          <button id="resetBtn" type="button" class="btn btn-outline-secondary rounded-pill" title="Limpiar filtros">
             <i class="bi bi-arrow-counterclockwise"></i>
           </button>
         </div>
@@ -238,12 +253,13 @@ body {
               <th>Ubicación</th>
               <th>Fecha Registro</th>
               <th>Solicitudes</th>
+              <th>Validación</th>
               <th>Estado</th>
               <th>Acciones</th>
             </tr>
           </thead>
           <tbody id="clientsTableBody">
-            <tr><td colspan="7" class="text-center py-5 text-white-50">Cargando clientes...</td></tr>
+            <tr><td colspan="8" class="text-center py-5 text-white-50">Cargando clientes...</td></tr>
           </tbody>
         </table>
       </div>
@@ -252,9 +268,31 @@ body {
         <p>No se encontraron clientes con el criterio de búsqueda.</p>
         <button id="showAllBtn" type="button" class="btn btn-sm btn-outline-light rounded-pill">Ver todos los clientes</button>
       </div>
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 px-2 pt-3">
+        <span id="clientsPageSummary" class="small text-white-50"></span>
+        <nav aria-label="Paginación de clientes">
+          <ul id="clientsPagination" class="pagination pagination-sm mb-0"></ul>
+        </nav>
+      </div>
     </section>
   </main>
 
+  <div class="modal fade" id="clientDetailModal" tabindex="-1" aria-labelledby="clientDetailTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content bg-dark border border-info border-opacity-25 text-white">
+        <div class="modal-header border-secondary">
+          <div>
+            <h2 class="modal-title fs-5 fw-bold" id="clientDetailTitle">Detalle del cliente</h2>
+            <p class="small text-white-50 mb-0" id="clientDetailSubtitle"></p>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body" id="clientDetailBody">
+          <div class="text-center py-4"><span class="spinner-border text-info"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
   <footer class="footer-tc text-center" style="color: #94a3b8; font-size: 0.82rem;">
     <div class="container">
       © 2026 <strong class="text-white">TecniConecta</strong> · Panel Administrativo de Supervisión y Métricas Globales.
@@ -263,7 +301,7 @@ body {
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="../../assets/js/Admin/admin-layout.js?v=20261215"></script>
-  <script src="../../assets/js/Admin/clientes.js"></script>
+  <script src="../../assets/js/Admin/clientes.js?v=20261215-client-management"></script>
 <script src="../../assets/js/universal-footer.js"></script>
 </body>
 </html>
