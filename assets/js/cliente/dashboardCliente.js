@@ -183,26 +183,23 @@ function renderUserInfo(user) {
   if (avatarCircle) {
     const initials = getInitials(user.nombre);
     const rutaFoto = resolverAvatarCliente(user.fotoPerfil);
-    let img = avatarCircle.querySelector('img.avatar-client-photo');
+    const status = avatarCircle.querySelector('.avatar-status');
+    avatarCircle.replaceChildren();
 
     if (rutaFoto) {
-      if (!img) {
-        img = document.createElement('img');
-        img.className = 'avatar-client-photo';
-        img.alt = user.nombre || 'Foto de perfil';
-        avatarCircle.insertBefore(img, avatarCircle.firstChild);
-      }
+      const img = document.createElement('img');
+      img.className = 'avatar-client-photo';
+      img.alt = user.nombre || 'Foto de perfil';
       img.src = rutaFoto;
       avatarCircle.dataset.initials = initials;
-      const status = avatarCircle.querySelector('.avatar-status');
-      if (status) status.style.display = '';
+      avatarCircle.appendChild(img);
     } else {
-      if (img) img.remove();
-      if (!avatarCircle.firstChild || avatarCircle.firstChild.nodeType !== Node.TEXT_NODE) {
-        avatarCircle.insertAdjacentText('afterbegin', initials);
-      } else {
-        avatarCircle.firstChild.textContent = initials;
-      }
+      avatarCircle.appendChild(document.createTextNode(initials));
+    }
+
+    if (status) {
+      status.style.display = '';
+      avatarCircle.appendChild(status);
     }
   }
 
