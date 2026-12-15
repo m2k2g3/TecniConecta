@@ -1,0 +1,29 @@
+html,
+body {
+  min-height: 100vh;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+.universal-footer-tc {
+  width: 100%;
+  min-height: 52px;
+  margin-top: auto !important;
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: #091222;
+  border-top: 1px solid rgba(0, 210, 255, 0.14);
+  color: #94a3b8;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.universal-footer-tc strong {
+  color: #ffffff;
+}

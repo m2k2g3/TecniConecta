@@ -22,6 +22,15 @@ function escaparHtmlChat(texto) {
   return div.innerHTML;
 }
 
+function resolverAvatarCliente(urlFoto) {
+  const ruta = String(urlFoto || '').trim();
+  if (!ruta) return '';
+  if (/^(https?:|data:|blob:)/.test(ruta)) return ruta;
+  if (ruta.startsWith('/')) return ruta;
+  const base = new URL('../../', window.location.href);
+  return new URL(ruta, base).href + (ruta.includes('?') ? '&' : '?') + 'v=' + Date.now();
+}
+
 function crearInsigniaColegaHTML() {
   return `
     <span class="badge-colega" title="Técnico acreditado: las cotizaciones entre colegas están deshabilitadas">
@@ -171,12 +180,29 @@ function renderUserInfo(user) {
   if (navUserName && user.nombre) navUserName.textContent = user.nombre;
 
   const avatarCircle = document.querySelector('.avatar-circle');
-  if (avatarCircle && user.nombre) {
+  if (avatarCircle) {
     const initials = getInitials(user.nombre);
-    if (avatarCircle.childNodes.length > 0 && avatarCircle.childNodes[0].nodeType === Node.TEXT_NODE) {
-      avatarCircle.childNodes[0].textContent = initials;
+    const rutaFoto = resolverAvatarCliente(user.fotoPerfil);
+    let img = avatarCircle.querySelector('img.avatar-client-photo');
+
+    if (rutaFoto) {
+      if (!img) {
+        img = document.createElement('img');
+        img.className = 'avatar-client-photo';
+        img.alt = user.nombre || 'Foto de perfil';
+        avatarCircle.insertBefore(img, avatarCircle.firstChild);
+      }
+      img.src = rutaFoto;
+      avatarCircle.dataset.initials = initials;
+      const status = avatarCircle.querySelector('.avatar-status');
+      if (status) status.style.display = '';
     } else {
-      avatarCircle.insertAdjacentText('afterbegin', initials);
+      if (img) img.remove();
+      if (!avatarCircle.firstChild || avatarCircle.firstChild.nodeType !== Node.TEXT_NODE) {
+        avatarCircle.insertAdjacentText('afterbegin', initials);
+      } else {
+        avatarCircle.firstChild.textContent = initials;
+      }
     }
   }
 

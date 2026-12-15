@@ -480,7 +480,6 @@ function renderRequests() {
               <div class="budget-amount">${escapeHtml(req.presupuesto || '$0 COP')}</div>
             </div>
             <div class="d-flex flex-wrap justify-content-md-end gap-2">
-              <a href="dashboardCliente.html#seccionChatCliente" class="btn btn-chat-outline"><i class="bi bi-chat-dots me-1"></i>Chatear</a>
               ${renderActionButton(req)}
             </div>
           </div>

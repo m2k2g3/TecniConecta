@@ -141,10 +141,10 @@ document.addEventListener('DOMContentLoaded', () => {
     function resolverRutaFoto(urlFoto) {
         const ruta = (urlFoto || '').trim();
         if (!ruta) return '';
-        if (/^(https?:|data:|\/|\.\.\/)/.test(ruta)) {
-            return ruta;
+        if (/^(https?:|data:|blob:|\/|\.\.\/)/.test(ruta)) {
+          return `${ruta}${ruta.includes('?') ? '&' : '?'}v=${Date.now()}`;
         }
-        return `../../${ruta}`;
+        return `../../${ruta}?v=${Date.now()}`;
     }
 
     function actualizarAvatarUI(nombre, urlFoto) {
@@ -188,6 +188,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            const vistaPrevia = URL.createObjectURL(file);
+            avatarImg.src = vistaPrevia;
+            avatarImg.classList.remove('d-none');
+            avatarPlaceholder.classList.add('d-none');
+
             const formData = new FormData();
             formData.append('foto', file);
 
@@ -210,11 +215,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (usuarioActual) {
                     usuarioActual.fotoPerfil = data.fotoPerfil || '';
                     actualizarAvatarUI(usuarioActual.nombre, usuarioActual.fotoPerfil);
+                    try {
+                        localStorage.setItem('tecni_avatar_url', usuarioActual.fotoPerfil);
+                    } catch {}
+                    window.dispatchEvent(new CustomEvent('perfil:avatar-actualizado', {
+                        detail: { fotoPerfil: usuarioActual.fotoPerfil }
+                    }));
                 }
                 mostrarAlerta(data.mensaje || '¡Fotografía de perfil actualizada con éxito!', 'success');
             } catch {
                 mostrarAlerta('Error de conexión al subir la fotografía.', 'danger');
             } finally {
+                URL.revokeObjectURL(vistaPrevia);
                 inputAvatar.value = '';
             }
         });

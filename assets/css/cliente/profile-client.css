@@ -5,7 +5,90 @@ body {
     min-height: 100vh;
 }
 
+.container.py-4.py-lg-5 {
+    padding-top: 1.5rem !important;
+}
+
+.container.py-4.py-lg-5 > .subnav-container {
+    margin-top: 0 !important;
+}
+
+.container.py-4.py-lg-5 > .subnav-container + .d-flex {
+    margin-top: 1.5rem !important;
+}
+
 /* Navbar */
+.navbar-top {
+    background-color: #091122;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 0.75rem 2rem;
+}
+
+.brand-logo {
+    font-weight: 700;
+    font-size: 1.25rem;
+    color: #fff;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.brand-logo span {
+    color: #00d2ff;
+}
+
+.brand-icon-glow {
+    color: #0095ff;
+    filter: drop-shadow(0 0 8px rgba(0, 149, 255, 0.7));
+    font-size: 1.4rem;
+}
+
+.nav-top-link {
+    color: #8b9bb4;
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.45rem 0.9rem;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.nav-top-link:hover {
+    color: #fff;
+}
+
+.notif-btn {
+    position: relative;
+    background-color: #111c33;
+    border: 1px solid rgba(0, 210, 255, 0.4);
+    color: #fbbf24;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
+.notif-badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    background-color: #ef4444;
+    color: white;
+    font-size: 0.65rem;
+    font-weight: 700;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .navbar-tecni {
     background-color: #111c33;
     border-bottom: 1px solid #1e2e4f;
