@@ -334,8 +334,15 @@
       color: #38bdf8;
     }
   </style>
+  <link rel="stylesheet" href="../../assets/css/tecni-theme.css">
+  <link rel="stylesheet" href="../../assets/css/admin-nav.css">
 </head>
 <body>
+<<<<<<< HEAD
+  <div id="adminHeader"></div>
+  <main class="container-xl py-4">
+    <div id="adminNavContainer"></div>
+=======
 
   <!-- NAVBAR PRINCIPAL -->
   <nav class="navbar-top d-flex align-items-center justify-content-between">
@@ -379,9 +386,10 @@
         <i class="bi bi-shield-shaded me-1"></i> Modo Administrador
       </div>
     </div>
+>>>>>>> f68f3d54c55ffe03879679003fd55d7bd48b321c
 
     <!-- ENCABEZADO -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-4 mb-3">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
       <div>
         <h1 class="h4 fw-bold mb-1"><i class="bi bi-wrench-adjustable text-info me-2"></i>Directorio General de Técnicos</h1>
         <p class="mb-0 small text-muted-custom">
@@ -390,6 +398,8 @@
       </div>
       <span class="total-badge" id="totalProfessionalsBadge">Total: 0 profesionales</span>
     </div>
+
+    <div id="techniciansError" class="alert alert-danger d-none" role="alert" aria-live="polite"></div>
 
     <!-- BARRA DE BÚSQUEDA Y FILTROS -->
     <form id="filterTechniciansForm" class="filter-bar row g-2 align-items-center mb-4">
@@ -413,10 +423,7 @@
           <option value="">Todas las Categorías</option>
           <option value="Plomería">Plomería</option>
           <option value="Electricidad">Electricidad</option>
-          <option value="Soporte Técnico">Soporte Técnico</option>
-          <option value="Cerrajería">Cerrajería</option>
-          <option value="Pintura y Acabados">Pintura y Acabados</option>
-          <option value="Refrigeración">Refrigeración</option>
+          <option value="Tecnología y Computación">Tecnología y Computación</option>
         </select>
       </div>
 
@@ -457,7 +464,7 @@
     <div class="container-xl">
       <div class="row gy-4">
         <div class="col-lg-4">
-          <a href="../../index.html" class="brand-logo mb-2">
+          <a href="../../index.php" class="brand-logo mb-2">
             <i class="bi bi-cpu-fill brand-icon-glow"></i>
             <div>Tecni<span>Conecta</span></div>
           </a>
@@ -472,18 +479,17 @@
 
         <div class="col-6 col-lg-2">
           <h6 class="fw-bold mb-3"><i class="bi bi-compass text-info me-1"></i> Explorar</h6>
-          <a href="../../index.html" class="footer-link">> Inicio</a>
-          <a href="#" class="footer-link">> Catálogo</a>
-          <a href="#" class="footer-link">> Solicitar Cita</a>
-          <a href="#" class="footer-link">> Mensajes</a>
+          <a href="../../index.php" class="footer-link">> Inicio</a>
+          <a href="tecnicos.html" class="footer-link">> Directorio de Técnicos</a>
+          <a href="solicitudes.html" class="footer-link">> Solicitudes</a>
+          <a href="Clientes.html" class="footer-link">> Clientes</a>
         </div>
 
         <div class="col-6 col-lg-3">
           <h6 class="fw-bold mb-3"><i class="bi bi-tools text-info me-1"></i> Servicios</h6>
-          <a href="#" class="footer-link"><i class="bi bi-droplet me-1 text-info"></i> Plomería</a>
-          <a href="#" class="footer-link"><i class="bi bi-lightning-charge me-1 text-warning"></i> Electricidad</a>
-          <a href="#" class="footer-link"><i class="bi bi-pc-display me-1 text-info"></i> Soporte Técnico</a>
-          <a href="#" class="footer-link"><i class="bi bi-key me-1 text-secondary"></i> Cerrajería</a>
+          <a href="Validaciones.html" class="footer-link"><i class="bi bi-patch-check me-1 text-info"></i> Validaciones</a>
+          <a href="reportes.html" class="footer-link"><i class="bi bi-bar-chart me-1 text-warning"></i> Reportes</a>
+          <a href="dashboard.html" class="footer-link"><i class="bi bi-speedometer2 me-1 text-info"></i> Resumen</a>
         </div>
 
         <div class="col-lg-3">
@@ -506,6 +512,10 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<<<<<<< HEAD
+  <script src="../../assets/js/Admin/admin-layout.js"></script>
+=======
+>>>>>>> f68f3d54c55ffe03879679003fd55d7bd48b321c
   <script src="../../assets/js/Admin/tecnicos.js"></script>
 </body>
 </html>

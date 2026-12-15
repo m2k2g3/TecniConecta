@@ -120,6 +120,7 @@ function renderRequestsTable(items) {
 
         <td class="text-end">
           <select class="form-select form-select-sm tc-select d-inline-block w-auto"
+                  data-request-status="${Number(req.id)}"
                   aria-label="Cambiar estado de solicitud #${req.id}"
                   onchange="changeRequestStatus(${req.id}, this.value)">
             ${optionsHtml}
@@ -128,6 +129,19 @@ function renderRequestsTable(items) {
       </tr>
     `;
   }).join('');
+}
+
+function showRequestsAlert(message = '', type = 'danger') {
+  const container = document.getElementById('alertaSolicitudesAdmin');
+  if (!container) return;
+  container.replaceChildren();
+  if (!message) return;
+
+  const alert = document.createElement('div');
+  alert.className = `alert alert-${type}`;
+  alert.setAttribute('role', 'alert');
+  alert.textContent = message;
+  container.append(alert);
 }
 
 function applyRequestsFilters() {
@@ -154,6 +168,10 @@ function applyRequestsFilters() {
 }
 
 window.changeRequestStatus = async function (requestId, newStatus) {
+  const statusSelect = document.querySelector(`[data-request-status="${Number(requestId)}"]`);
+  const previousStatus = requestsList.find((request) => Number(request.id) === Number(requestId))?.estado;
+  if (statusSelect) statusSelect.disabled = true;
+
   try {
     const response = await fetch(ADMIN_REQUESTS_ENDPOINTS.updateStatus, {
       method: 'POST',
@@ -176,14 +194,17 @@ window.changeRequestStatus = async function (requestId, newStatus) {
         : r
     );
     applyRequestsFilters();
+    showRequestsAlert('Estado de la solicitud actualizado.', 'success');
   } catch (error) {
     console.error('Error al cambiar estado:', error);
+    if (statusSelect && previousStatus) statusSelect.value = previousStatus;
+    showRequestsAlert(error.message || 'No se pudo actualizar el estado de la solicitud.');
+  } finally {
+    if (statusSelect) statusSelect.disabled = false;
   }
 };
 
 async function loadAdminRequests() {
-  const alertContainer = document.getElementById('alertaSolicitudesAdmin');
-
   try {
     const response = await fetch(ADMIN_REQUESTS_ENDPOINTS.list, {
       credentials: 'include',
@@ -198,15 +219,10 @@ async function loadAdminRequests() {
     renderAdminHeader(data.admin);
     requestsList = Array.isArray(data.solicitudes) ? data.solicitudes : [];
     applyRequestsFilters();
+    showRequestsAlert('');
   } catch (error) {
     console.error('Error al cargar las solicitudes:', error);
-    if (alertContainer) {
-      alertContainer.innerHTML = `
-        <div class="alert alert-danger" role="alert">
-          ${error.message || 'No se pudieron cargar las solicitudes.'}
-        </div>
-      `;
-    }
+    showRequestsAlert(error.message || 'No se pudieron cargar las solicitudes.');
     renderRequestsTable([]);
   }
 }

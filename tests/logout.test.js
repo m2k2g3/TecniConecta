@@ -20,14 +20,18 @@ test('login muestra confirmación después del logout', () => {
   assert.match(login, /Sesión cerrada correctamente/);
 });
 
-test('roles tienen opción de logout y rutas protegidas', () => {
+test('las vistas usan rutas protegidas y el layout admin comparte el logout', () => {
   const paginas = [
     'vistas/cliente/dashboardCliente.html',
     'vistas/tecnico/panel_technician.html',
+  ];
+  const vistasAdmin = [
     'vistas/admin/dashboard.html',
-    'vistas/admin/reportes.html',
+    'vistas/admin/Validaciones.html',
     'vistas/admin/tecnicos.html',
+    'vistas/admin/solicitudes.html',
     'vistas/admin/Clientes.html',
+    'vistas/admin/reportes.html',
   ];
 
   for (const pagina of paginas) {
@@ -35,6 +39,15 @@ test('roles tienen opción de logout y rutas protegidas', () => {
     assert.match(html, /guard\.js\?v=20261215[^>]*data-rol=/, pagina);
     assert.match(html, /window\.cerrarSesion/, pagina);
   }
+
+  for (const pagina of vistasAdmin) {
+    const html = leer(pagina);
+    assert.match(html, /guard\.js\?v=20261215[^>]*data-rol="admin"/, pagina);
+    assert.match(html, /assets\/js\/Admin\/admin-layout\.js/, pagina);
+  }
+
+  const adminLayout = leer('assets/js/Admin/admin-layout.js');
+  assert.match(adminLayout, /window\.cerrarSesion/);
 });
 
 test('logout elimina cookie y sesión del servidor', () => {
