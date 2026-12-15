@@ -19,9 +19,25 @@ class MensajesTecnicoController {
                     RemitenteRol VARCHAR(20) NOT NULL,
                     Contenido TEXT NOT NULL,
                     FechaEnvio DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    Leido TINYINT(1) NOT NULL DEFAULT 0,
                     INDEX idx_solicitud (SolicitudId)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
         $this->conexion->exec($sql);
+
+        $stmt = $this->conexion->query(
+            "SELECT COLUMN_NAME
+             FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = 'MensajesSolicitud'
+               AND COLUMN_NAME = 'Leido'"
+        );
+        if (!$stmt->fetch(PDO::FETCH_ASSOC)) {
+            $this->conexion->exec(
+                "ALTER TABLE MensajesSolicitud
+                 ADD COLUMN Leido TINYINT(1) NOT NULL DEFAULT 0"
+            );
+            $this->conexion->exec("UPDATE MensajesSolicitud SET Leido = 1");
+        }
     }
 
     public function resolverSesionTecnico(): array {
@@ -56,16 +72,37 @@ class MensajesTecnicoController {
         ];
     }
 
-    public function listarConversaciones(int $tecnicoId, string $nombreUsuario): array {
+    public function listarConversaciones(int $tecnicoId, int $usuarioId, string $nombreUsuario): array {
         $sql = "SELECT s.Id AS SolicitudId, s.DescripcionProblema, s.Estado,
-                       u.NombreCompleto AS NombreCliente
+                       u.NombreCompleto AS NombreCliente,
+                       COALESCE(
+                           (SELECT MAX(m.FechaEnvio)
+                            FROM MensajesSolicitud m
+                            WHERE m.SolicitudId = s.Id),
+                           s.FechaCreacion
+                       ) AS UltimaInteraccion,
+                       (SELECT COUNT(*)
+                        FROM MensajesSolicitud m
+                        WHERE m.SolicitudId = s.Id
+                          AND m.RemitenteUsuarioId <> :usuarioId
+                          AND m.Leido = 0) AS MensajesNoLeidos
                 FROM SolicitudesServicio s
                 JOIN Clientes cl ON s.ClienteId = cl.Id
                 JOIN Usuarios u ON cl.UsuarioId = u.Id
                 WHERE s.TecnicoId = :tecnicoId
-                ORDER BY s.FechaCreacion DESC, s.Id DESC";
+                  AND (
+                      LOWER(s.Estado) IN ('pendiente', 'cotizado', 'aceptado', 'enproceso')
+                      OR EXISTS (
+                          SELECT 1 FROM MensajesSolicitud m
+                          WHERE m.SolicitudId = s.Id
+                      )
+                  )
+                ORDER BY UltimaInteraccion DESC, s.Id DESC";
         $stmt = $this->conexion->prepare($sql);
-        $stmt->execute([':tecnicoId' => $tecnicoId]);
+        $stmt->execute([
+            ':tecnicoId' => $tecnicoId,
+            ':usuarioId' => $usuarioId
+        ]);
         $conversaciones = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         return [
@@ -76,7 +113,7 @@ class MensajesTecnicoController {
         ];
     }
 
-    public function listarMensajes(int $tecnicoId, int $solicitudId): array {
+    public function listarMensajes(int $tecnicoId, int $usuarioId, int $solicitudId): array {
         if ($solicitudId <= 0) {
             throw new Exception("ID de solicitud inválido.");
         }
@@ -86,6 +123,18 @@ class MensajesTecnicoController {
         if (!$stmtCheck->fetch(PDO::FETCH_ASSOC)) {
             throw new Exception("La conversación no pertenece a tu cuenta.");
         }
+
+        $stmtLeidos = $this->conexion->prepare(
+            "UPDATE MensajesSolicitud
+             SET Leido = 1
+             WHERE SolicitudId = :solicitudId
+               AND RemitenteUsuarioId <> :usuarioId
+               AND Leido = 0"
+        );
+        $stmtLeidos->execute([
+            ':solicitudId' => $solicitudId,
+            ':usuarioId' => $usuarioId
+        ]);
 
         $stmt = $this->conexion->prepare(
             "SELECT Id, SolicitudId, RemitenteUsuarioId, RemitenteRol, Contenido, FechaEnvio
@@ -142,10 +191,10 @@ try {
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         if (isset($_GET['solicitud_id'])) {
-            echo json_encode($controller->listarMensajes($sesion['tecnicoId'], (int)$_GET['solicitud_id']));
+            echo json_encode($controller->listarMensajes($sesion['tecnicoId'], $sesion['usuarioId'], (int)$_GET['solicitud_id']));
             exit;
         }
-        echo json_encode($controller->listarConversaciones($sesion['tecnicoId'], $sesion['nombreUsuario']));
+        echo json_encode($controller->listarConversaciones($sesion['tecnicoId'], $sesion['usuarioId'], $sesion['nombreUsuario']));
         exit;
     }
 

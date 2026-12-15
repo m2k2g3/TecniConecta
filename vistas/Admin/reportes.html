@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Protege la vista: solo entra el rol admin -->
+  <script src="../../assets/js/auth/guard.js" data-rol="admin"></script>
   <title>TecniConecta - Reportes y Analítica</title>
   <script src="../../assets/js/auth/guard.js?v=20261215" data-rol="admin"></script>
 
@@ -13,9 +15,7 @@
   <style>
     :root {
       --bg-main: #070d19;
-      --bg-navbar: #091122;
       --bg-card: #0e172a;
-      --bg-card-hover: #132038;
       --bg-inner: #0b1324;
       --border-subtle: rgba(255, 255, 255, 0.08);
       --accent-blue: #0095ff;
@@ -34,108 +34,7 @@
       color: var(--text-muted-custom);
     }
 
-    /* Navbar y Subnav */
-    .navbar-top {
-      background-color: var(--bg-navbar);
-      border-bottom: 1px solid var(--border-subtle);
-      padding: 0.75rem 2rem;
-    }
-
-    .brand-logo {
-      font-weight: 700;
-      font-size: 1.25rem;
-      color: #fff;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .brand-logo span {
-      color: var(--accent-cyan);
-    }
-
-    .brand-icon-glow {
-      color: var(--accent-blue);
-      filter: drop-shadow(0 0 8px rgba(0, 149, 255, 0.7));
-      font-size: 1.4rem;
-    }
-
-    .nav-top-link {
-      color: var(--text-muted-custom);
-      font-size: 0.875rem;
-      font-weight: 500;
-      padding: 0.45rem 0.9rem;
-      border-radius: 8px;
-      text-decoration: none;
-    }
-
-    .nav-top-link.active {
-      background-color: rgba(0, 149, 255, 0.14);
-      color: var(--accent-cyan);
-      border: 1px solid rgba(0, 210, 255, 0.3);
-    }
-
-    .user-pill {
-      background-color: #111c33;
-      border: 1px solid var(--border-subtle);
-      border-radius: 50px;
-      padding: 0.35rem 0.9rem;
-      color: #fff;
-      font-size: 0.85rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      cursor: pointer;
-    }
-
-    .subnav-container {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: 14px;
-      padding: 0.65rem 1rem;
-      margin-top: 1.5rem;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-
-    .subnav-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-    }
-
-    .subnav-pill {
-      color: #cbd5e1;
-      font-size: 0.82rem;
-      font-weight: 500;
-      padding: 0.45rem 0.95rem;
-      border-radius: 50px;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-    }
-
-    .subnav-pill.active {
-      background: linear-gradient(90deg, #0084ff 0%, #00b4ff 100%);
-      color: #fff;
-      font-weight: 600;
-      box-shadow: 0 0 15px rgba(0, 149, 255, 0.35);
-    }
-
-    .admin-mode-badge {
-      background-color: rgba(245, 158, 11, 0.1);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-      color: #fbbf24;
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 0.35rem 0.85rem;
-      border-radius: 50px;
-    }
+    /* El encabezado y la barra de navegación viven en assets/css/admin-nav.css */
 
     /* Tarjetas de Gráficos y Reportes */
     .report-card {
@@ -214,77 +113,29 @@
       text-align: center;
     }
 
-    /* Footer */
     .footer-tc {
       background-color: #080f1e;
       border-top: 1px solid var(--border-subtle);
-      padding: 3rem 0 1.5rem;
-      margin-top: 4rem;
-    }
-
-    .footer-link {
-      color: var(--text-muted-custom);
-      text-decoration: none;
-      font-size: 0.82rem;
-      display: block;
-      margin-bottom: 0.45rem;
-    }
-
-    .footer-link:hover {
-      color: #38bdf8;
+      padding: 2rem 0;
+      margin-top: 3rem;
     }
   </style>
+  <!-- Encabezado y barra admin compartidos (dejar al final del head) -->
+  <link rel="stylesheet" href="../../assets/css/admin-nav.css">
 </head>
 <body>
 
-  <!-- NAVBAR PRINCIPAL -->
-  <nav class="navbar-top d-flex align-items-center justify-content-between">
-    <div class="d-flex align-items-center gap-4">
-      <a href="../../index.html" class="brand-logo">
-        <i class="bi bi-cpu-fill brand-icon-glow"></i>
-        <div>Tecni<span>Conecta</span></div>
-      </a>
-      <div class="d-none d-md-flex align-items-center gap-2">
-        <a href="../../index.html" class="nav-top-link"><i class="bi bi-house-door me-1"></i> Inicio</a>
-        <a href="#" class="nav-top-link"><i class="bi bi-tools me-1"></i> Catálogo de Técnicos</a>
-        <a href="dashboardAdmin.html" class="nav-top-link active"><i class="bi bi-shield-lock me-1"></i> Panel Administrador</a>
-      </div>
-    </div>
-
-    <div class="dropdown">
-      <div class="user-pill dropdown-toggle" data-bs-toggle="dropdown">
-        <i class="bi bi-person-circle text-info"></i>
-        <span id="adminNavName">Administrador Principal</span>
-      </div>
-      <ul class="dropdown-menu dropdown-menu-end bg-dark border-secondary">
-        <li><a class="dropdown-item text-light" href="#">Mi Perfil</a></li>
-        <li><hr class="dropdown-divider border-secondary"></li>
-        <li><button type="button" class="dropdown-item text-danger" onclick="window.cerrarSesion()">Cerrar Sesión</button></li>
-      </ul>
-    </div>
-  </nav>
+  <!-- ENCABEZADO SUPERIOR (lo monta admin-layout.js) -->
+  <div id="adminHeader"></div>
 
   <!-- CONTENEDOR PRINCIPAL -->
-  <main class="container-xl">
+  <main class="container-xl py-4">
 
-    <!-- SUB-NAVBAR -->
-    <div class="subnav-container">
-      <div class="subnav-tabs">
-        <a href="dashboardAdmin.html" class="subnav-pill"><i class="bi bi-grid"></i> Resumen</a>
-        <a href="validaciones.html" class="subnav-pill"><i class="bi bi-patch-check"></i> Validaciones</a>
-        <a href="tecnicos.html" class="subnav-pill"><i class="bi bi-wrench-adjustable"></i> Técnicos</a>
-        <a href="solicitudes.html" class="subnav-pill"><i class="bi bi-journal-text"></i> Solicitudes</a>
-        <a href="clientes.html" class="subnav-pill"><i class="bi bi-people"></i> Clientes</a>
-        <a href="reportes.html" class="subnav-pill active"><i class="bi bi-bar-chart"></i> Reportes</a>
-        <a href="perfil.html" class="subnav-pill"><i class="bi bi-person"></i> Mi Perfil</a>
-      </div>
-      <div class="admin-mode-badge">
-        <i class="bi bi-shield-shaded me-1"></i> Modo Administrador
-      </div>
-    </div>
+    <!-- Barra de navegación (la monta admin-layout.js desde _AdminNav.html) -->
+    <div id="adminNavContainer"></div>
 
     <!-- SECCIÓN ANALÍTICA OPERATIVA Y DE TÉCNICOS -->
-    <section class="row g-4 mt-3">
+    <section class="row g-4">
 
       <!-- ESTADO OPERATIVO DE SOLICITUDES -->
       <div class="col-lg-6">
@@ -375,60 +226,15 @@
   </main>
 
   <!-- FOOTER -->
-  <footer class="footer-tc">
-    <div class="container-xl">
-      <div class="row gy-4">
-        <div class="col-lg-4">
-          <a href="../../index.html" class="brand-logo mb-2">
-            <i class="bi bi-cpu-fill brand-icon-glow"></i>
-            <div>Tecni<span>Conecta</span></div>
-          </a>
-          <p class="small text-muted-custom mb-3">
-            Plataforma líder para la intermediación y solicitud de servicios técnicos verificados a domicilio y en punto físico en Duitama, Boyacá.
-          </p>
-          <div class="d-flex gap-2">
-            <span class="badge bg-dark border border-success text-success px-3 py-2 rounded-pill"><i class="bi bi-shield-check me-1"></i> Técnicos Auditados</span>
-            <span class="badge bg-dark border border-secondary text-info px-3 py-2 rounded-pill"><i class="bi bi-geo-alt me-1"></i> Duitama</span>
-          </div>
-        </div>
-
-        <div class="col-6 col-lg-2">
-          <h6 class="fw-bold mb-3"><i class="bi bi-compass text-info me-1"></i> Explorar</h6>
-          <a href="../../index.html" class="footer-link">> Inicio</a>
-          <a href="#" class="footer-link">> Catálogo</a>
-          <a href="#" class="footer-link">> Solicitar Cita</a>
-          <a href="#" class="footer-link">> Mensajes</a>
-        </div>
-
-        <div class="col-6 col-lg-3">
-          <h6 class="fw-bold mb-3"><i class="bi bi-tools text-info me-1"></i> Servicios</h6>
-          <a href="#" class="footer-link"><i class="bi bi-droplet me-1 text-info"></i> Plomería</a>
-          <a href="#" class="footer-link"><i class="bi bi-lightning-charge me-1 text-warning"></i> Electricidad</a>
-          <a href="#" class="footer-link"><i class="bi bi-pc-display me-1 text-info"></i> Soporte Técnico</a>
-          <a href="#" class="footer-link"><i class="bi bi-key me-1 text-secondary"></i> Cerrajería</a>
-        </div>
-
-        <div class="col-lg-3">
-          <h6 class="fw-bold mb-3"><i class="bi bi-headset text-info me-1"></i> Soporte y Cuenta</h6>
-          <p class="small text-muted-custom">
-            Atención personalizada y acompañamiento técnico local en Boyacá.
-          </p>
-          <a href="dashboardAdmin.html" class="btn btn-outline-info btn-sm w-100 rounded-3">
-            <i class="bi bi-speedometer2 me-1"></i> Ir a Mi Panel de Control
-          </a>
-        </div>
-      </div>
-
-      <hr class="border-secondary opacity-25 mt-4 mb-3">
-      <div class="d-flex flex-wrap justify-content-between small text-muted-custom">
-        <div>© 2026 TecniConecta. Todos los derechos reservados.</div>
-        <div>Red Oficial de Servicios Técnicos Profesionales en Duitama.</div>
-      </div>
+  <footer class="footer-tc text-center text-muted-custom" style="font-size: 0.82rem;">
+    <div class="container">
+      © 2026 <strong class="text-white">TecniConecta</strong> · Panel Administrativo de Supervisión y Métricas Globales.
     </div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <script src="../../assets/js/admin/reportes.js"></script>
+  <script src="../../assets/js/Admin/admin-layout.js"></script>
+  <script src="../../assets/js/Admin/reportes.js"></script>
 </body>
 </html>
