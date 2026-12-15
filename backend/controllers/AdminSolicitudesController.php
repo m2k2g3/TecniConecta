@@ -1,186 +1,132 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../middleware/guard.php';
+require_once __DIR__ . '/../../config/conexion.php';
+
+exigirRol(['admin']);
 
 header('Content-Type: application/json; charset=utf-8');
 
-require_once __DIR__ . '/../../config/conexion.php';
-require_once __DIR__ . '/../../middleware/guard.php';
-
 $action = $_GET['action'] ?? '';
+$pdo = obtenerConexion();
 
-function runSelect($pdo, $conexion, $sql, $params = [], $types = '') {
-    if (isset($pdo) && $pdo instanceof PDO) {
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+function formatearFechaSolicitud(?string $fecha): array {
+    if (!$fecha) {
+        return ['', ''];
     }
-    if (isset($conexion) && $conexion instanceof mysqli) {
-        $stmt = $conexion->prepare($sql);
-        if ($types !== '' && !empty($params)) {
-            $stmt->bind_param($types, ...$params);
-        }
-        $stmt->execute();
-        $res = $stmt->get_result();
-        $rows = $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
-        $stmt->close();
-        return $rows;
+
+    $timestamp = strtotime($fecha);
+    if ($timestamp === false) {
+        return ['', ''];
     }
-    throw new RuntimeException('Conexión de base de datos no disponible.');
+
+    return [
+        date('d/m/Y', $timestamp),
+        date('h:i a', $timestamp),
+    ];
 }
 
-function runWrite($pdo, $conexion, $sql, $params = [], $types = '') {
-    if (isset($pdo) && $pdo instanceof PDO) {
-        $stmt = $pdo->prepare($sql);
-        return $stmt->execute($params);
-    }
-    if (isset($conexion) && $conexion instanceof mysqli) {
-        $stmt = $conexion->prepare($sql);
-        if ($types !== '' && !empty($params)) {
-            $stmt->bind_param($types, ...$params);
-        }
-        $ok = $stmt->execute();
-        $stmt->close();
-        return $ok;
-    }
-    throw new RuntimeException('Conexión de base de datos no disponible.');
-}
-
-$pdoConn = (isset($pdo) && $pdo instanceof PDO) ? $pdo : null;
-$myConn  = (isset($conexion) && $conexion instanceof mysqli) ? $conexion : null;
-
-// 1. Listar solicitudes y servicios para el panel de administrador
 if ($action === 'listar' && $_SERVER['REQUEST_METHOD'] === 'GET') {
-    $idAdmin = $_SESSION['usuario_id'] ?? $_SESSION['id_usuario'] ?? $_SESSION['id'] ?? null;
-
     try {
-        $adminData = ['nombre' => 'Administrador Principal'];
-        if ($idAdmin) {
-            $admins = runSelect(
-                $pdoConn,
-                $myConn,
-                "SELECT id, nombre FROM usuarios WHERE id = ? LIMIT 1",
-                [$idAdmin],
-                'i'
-            );
-            if (!empty($admins[0])) {
-                $adminData = $admins[0];
-            }
-        }
-
-        // Ajusta nombres de tablas y columnas según tu database/schema.sql
         $sql = "SELECT
-                    s.id,
-                    s.fecha_hora,
-                    s.direccion,
-                    s.modalidad,
-                    s.especialidad,
-                    s.descripcion_falla AS problema,
-                    s.costo_inicial_cop AS costo,
-                    s.metodo_pago,
-                    s.estado,
-                    c.nombre AS cliente_nombre,
-                    t.nombre AS tecnico_nombre
-                FROM solicitudes_cotizacion s
-                LEFT JOIN usuarios c ON s.id_cliente = c.id
-                LEFT JOIN tecnicos t ON s.id_tecnico = t.id
-                ORDER BY s.id DESC";
+                    s.Id,
+                    COALESCE(s.FechaProgramada, s.FechaCreacion) AS fecha_hora,
+                    s.Direccion,
+                    s.TipoServicio AS modalidad,
+                    c.Nombre AS especialidad,
+                    s.DescripcionProblema AS problema,
+                    s.CostoEstimado AS costo,
+                    s.MetodoPago,
+                    s.Estado,
+                    uCli.NombreCompleto AS cliente_nombre,
+                    uTec.NombreCompleto AS tecnico_nombre
+                FROM SolicitudesServicio s
+                INNER JOIN Clientes cl ON cl.Id = s.ClienteId
+                INNER JOIN Usuarios uCli ON uCli.Id = cl.UsuarioId
+                INNER JOIN Categorias c ON c.Id = s.CategoriaId
+                LEFT JOIN Tecnicos t ON t.Id = s.TecnicoId
+                LEFT JOIN Usuarios uTec ON uTec.Id = t.UsuarioId
+                ORDER BY s.FechaCreacion DESC, s.Id DESC";
 
-        $rows = runSelect($pdoConn, $myConn, $sql);
+        $rows = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
         $solicitudes = [];
 
-        foreach ($rows as $r) {
-            $fechaStr = '';
-            $horaStr = '';
-            if (!empty($r['fecha_hora'])) {
-                $ts = strtotime($r['fecha_hora']);
-                if ($ts !== false) {
-                    $fechaStr = date('d/m/Y', $ts);
-                    $horaStr = date('h:i a', $ts);
-                }
-            }
+        foreach ($rows as $row) {
+            [$fecha, $hora] = formatearFechaSolicitud($row['fecha_hora'] ?? null);
 
             $solicitudes[] = [
-                'id'               => $r['id'],
-                'fecha_formateada' => $fechaStr,
-                'hora_formateada'  => $horaStr,
-                'cliente_nombre'   => $r['cliente_nombre'] ?? 'Cliente',
-                'direccion'        => $r['direccion'] ?? '',
-                'modalidad'        => $r['modalidad'] ?? 'A Domicilio',
-                'tecnico_nombre'   => $r['tecnico_nombre'] ?? 'Por asignar',
-                'especialidad'     => $r['especialidad'] ?? '',
-                'problema'         => $r['problema'] ?? '',
-                'costo'            => $r['costo'] ?? 0,
-                'metodo_pago'      => $r['metodo_pago'] ?? '',
-                'estado'           => $r['estado'] ?? 'Solicitado'
+                'id'               => (int)$row['Id'],
+                'fecha_formateada' => $fecha,
+                'hora_formateada'  => $hora,
+                'cliente_nombre'   => $row['cliente_nombre'] ?? 'Cliente',
+                'direccion'        => $row['Direccion'] ?? '',
+                'modalidad'        => $row['modalidad'] ?? 'Domicilio',
+                'tecnico_nombre'   => $row['tecnico_nombre'] ?? 'Por asignar',
+                'especialidad'     => $row['especialidad'] ?? '',
+                'problema'         => $row['problema'] ?? '',
+                'costo'            => $row['costo'] !== null ? (float)$row['costo'] : 0,
+                'metodo_pago'      => $row['MetodoPago'] ?? '',
+                'estado'           => $row['Estado'] ?? 'Pendiente',
             ];
         }
 
-        echo json_encode([
+        responderJson([
             'ok' => true,
-            'admin' => $adminData,
-            'solicitudes' => $solicitudes
+            'admin' => [
+                'nombre' => $_SESSION['usuario']['nombre'] ?? 'Administrador',
+            ],
+            'solicitudes' => $solicitudes,
         ]);
     } catch (Throwable $e) {
-        http_response_code(500);
-        echo json_encode([
+        responderJson([
             'ok' => false,
-            'mensaje' => 'Error al consultar las solicitudes del sistema.'
-        ]);
+            'mensaje' => 'Error al consultar las solicitudes del sistema.',
+        ], 500);
     }
-    exit;
 }
 
-// 2. Cambiar estado de una solicitud
 if ($action === 'cambiarEstado' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    $raw = file_get_contents('php://input');
-    $input = json_decode($raw, true);
+    $input = json_decode(file_get_contents('php://input'), true);
     if (!is_array($input)) {
         $input = $_POST;
     }
 
-    $idSolicitud = isset($input['id_solicitud']) ? (int) $input['id_solicitud'] : 0;
-    $nuevoEstado = trim($input['estado'] ?? '');
-
-    $estadosPermitidos = ['Solicitado', 'Aceptado', 'En Domicilio', 'Completado', 'Cancelado'];
+    $idSolicitud = isset($input['id_solicitud']) ? (int)$input['id_solicitud'] : 0;
+    $nuevoEstado = trim((string)($input['estado'] ?? ''));
+    $estadosPermitidos = ['Pendiente', 'Cotizado', 'Aceptado', 'EnProceso', 'Completado', 'Cancelado'];
 
     if ($idSolicitud <= 0 || !in_array($nuevoEstado, $estadosPermitidos, true)) {
-        http_response_code(400);
-        echo json_encode([
+        responderJson([
             'ok' => false,
-            'mensaje' => 'Estado o solicitud no válidos.'
-        ]);
-        exit;
+            'mensaje' => 'Estado o solicitud no válidos.',
+        ], 400);
     }
 
     try {
-        runWrite(
-            $pdoConn,
-            $myConn,
-            "UPDATE solicitudes_cotizacion SET estado = ? WHERE id = ?",
-            [$nuevoEstado, $idSolicitud],
-            'si'
-        );
+        $stmt = $pdo->prepare('UPDATE SolicitudesServicio SET Estado = ? WHERE Id = ?');
+        $stmt->execute([$nuevoEstado, $idSolicitud]);
 
-        echo json_encode([
+        if ($stmt->rowCount() < 1) {
+            responderJson([
+                'ok' => false,
+                'mensaje' => 'La solicitud no existe.',
+            ], 404);
+        }
+
+        responderJson([
             'ok' => true,
             'id_solicitud' => $idSolicitud,
             'estado' => $nuevoEstado,
-            'mensaje' => 'Estado actualizado correctamente.'
+            'mensaje' => 'Estado actualizado correctamente.',
         ]);
     } catch (Throwable $e) {
-        http_response_code(500);
-        echo json_encode([
+        responderJson([
             'ok' => false,
-            'mensaje' => 'No se pudo actualizar el estado de la solicitud.'
-        ]);
+            'mensaje' => 'No se pudo actualizar el estado de la solicitud.',
+        ], 500);
     }
-    exit;
 }
 
-http_response_code(404);
-echo json_encode([
+responderJson([
     'ok' => false,
-    'mensaje' => 'Acción no válida.'
-]);
+    'mensaje' => 'Acción no válida.',
+], 404);
