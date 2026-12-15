@@ -36,7 +36,7 @@ function crearContexto() {
   const context = {
     console,
     document: documentStub,
-    window: {},
+    window: { addEventListener() {} },
     fetch: async () => ({ ok: false }),
     setTimeout,
     clearTimeout

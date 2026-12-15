@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" href="../../assets/favicon/logo.ico">
   <title>TecniConecta - Directorio General de Técnicos</title>
   <script src="../../assets/js/auth/guard.js?v=20261215" data-rol="admin"></script>
 
@@ -34,33 +35,6 @@
       color: var(--text-muted-custom);
     }
 
-    /* Navbar y Subnav */
-    .navbar-top {
-      background-color: var(--bg-navbar);
-      border-bottom: 1px solid var(--border-subtle);
-      padding: 0.75rem 2rem;
-    }
-
-    .brand-logo {
-      font-weight: 700;
-      font-size: 1.25rem;
-      color: #fff;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .brand-logo span {
-      color: var(--accent-cyan);
-    }
-
-    .brand-icon-glow {
-      color: var(--accent-blue);
-      filter: drop-shadow(0 0 8px rgba(0, 149, 255, 0.7));
-      font-size: 1.4rem;
-    }
-
     .nav-top-link {
       color: var(--text-muted-custom);
       font-size: 0.875rem;
@@ -87,54 +61,6 @@
       align-items: center;
       gap: 0.5rem;
       cursor: pointer;
-    }
-
-    .subnav-container {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: 14px;
-      padding: 0.65rem 1rem;
-      margin-top: 1.5rem;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-
-    .subnav-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-    }
-
-    .subnav-pill {
-      color: #cbd5e1;
-      font-size: 0.82rem;
-      font-weight: 500;
-      padding: 0.45rem 0.95rem;
-      border-radius: 50px;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-    }
-
-    .subnav-pill.active {
-      background: linear-gradient(90deg, #0084ff 0%, #00b4ff 100%);
-      color: #fff;
-      font-weight: 600;
-      box-shadow: 0 0 15px rgba(0, 149, 255, 0.35);
-    }
-
-    .admin-mode-badge {
-      background-color: rgba(245, 158, 11, 0.1);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-      color: #fbbf24;
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 0.35rem 0.85rem;
-      border-radius: 50px;
     }
 
     /* Encabezado y Controles de Filtro */
@@ -335,7 +261,7 @@
     }
   </style>
   <link rel="stylesheet" href="../../assets/css/tecni-theme.css">
-  <link rel="stylesheet" href="../../assets/css/admin-nav.css">
+  <link rel="stylesheet" href="../../assets/css/admin-nav.css?v=20261215">
 </head>
 <body>
   <div id="adminHeader"></div>
@@ -422,5 +348,6 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="../../assets/js/Admin/admin-layout.js?v=20261215"></script>
   <script src="../../assets/js/Admin/tecnicos.js"></script>
+<script src="../../assets/js/universal-footer.js"></script>
 </body>
 </html>

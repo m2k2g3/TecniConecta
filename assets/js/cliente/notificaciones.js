@@ -1,6 +1,7 @@
 // assets/js/cliente/notificaciones.js
 
 const NOTIF_API = '../../backend/controllers/NotificacionesController.php';
+const MENSAJES_API = '../../backend/controllers/MensajesClienteController.php';
 
 let todasNotificaciones = [];
 let categoriaSeleccionada = 'Todas';
@@ -119,7 +120,7 @@ function renderizarNotificaciones() {
           <!-- Acciones directas y marcado de lectura -->
           <div class="d-flex flex-wrap gap-2 align-items-center flex-shrink-0">
             <a href="mis-solicitudes.html${solicitudParam}" class="btn btn-tc-primary">
-              <i class="bi bi-file-earmark-text me-1"></i>Revisar cotización
+              <i class="bi bi-file-earmark-text me-1"></i>Ver solicitud
             </a>
             <button type="button" class="btn btn-outline-light btn-sm" onclick="abrirChatServicio(${n.id}, '${tecnicoEsc}', ${n.solicitud_id || 0})">
               <i class="bi bi-chat-dots me-1"></i>Abrir chat
@@ -192,7 +193,7 @@ async function marcarTodasComoLeidas() {
 }
 
 window.abrirChatServicio = function (notifId, tecnicoEncoded, solicitudId) {
-  chatActivoId = solicitudId || notifId;
+  chatActivoId = solicitudId || null;
   const tecnico = decodeURIComponent(tecnicoEncoded || 'Técnico');
   const sub = document.getElementById('chatSubtitulo');
   if (sub) {
@@ -200,25 +201,63 @@ window.abrirChatServicio = function (notifId, tecnicoEncoded, solicitudId) {
   }
 
   const box = document.getElementById('chatMensajesBox');
-  const storageKey = `chat_tecni_${chatActivoId}`;
-  const historial = JSON.parse(localStorage.getItem(storageKey)) || [
-    { autor: tecnico, texto: 'Hola, estoy atento a tu solicitud para coordinar el servicio.' }
-  ];
-
-  pintarMensajesChat(box, historial);
   const modal = new bootstrap.Modal(document.getElementById('modalChatNotif'));
   modal.show();
+
+  if (!solicitudId) {
+    box.innerHTML = '<p class="small text-secondary text-center mb-0">Esta notificación no tiene una solicitud asociada.</p>';
+    return;
+  }
+
+  cargarMensajesChat(solicitudId);
 };
 
 function pintarMensajesChat(box, mensajes) {
   if (!box) return;
-  box.innerHTML = mensajes.map(m => `
-    <div class="p-2 rounded-3 small ${m.propio ? 'bg-primary bg-opacity-25 align-self-end text-end' : 'bg-secondary bg-opacity-25 align-self-start'}" style="max-width: 85%;">
-      <div class="fw-bold text-info" style="font-size: 0.72rem;">${m.autor}</div>
-      <div class="text-white">${m.texto}</div>
-    </div>
-  `).join('');
+  box.innerHTML = mensajes.map(m => {
+    const propio = m.propio || String(m.RemitenteRol || '').toLowerCase() === 'cliente';
+    const autor = m.autor || (propio ? 'Tú' : 'Técnico');
+    const texto = m.texto || m.Contenido || '';
+    return `
+      <div class="p-2 rounded-3 small ${propio ? 'bg-primary bg-opacity-25 align-self-end text-end' : 'bg-secondary bg-opacity-25 align-self-start'}" style="max-width: 85%;">
+        <div class="fw-bold text-info" style="font-size: 0.72rem;">${escaparHtmlChat(autor)}</div>
+        <div class="text-white">${escaparHtmlChat(texto)}</div>
+      </div>
+    `;
+  }).join('');
   box.scrollTop = box.scrollHeight;
+}
+
+function escaparHtmlChat(texto) {
+  const div = document.createElement('div');
+  div.textContent = String(texto ?? '');
+  return div.innerHTML;
+}
+
+async function cargarMensajesChat(solicitudId) {
+  const box = document.getElementById('chatMensajesBox');
+  if (!box) return;
+  box.innerHTML = '<div class="text-center small text-secondary py-3"><span class="spinner-border spinner-border-sm me-2"></span>Cargando conversación...</div>';
+
+  try {
+    const resp = await fetch(`${MENSAJES_API}?solicitud_id=${encodeURIComponent(solicitudId)}`, {
+      credentials: 'same-origin',
+      cache: 'no-store'
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.success) {
+      throw new Error(data.message || data.mensaje || 'No se pudo cargar el chat.');
+    }
+
+    const mensajes = Array.isArray(data.mensajes) ? data.mensajes : [];
+    if (!mensajes.length) {
+      box.innerHTML = '<p class="small text-secondary text-center mb-0">Aún no hay mensajes en esta solicitud.</p>';
+      return;
+    }
+    pintarMensajesChat(box, mensajes);
+  } catch (err) {
+    box.innerHTML = `<div class="alert alert-danger small mb-0">${escaparHtmlChat(err.message || 'Error al cargar el chat.')}</div>`;
+  }
 }
 
 async function cargarNotificaciones() {
@@ -271,23 +310,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const formChat = document.getElementById('formChatRapido');
   if (formChat) {
-    formChat.addEventListener('submit', (e) => {
+    formChat.addEventListener('submit', async (e) => {
       e.preventDefault();
       const input = document.getElementById('inputMensajeChat');
       const texto = (input?.value || '').trim();
       if (!texto || !chatActivoId) return;
 
-      const storageKey = `chat_tecni_${chatActivoId}`;
       const box = document.getElementById('chatMensajesBox');
-      const tecnico = document.getElementById('chatSubtitulo')?.textContent?.split('·')[0]?.trim() || 'Técnico';
-      const historial = JSON.parse(localStorage.getItem(storageKey)) || [
-        { autor: tecnico, texto: 'Hola, estoy atento a tu solicitud para coordinar el servicio.' }
-      ];
-
-      historial.push({ autor: 'Tú', texto, propio: true });
-      localStorage.setItem(storageKey, JSON.stringify(historial));
-      pintarMensajesChat(box, historial);
-      input.value = '';
+      const submit = formChat.querySelector('[type="submit"]');
+      submit.disabled = true;
+      try {
+        const resp = await fetch(MENSAJES_API, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ solicitud_id: chatActivoId, contenido: texto })
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.success) {
+          throw new Error(data.message || data.mensaje || 'No se pudo enviar el mensaje.');
+        }
+        input.value = '';
+        await cargarMensajesChat(chatActivoId);
+      } catch (err) {
+        if (box) {
+          box.insertAdjacentHTML('afterbegin', `<div class="alert alert-danger small mb-2">${escaparHtmlChat(err.message || 'Error al enviar el mensaje.')}</div>`);
+        }
+      } finally {
+        submit.disabled = false;
+      }
     });
   }
 

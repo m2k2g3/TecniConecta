@@ -30,7 +30,7 @@ if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         $conexion = obtenerConexion();
 
         $stmtUser = $conexion->prepare(
-            'SELECT Id, NombreCompleto, CorreoElectronico, Rol, Direccion
+            'SELECT Id, NombreCompleto, CorreoElectronico, Rol, Direccion, UrlFotoPerfil
              FROM Usuarios
              WHERE Id = ?
              LIMIT 1'
@@ -158,6 +158,7 @@ if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
                 'nombre'                   => $usuario['NombreCompleto'],
                 'email'                    => $usuario['CorreoElectronico'] ?? '',
                 'direccion'                => $usuario['Direccion'] ?? '',
+                'fotoPerfil'               => $usuario['UrlFotoPerfil'] ?? '',
                 'rol'                      => $rol,
                 'es_tecnico'               => $esTecnico,
                 'notificaciones_no_leidas' => $noLeidas

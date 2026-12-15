@@ -110,11 +110,24 @@ CREATE TABLE SolicitudesServicio (
     MetodoPago          VARCHAR(30) NULL,
     CostoEstimado       DECIMAL(12,2) NULL CHECK (CostoEstimado >= 0),
     Estado              VARCHAR(20) NOT NULL DEFAULT 'Pendiente'
-                        CHECK (Estado IN ('Pendiente','Aceptado','EnProceso','Completado','Cancelado')),
+                        CHECK (Estado IN ('Pendiente','Cotizado','Aceptado','En Camino','En Domicilio','EnProceso','Completado','Cancelado')),
     FechaCreacion       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT FK_Solicitudes_Usuarios FOREIGN KEY (ClienteUsuarioId) REFERENCES Usuarios(Id),
     CONSTRAINT FK_Solicitudes_Tecnicos FOREIGN KEY (TecnicoId) REFERENCES Tecnicos(Id),
     CONSTRAINT FK_Solicitudes_Categorias FOREIGN KEY (CategoriaId) REFERENCES Categorias(Id)
+) ENGINE=InnoDB;
+
+CREATE TABLE HistorialSolicitudes (
+    Id                  INT AUTO_INCREMENT PRIMARY KEY,
+    SolicitudServicioId INT NOT NULL,
+    UsuarioId           INT NOT NULL,
+    RolUsuario          VARCHAR(20) NOT NULL,
+    Accion              VARCHAR(80) NOT NULL,
+    EstadoAnterior      VARCHAR(30) NULL,
+    EstadoNuevo         VARCHAR(30) NOT NULL,
+    Detalle             VARCHAR(500) NULL,
+    FechaRegistro       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_historial_solicitud (SolicitudServicioId, FechaRegistro)
 ) ENGINE=InnoDB;
 
 -- ---------- CHAT ----------

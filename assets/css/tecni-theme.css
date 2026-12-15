@@ -24,6 +24,25 @@ body {
   color: var(--tc-text-primary) !important;
 }
 
+/* Posición compartida de las barras en todas las vistas de cliente */
+.navbar-top {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+main.container-xl > .subnav-container,
+main.container-xl.pb-4 > .subnav-container,
+main.container-xl.pb-5 > .subnav-container {
+  margin-top: 1.5rem;
+}
+
+/* Elimina entradas antiguas de Mensajes cacheadas en todas las vistas cliente */
+.subnav-pill:has(.bi-chat-dots),
+.footer-link:has(.bi-chat-dots),
+.nav-top-link:has(.bi-chat-dots) {
+  display: none !important;
+}
+
 /* 2. Textos en blanco (#FFFFFF) y gris claro (#CBD5E1) sin opacidades translúcidas */
 h1, h2, h3, h4, h5, h6,
 .text-white,

@@ -19,7 +19,6 @@
     ['solicitudes', 'mis-solicitudes.html', 'bi-journal-text', 'Mis Solicitudes'],
     ['solicitar', 'cotizacion-rapida.html', 'bi-wrench-adjustable', 'Solicitar Servicio'],
     ['notificaciones', 'notificaciones.html', 'bi-bell', 'Notificaciones'],
-    ['mensajes', 'dashboardCliente.html#seccionChatCliente', 'bi-chat-dots', 'Mensajes'],
     ['perfil', 'profile-client.html', 'bi-person', 'Mi Perfil']
   ];
 

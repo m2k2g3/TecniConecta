@@ -22,6 +22,25 @@ function escaparHtmlChat(texto) {
   return div.innerHTML;
 }
 
+function resolverAvatarCliente(urlFoto) {
+  const ruta = String(urlFoto || '').trim();
+  if (!ruta) return '';
+  let url;
+  if (/^(https?:|data:|blob:)/i.test(ruta)) {
+    url = new URL(ruta);
+  } else if (ruta.startsWith('/')) {
+    url = new URL(ruta, window.location.origin);
+  } else if (/^(\.\.\/|\.\/)/.test(ruta)) {
+    url = new URL(ruta, window.location.href);
+  } else {
+    url = new URL(ruta, new URL('../../', window.location.href));
+  }
+  if (!/^data:|^blob:/i.test(url.protocol)) {
+    url.searchParams.set('v', String(Date.now()));
+  }
+  return url.href;
+}
+
 function crearInsigniaColegaHTML() {
   return `
     <span class="badge-colega" title="Técnico acreditado: las cotizaciones entre colegas están deshabilitadas">
@@ -170,15 +189,7 @@ function renderUserInfo(user) {
   const navUserName = document.querySelector('.user-pill span');
   if (navUserName && user.nombre) navUserName.textContent = user.nombre;
 
-  const avatarCircle = document.querySelector('.avatar-circle');
-  if (avatarCircle && user.nombre) {
-    const initials = getInitials(user.nombre);
-    if (avatarCircle.childNodes.length > 0 && avatarCircle.childNodes[0].nodeType === Node.TEXT_NODE) {
-      avatarCircle.childNodes[0].textContent = initials;
-    } else {
-      avatarCircle.insertAdjacentText('afterbegin', initials);
-    }
-  }
+  actualizarAvatarDashboard(user.nombre, user.fotoPerfil);
 
   const welcomeTitle = document.querySelector('.welcome-banner h1');
   if (welcomeTitle && user.nombre) {
@@ -197,6 +208,49 @@ function renderUserInfo(user) {
 
   if (esTecnicoLogueado) {
     aplicarModoColegaEnVista();
+  }
+}
+
+function actualizarAvatarDashboard(nombre, urlFoto) {
+  const avatarCircle = document.querySelector('.avatar-circle');
+  if (avatarCircle) {
+    const initials = getInitials(nombre);
+    const rutaFoto = resolverAvatarCliente(urlFoto);
+    let img = avatarCircle.querySelector('img.avatar-client-photo');
+
+    if (rutaFoto) {
+      if (!img) {
+        img = document.createElement('img');
+        img.className = 'avatar-client-photo';
+        avatarCircle.insertBefore(img, avatarCircle.querySelector('.avatar-status') || null);
+      }
+      img.alt = `Foto de perfil de ${nombre || 'cliente'}`;
+      img.onerror = () => {
+        img.remove();
+        Array.from(avatarCircle.childNodes)
+          .filter(node => node.nodeType === Node.TEXT_NODE)
+          .forEach(node => node.remove());
+        avatarCircle.insertBefore(
+          document.createTextNode(initials),
+          avatarCircle.querySelector('.avatar-status') || null
+        );
+      };
+      Array.from(avatarCircle.childNodes)
+        .filter(node => node.nodeType === Node.TEXT_NODE)
+        .forEach(node => node.remove());
+      img.src = rutaFoto;
+      const status = avatarCircle.querySelector('.avatar-status');
+      avatarCircle.insertBefore(img, status || null);
+      avatarCircle.dataset.initials = initials;
+      if (status) status.style.display = '';
+    } else {
+      if (img) img.remove();
+      Array.from(avatarCircle.childNodes)
+        .filter(node => node.nodeType === Node.TEXT_NODE)
+        .forEach(node => node.remove());
+      const status = avatarCircle.querySelector('.avatar-status');
+      avatarCircle.insertBefore(document.createTextNode(initials), status || null);
+    }
   }
 }
 
@@ -861,6 +915,7 @@ async function loadDashboardData() {
   try {
     const response = await fetch(DASHBOARD_ENDPOINTS.summary, {
       credentials: 'same-origin',
+      cache: 'no-store',
       headers: { 'Accept': 'application/json' }
     });
 
@@ -891,6 +946,12 @@ async function loadDashboardData() {
     }
   }
 }
+
+window.addEventListener('storage', event => {
+  if (event.key !== 'tecni_avatar_url' || !event.newValue) return;
+  const navUserName = document.querySelector('.user-pill span');
+  actualizarAvatarDashboard(navUserName?.textContent || '', event.newValue);
+});
 
 document.addEventListener('DOMContentLoaded', async () => {
   montarSeccionChatCliente();
