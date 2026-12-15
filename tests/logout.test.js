@@ -32,7 +32,7 @@ test('roles tienen opción de logout y rutas protegidas', () => {
 
   for (const pagina of paginas) {
     const html = leer(pagina);
-    assert.match(html, /guard\.js[^>]*data-rol=/, pagina);
+    assert.match(html, /guard\.js\?v=20261215[^>]*data-rol=/, pagina);
     assert.match(html, /window\.cerrarSesion/, pagina);
   }
 });
