@@ -110,7 +110,7 @@ if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         $stmtTec = $conexion->query(
             'SELECT t.Id, u.NombreCompleto AS tecnico, u.Ciudad AS ciudad, u.UrlFotoPerfil AS avatar,
                     c.Nombre AS especialidad, t.AnosExperiencia,
-                    COALESCE(e.CalificacionPromedio, 5.0) AS calificacion,
+                    e.CalificacionPromedio AS calificacion,
                     COALESCE(e.TotalResenas, 0) AS total_resenas,
                     t.ServiciosOfrecidos AS descripcion, t.PrecioBaseVisita, t.TarifaPorHoraMax,
                     t.TieneUbicacionFisica, t.DireccionFisica, t.NotasExpectativaPago
@@ -127,14 +127,24 @@ if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         $serviciosFormateados = array_map(function ($t) {
             $anos = (int)($t['AnosExperiencia'] ?? 0);
             $totalResenas = (int)($t['total_resenas'] ?? 0);
-            $calif = $totalResenas > 0
-                ? number_format((float)($t['calificacion'] ?? 5.0), 1, ',', '')
+            $promedio = $totalResenas > 0 && $t['calificacion'] !== null
+                ? (float)$t['calificacion']
+                : null;
+            $calif = $promedio !== null
+                ? number_format($promedio, 1, '.', '')
                 : null;
             $resumenTarifas = formatearResumenTarifasPublico($t);
 
             return array_merge([
                 'id'             => (int)$t['Id'],
                 'id_tecnico'     => (int)$t['Id'],
+                'nombre'         => $t['tecnico'] ?? '',
+                'categoria'      => $t['especialidad'] ?? '',
+                'anos_experiencia' => $anos,
+                'precio_base_visita' => (float)($t['PrecioBaseVisita'] ?? 0),
+                'tiene_ubicacion_fisica' => (int)$resumenTarifas['tiene_ubicacion_fisica'],
+                'direccion_fisica' => $resumenTarifas['direccion_fisica'],
+                'promedio_calificacion' => $promedio,
                 'especialidad'   => $t['especialidad'] ?? '',
                 'calificacion'   => $calif,
                 'total_resenas'  => $totalResenas,
