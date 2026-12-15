@@ -87,8 +87,7 @@ class MensajesTecnicoController {
                           AND m.RemitenteUsuarioId <> :usuarioId
                           AND m.Leido = 0) AS MensajesNoLeidos
                 FROM SolicitudesServicio s
-                JOIN Clientes cl ON s.ClienteId = cl.Id
-                JOIN Usuarios u ON cl.UsuarioId = u.Id
+                JOIN Usuarios u ON s.ClienteUsuarioId = u.Id
                 WHERE s.TecnicoId = :tecnicoId
                   AND (
                       LOWER(s.Estado) IN ('pendiente', 'cotizado', 'aceptado', 'enproceso')

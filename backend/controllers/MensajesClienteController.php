@@ -49,30 +49,29 @@ class MensajesClienteController {
             throw new Exception("Sesión de cliente no iniciada o no autorizada.");
         }
 
-        $stmt = $this->conexion->prepare("SELECT Id FROM Clientes WHERE UsuarioId = :usuarioId LIMIT 1");
+        $stmt = $this->conexion->prepare(
+            "SELECT Id, NombreCompleto FROM Usuarios
+             WHERE Id = :usuarioId AND Rol = 'Cliente' LIMIT 1"
+        );
         $stmt->execute([':usuarioId' => $usuarioId]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$row) {
-            throw new Exception("Perfil de cliente no encontrado.");
+        $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$usuario) {
+            throw new Exception("Usuario cliente no encontrado.");
         }
 
         $nombre = (string)($sesionUsuario['nombre'] ?? '');
         if ($nombre === '') {
-            $stmtU = $this->conexion->prepare("SELECT NombreCompleto FROM Usuarios WHERE Id = :id LIMIT 1");
-            $stmtU->execute([':id' => $usuarioId]);
-            $u = $stmtU->fetch(PDO::FETCH_ASSOC);
-            $nombre = $u['NombreCompleto'] ?? 'Cliente';
+            $nombre = $usuario['NombreCompleto'] ?? 'Cliente';
         }
 
         return [
             'usuarioId' => $usuarioId,
-            'clienteId' => (int)$row['Id'],
+            'clienteUsuarioId' => $usuarioId,
             'nombreUsuario' => $nombre
         ];
     }
 
-    public function listarConversaciones(int $clienteId, int $usuarioId, string $nombreUsuario): array {
+    public function listarConversaciones(int $clienteUsuarioId, int $usuarioId, string $nombreUsuario): array {
         $sql = "SELECT s.Id AS SolicitudId, s.DescripcionProblema, s.Estado,
                        u.NombreCompleto AS NombreTecnico,
                        COALESCE(
@@ -89,7 +88,7 @@ class MensajesClienteController {
                 FROM SolicitudesServicio s
                 LEFT JOIN Tecnicos t ON s.TecnicoId = t.Id
                 LEFT JOIN Usuarios u ON t.UsuarioId = u.Id
-                WHERE s.ClienteId = :clienteId
+                WHERE s.ClienteUsuarioId = :clienteUsuarioId
                   AND s.TecnicoId IS NOT NULL
                   AND (
                       LOWER(s.Estado) IN ('pendiente', 'cotizado', 'aceptado', 'enproceso')
@@ -102,25 +101,25 @@ class MensajesClienteController {
         $stmt = $this->conexion->prepare($sql);
         $stmt->execute([
             ':usuarioId' => $usuarioId,
-            ':clienteId' => $clienteId
+            ':clienteUsuarioId' => $clienteUsuarioId
         ]);
         $conversaciones = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         return [
             "success" => true,
-            "clienteId" => $clienteId,
+            "clienteUsuarioId" => $clienteUsuarioId,
             "nombreUsuario" => $nombreUsuario,
             "conversaciones" => $conversaciones
         ];
     }
 
-    public function listarMensajes(int $clienteId, int $usuarioId, int $solicitudId): array {
+    public function listarMensajes(int $clienteUsuarioId, int $usuarioId, int $solicitudId): array {
         if ($solicitudId <= 0) {
             throw new Exception("ID de solicitud inválido.");
         }
 
-        $stmtCheck = $this->conexion->prepare("SELECT Id FROM SolicitudesServicio WHERE Id = :id AND ClienteId = :clienteId LIMIT 1");
-        $stmtCheck->execute([':id' => $solicitudId, ':clienteId' => $clienteId]);
+        $stmtCheck = $this->conexion->prepare("SELECT Id FROM SolicitudesServicio WHERE Id = :id AND ClienteUsuarioId = :clienteUsuarioId LIMIT 1");
+        $stmtCheck->execute([':id' => $solicitudId, ':clienteUsuarioId' => $clienteUsuarioId]);
         if (!$stmtCheck->fetch(PDO::FETCH_ASSOC)) {
             throw new Exception("La conversación no pertenece a tu cuenta.");
         }
@@ -151,7 +150,7 @@ class MensajesClienteController {
         ];
     }
 
-    public function enviarMensaje(int $usuarioId, int $clienteId, int $solicitudId, string $contenido): array {
+    public function enviarMensaje(int $usuarioId, int $clienteUsuarioId, int $solicitudId, string $contenido): array {
         if ($solicitudId <= 0) {
             throw new Exception("Selecciona una conversación válida.");
         }
@@ -160,8 +159,8 @@ class MensajesClienteController {
             throw new Exception("Escribe un mensaje antes de enviar.");
         }
 
-        $stmtCheck = $this->conexion->prepare("SELECT Id FROM SolicitudesServicio WHERE Id = :id AND ClienteId = :clienteId LIMIT 1");
-        $stmtCheck->execute([':id' => $solicitudId, ':clienteId' => $clienteId]);
+        $stmtCheck = $this->conexion->prepare("SELECT Id FROM SolicitudesServicio WHERE Id = :id AND ClienteUsuarioId = :clienteUsuarioId LIMIT 1");
+        $stmtCheck->execute([':id' => $solicitudId, ':clienteUsuarioId' => $clienteUsuarioId]);
         if (!$stmtCheck->fetch(PDO::FETCH_ASSOC)) {
             throw new Exception("No puedes enviar mensajes en una orden que no te pertenece.");
         }
@@ -192,10 +191,10 @@ try {
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         if (isset($_GET['solicitud_id'])) {
-            echo json_encode($controller->listarMensajes($sesion['clienteId'], $sesion['usuarioId'], (int)$_GET['solicitud_id']));
+            echo json_encode($controller->listarMensajes($sesion['clienteUsuarioId'], $sesion['usuarioId'], (int)$_GET['solicitud_id']));
             exit;
         }
-        echo json_encode($controller->listarConversaciones($sesion['clienteId'], $sesion['usuarioId'], $sesion['nombreUsuario']));
+        echo json_encode($controller->listarConversaciones($sesion['clienteUsuarioId'], $sesion['usuarioId'], $sesion['nombreUsuario']));
         exit;
     }
 
@@ -204,7 +203,7 @@ try {
         $datos = is_array($input) ? $input : $_POST;
         $solicitudId = (int)($datos['solicitud_id'] ?? 0);
         $contenido = (string)($datos['contenido'] ?? '');
-        echo json_encode($controller->enviarMensaje($sesion['usuarioId'], $sesion['clienteId'], $solicitudId, $contenido));
+        echo json_encode($controller->enviarMensaje($sesion['usuarioId'], $sesion['clienteUsuarioId'], $solicitudId, $contenido));
         exit;
     }
 

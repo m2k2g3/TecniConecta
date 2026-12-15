@@ -15,7 +15,7 @@ DROP TABLE IF EXISTS MensajesChat;
 DROP TABLE IF EXISTS SolicitudesServicio;
 DROP TABLE IF EXISTS ItemsCatalogoTecnico;
 DROP TABLE IF EXISTS Tecnicos;
-DROP TABLE IF EXISTS Clientes;
+DROP TABLE IF EXISTS Clientes; -- retirar la tabla de perfiles redundante de esquemas anteriores
 DROP TABLE IF EXISTS Usuarios;
 DROP TABLE IF EXISTS Especialidades;
 DROP TABLE IF EXISTS Categorias;
@@ -58,15 +58,6 @@ CREATE TABLE Usuarios (
     CONSTRAINT UQ_Usuarios_Id_Rol UNIQUE (Id, Rol)    -- permite la FK compuesta de los perfiles
 ) ENGINE=InnoDB;
 
--- ---------- PERFIL CLIENTE (1 a 1 con Usuarios) ----------
-CREATE TABLE Clientes (
-    Id        INT AUTO_INCREMENT PRIMARY KEY,
-    UsuarioId INT NOT NULL UNIQUE,
-    Rol       VARCHAR(20) NOT NULL DEFAULT 'Cliente' CHECK (Rol = 'Cliente'),
-    CONSTRAINT FK_Clientes_Usuarios FOREIGN KEY (UsuarioId, Rol)
-        REFERENCES Usuarios(Id, Rol) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
 -- ---------- PERFIL TÉCNICO (1 a 1 con Usuarios) ----------
 CREATE TABLE Tecnicos (
     Id                          INT AUTO_INCREMENT PRIMARY KEY,
@@ -105,7 +96,7 @@ CREATE TABLE ItemsCatalogoTecnico (
 -- ---------- SOLICITUDES DE SERVICIO ----------
 CREATE TABLE SolicitudesServicio (
     Id                  INT AUTO_INCREMENT PRIMARY KEY,
-    ClienteId           INT NOT NULL,
+    ClienteUsuarioId    INT NOT NULL,
     TecnicoId           INT NULL,   -- puede quedar sin asignar
     CategoriaId         INT NOT NULL,
     DescripcionProblema VARCHAR(1000) NOT NULL,
@@ -121,7 +112,7 @@ CREATE TABLE SolicitudesServicio (
     Estado              VARCHAR(20) NOT NULL DEFAULT 'Pendiente'
                         CHECK (Estado IN ('Pendiente','Aceptado','EnProceso','Completado','Cancelado')),
     FechaCreacion       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT FK_Solicitudes_Clientes FOREIGN KEY (ClienteId) REFERENCES Clientes(Id),
+    CONSTRAINT FK_Solicitudes_Usuarios FOREIGN KEY (ClienteUsuarioId) REFERENCES Usuarios(Id),
     CONSTRAINT FK_Solicitudes_Tecnicos FOREIGN KEY (TecnicoId) REFERENCES Tecnicos(Id),
     CONSTRAINT FK_Solicitudes_Categorias FOREIGN KEY (CategoriaId) REFERENCES Categorias(Id)
 ) ENGINE=InnoDB;
@@ -145,13 +136,13 @@ CREATE TABLE MensajesChat (
 CREATE TABLE Resenas (
     Id                  INT AUTO_INCREMENT PRIMARY KEY,
     SolicitudServicioId INT NOT NULL UNIQUE,
-    ClienteId           INT NOT NULL,
+    ClienteUsuarioId    INT NOT NULL,
     TecnicoId           INT NOT NULL,
     Calificacion        TINYINT NOT NULL CHECK (Calificacion BETWEEN 1 AND 5),
     Comentario          VARCHAR(1000) NULL,
     FechaCreacion       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT FK_Resenas_Solicitudes FOREIGN KEY (SolicitudServicioId) REFERENCES SolicitudesServicio(Id),
-    CONSTRAINT FK_Resenas_Clientes FOREIGN KEY (ClienteId) REFERENCES Clientes(Id),
+    CONSTRAINT FK_Resenas_Usuarios FOREIGN KEY (ClienteUsuarioId) REFERENCES Usuarios(Id),
     CONSTRAINT FK_Resenas_Tecnicos FOREIGN KEY (TecnicoId) REFERENCES Tecnicos(Id)
 ) ENGINE=InnoDB;
 
@@ -169,7 +160,7 @@ CREATE TABLE Notificaciones (
 ) ENGINE=InnoDB;
 
 -- ---------- ÍNDICES ÚTILES ----------
-CREATE INDEX IX_SolicitudesServicio_Cliente     ON SolicitudesServicio(ClienteId, Estado);
+CREATE INDEX IX_SolicitudesServicio_Cliente     ON SolicitudesServicio(ClienteUsuarioId, Estado);
 CREATE INDEX IX_SolicitudesServicio_Tecnico     ON SolicitudesServicio(TecnicoId, Estado);
 CREATE INDEX IX_Chat_Solicitud                  ON MensajesChat(SolicitudServicioId, EnviadoEn);
 CREATE INDEX IX_Chat_Receptor_NoLeido           ON MensajesChat(UsuarioReceptorId, Leido);

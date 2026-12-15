@@ -46,6 +46,7 @@ if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         }
 
         $rol = strtolower(trim((string)$usuario['Rol']));
+        $esCliente = ($rol === 'cliente');
         $esTecnico = ($rol === 'tecnico');
 
         // Notificaciones no leídas
@@ -61,48 +62,42 @@ if ($action === 'resumen' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         $enCurso = 0;
         $completados = 0;
 
-        if (!$esTecnico) {
-            $stmtCliente = $conexion->prepare('SELECT Id FROM Clientes WHERE UsuarioId = ? LIMIT 1');
-            $stmtCliente->execute([$idUsuario]);
-            $cliente = $stmtCliente->fetch();
+        if ($esCliente) {
+            $stmtSol = $conexion->prepare(
+                'SELECT s.Id, c.Nombre AS servicio, s.Direccion, uTec.NombreCompleto AS tecnico_asignado,
+                        s.FechaProgramada, s.CostoEstimado, s.Estado
+                 FROM SolicitudesServicio s
+                 JOIN Categorias c ON c.Id = s.CategoriaId
+                 LEFT JOIN Tecnicos t ON t.Id = s.TecnicoId
+                 LEFT JOIN Usuarios uTec ON uTec.Id = t.UsuarioId
+                 WHERE s.ClienteUsuarioId = ?
+                 ORDER BY s.Id DESC
+                 LIMIT 10'
+            );
+            $stmtSol->execute([$idUsuario]);
+            $rows = $stmtSol->fetchAll();
 
-            if ($cliente) {
-                $stmtSol = $conexion->prepare(
-                    'SELECT s.Id, c.Nombre AS servicio, s.Direccion, uTec.NombreCompleto AS tecnico_asignado,
-                            s.FechaProgramada, s.CostoEstimado, s.Estado
-                     FROM SolicitudesServicio s
-                     JOIN Categorias c ON c.Id = s.CategoriaId
-                     LEFT JOIN Tecnicos t ON t.Id = s.TecnicoId
-                     LEFT JOIN Usuarios uTec ON uTec.Id = t.UsuarioId
-                     WHERE s.ClienteId = ?
-                     ORDER BY s.Id DESC
-                     LIMIT 10'
-                );
-                $stmtSol->execute([(int)$cliente['Id']]);
-                $rows = $stmtSol->fetchAll();
-
-                foreach ($rows as $row) {
-                    $estadoLower = strtolower(trim((string)($row['Estado'] ?? '')));
-                    if ($estadoLower === 'completado') {
-                        $completados++;
-                    } elseif ($estadoLower !== 'cancelado') {
-                        $enCurso++;
-                    }
-
-                    $costo = $row['CostoEstimado'] !== null
-                        ? '$' . number_format((float)$row['CostoEstimado'], 0, ',', '.') . ' COP'
-                        : '$0 COP';
-
-                    $solicitudesFormateadas[] = [
-                        'id'               => (int)$row['Id'],
-                        'servicio'         => $row['servicio'] ?? '',
-                        'direccion'        => $row['Direccion'] ?? '',
-                        'tecnico_asignado' => $row['tecnico_asignado'] ?? 'Por asignar',
-                        'fecha_programada' => $row['FechaProgramada'] ?? '',
-                        'costo_estimado'   => $costo,
-                        'estado'           => $row['Estado'] ?? 'Pendiente'
-                    ];
+            foreach ($rows as $row) {
+                $estadoLower = strtolower(trim((string)($row['Estado'] ?? '')));
+                if ($estadoLower === 'completado') {
+                    $completados++;
+                } elseif ($estadoLower !== 'cancelado') {
+                    $enCurso++;
                 }
+
+                $costo = $row['CostoEstimado'] !== null
+                    ? '$' . number_format((float)$row['CostoEstimado'], 0, ',', '.') . ' COP'
+                    : '$0 COP';
+
+                $solicitudesFormateadas[] = [
+                    'id'               => (int)$row['Id'],
+                    'servicio'         => $row['servicio'] ?? '',
+                    'direccion'        => $row['Direccion'] ?? '',
+                    'tecnico_asignado' => $row['tecnico_asignado'] ?? 'Por asignar',
+                    'fecha_programada' => $row['FechaProgramada'] ?? '',
+                    'costo_estimado'   => $costo,
+                    'estado'           => $row['Estado'] ?? 'Pendiente'
+                ];
             }
         }
 
@@ -196,8 +191,7 @@ if ($action === 'detalleSolicitud' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         $stmt = $conexion->prepare(
             'SELECT s.*
              FROM SolicitudesServicio s
-             JOIN Clientes cl ON cl.Id = s.ClienteId
-             WHERE s.Id = ? AND cl.UsuarioId = ?
+             WHERE s.Id = ? AND s.ClienteUsuarioId = ?
              LIMIT 1'
         );
         $stmt->execute([$idSolicitud, $idUsuario]);

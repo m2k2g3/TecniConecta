@@ -317,15 +317,14 @@ class TecnicoDashboardController {
         $catalogo = $stmtCat->fetchAll(PDO::FETCH_ASSOC);
 
         // 3. Solicitudes filtradas ESTRICTAMENTE por s.TecnicoId = :tecnicoId
-        $sqlSolicitudes = "SELECT s.Id, s.ClienteId, s.TecnicoId, s.CategoriaId,
+        $sqlSolicitudes = "SELECT s.Id, s.ClienteUsuarioId, s.TecnicoId, s.CategoriaId,
                                   s.DescripcionProblema, s.Especificaciones, s.TipoServicio,
                                   s.Direccion, s.FechaProgramada, s.NivelUrgencia,
                                   s.MetodoPago, s.CostoEstimado, s.Estado, s.FechaCreacion,
                                   s.CompletedAt,
                                   u.NombreCompleto AS NombreCliente, u.Telefono AS TelefonoCliente
                            FROM SolicitudesServicio s
-                           JOIN Clientes cl ON s.ClienteId = cl.Id
-                           JOIN Usuarios u ON cl.UsuarioId = u.Id
+                           JOIN Usuarios u ON s.ClienteUsuarioId = u.Id
                            WHERE s.TecnicoId = :tecnicoId
                            ORDER BY s.FechaCreacion DESC, s.Id DESC";
         $stmtSol = $this->conexion->prepare($sqlSolicitudes);
@@ -360,12 +359,11 @@ class TecnicoDashboardController {
 
         try {
             $sqlVerify = "SELECT s.Id, s.Estado, s.Especificaciones, s.TipoServicio, s.Direccion,
-                                 cl.UsuarioId AS ClienteUsuarioId,
+                                 s.ClienteUsuarioId,
                                  t.UsuarioId AS TecnicoUsuarioId,
                                  uTec.NombreCompleto AS NombreTecnico,
                                  COALESCE(c.Nombre, 'Servicio Técnico') AS CategoriaNombre
                           FROM SolicitudesServicio s
-                          JOIN Clientes cl ON cl.Id = s.ClienteId
                           JOIN Tecnicos t ON t.Id = s.TecnicoId
                           JOIN Usuarios uTec ON uTec.Id = t.UsuarioId
                           LEFT JOIN Categorias c ON c.Id = s.CategoriaId
@@ -472,12 +470,11 @@ class TecnicoDashboardController {
         try {
             $sqlVerify = "SELECT s.Id, s.Estado, s.Especificaciones, s.TipoServicio, s.Direccion,
                                  s.CostoEstimado,
-                                 cl.UsuarioId AS ClienteUsuarioId,
+                                 s.ClienteUsuarioId,
                                  t.UsuarioId AS TecnicoUsuarioId,
                                  uTec.NombreCompleto AS NombreTecnico,
                                  COALESCE(c.Nombre, 'Servicio Técnico') AS CategoriaNombre
                           FROM SolicitudesServicio s
-                          JOIN Clientes cl ON cl.Id = s.ClienteId
                           JOIN Tecnicos t ON t.Id = s.TecnicoId
                           JOIN Usuarios uTec ON uTec.Id = t.UsuarioId
                           LEFT JOIN Categorias c ON c.Id = s.CategoriaId

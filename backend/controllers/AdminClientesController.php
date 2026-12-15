@@ -10,7 +10,6 @@ try {
 
     if ($action === 'listar' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         $sql = "SELECT u.Id AS usuario_id,
-                       c.Id AS cliente_id,
                        u.NombreCompleto AS nombre,
                        u.CorreoElectronico AS email,
                        u.Telefono AS telefono,
@@ -20,17 +19,16 @@ try {
                        u.FechaCreacion AS fecha_registro,
                        COUNT(s.Id) AS solicitudes
                 FROM Usuarios u
-                INNER JOIN Clientes c ON c.UsuarioId = u.Id
-                LEFT JOIN SolicitudesServicio s ON s.ClienteId = c.Id
+                LEFT JOIN SolicitudesServicio s ON s.ClienteUsuarioId = u.Id
                 WHERE u.Rol = 'Cliente'
-                GROUP BY u.Id, c.Id, u.NombreCompleto, u.CorreoElectronico, u.Telefono,
+                GROUP BY u.Id, u.NombreCompleto, u.CorreoElectronico, u.Telefono,
                          u.Direccion, u.Ciudad, u.EstaActivo, u.FechaCreacion
                 ORDER BY u.FechaCreacion DESC, u.Id DESC";
 
         $filas = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
         $clientes = array_map(static function (array $fila): array {
             return [
-                'id' => (int)$fila['cliente_id'],
+                'id' => (int)$fila['usuario_id'],
                 'usuario_id' => (int)$fila['usuario_id'],
                 'nombre' => (string)$fila['nombre'],
                 'email' => (string)($fila['email'] ?? ''),

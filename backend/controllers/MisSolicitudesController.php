@@ -117,10 +117,9 @@ asegurarTablasYEstadoCotizado($pdo);
 if ($action === 'listar' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     try {
         $stUser = $pdo->prepare(
-            'SELECT u.Id, u.NombreCompleto, u.CorreoElectronico, c.Id AS ClienteId
+            'SELECT u.Id, u.NombreCompleto, u.CorreoElectronico
              FROM Usuarios u
-             LEFT JOIN Clientes c ON c.UsuarioId = u.Id
-             WHERE u.Id = ?
+             WHERE u.Id = ? AND u.Rol = "Cliente"
              LIMIT 1'
         );
         $stUser->execute([$idUsuario]);
@@ -134,11 +133,11 @@ if ($action === 'listar' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         $stNotif->execute([$idUsuario]);
         $noLeidas = (int)$stNotif->fetchColumn();
 
-        $clienteId = (int)($usuario['ClienteId'] ?? 0);
+        $clienteUsuarioId = (int)$usuario['Id'];
         $rows = [];
         $historialPorSolicitud = [];
 
-        if ($clienteId > 0) {
+        if ($clienteUsuarioId > 0) {
             $stSol = $pdo->prepare(
                 "SELECT s.Id, c.Nombre AS categoria, s.DescripcionProblema AS descripcion,
                         s.Especificaciones AS especificaciones,
@@ -150,10 +149,10 @@ if ($action === 'listar' && $_SERVER['REQUEST_METHOD'] === 'GET') {
                  INNER JOIN Categorias c ON c.Id = s.CategoriaId
                  LEFT JOIN Tecnicos t ON t.Id = s.TecnicoId
                  LEFT JOIN Usuarios ut ON ut.Id = t.UsuarioId
-                 WHERE s.ClienteId = ?
+                 WHERE s.ClienteUsuarioId = ?
                  ORDER BY s.Id DESC"
             );
-            $stSol->execute([$clienteId]);
+            $stSol->execute([$clienteUsuarioId]);
             $rows = $stSol->fetchAll();
 
             if (!empty($rows)) {
@@ -258,10 +257,9 @@ if ($action === 'aprobar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
         $stCliente = $pdo->prepare(
-            'SELECT u.NombreCompleto, c.Id AS ClienteId
+            'SELECT u.Id, u.NombreCompleto
              FROM Usuarios u
-             INNER JOIN Clientes c ON c.UsuarioId = u.Id
-             WHERE u.Id = ?
+             WHERE u.Id = ? AND u.Rol = "Cliente"
              LIMIT 1'
         );
         $stCliente->execute([$idUsuario]);
@@ -271,13 +269,13 @@ if ($action === 'aprobar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             responderJson(['ok' => false, 'mensaje' => 'No se encontró el perfil de cliente para esta sesión.'], 403);
         }
 
-        $clienteId = (int)$clienteInfo['ClienteId'];
+        $clienteUsuarioId = (int)$clienteInfo['Id'];
         $nombreCliente = trim((string)($clienteInfo['NombreCompleto'] ?? 'Cliente'));
 
         $pdo->beginTransaction();
 
         $stSol = $pdo->prepare(
-            "SELECT s.Id, s.ClienteId, s.TecnicoId, s.Estado, s.CostoEstimado,
+            "SELECT s.Id, s.ClienteUsuarioId, s.TecnicoId, s.Estado, s.CostoEstimado,
                     s.Especificaciones, s.TipoServicio, s.Direccion, s.FechaProgramada,
                     c.Nombre AS CategoriaNombre,
                     t.UsuarioId AS TecnicoUsuarioId,
@@ -286,11 +284,11 @@ if ($action === 'aprobar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
              INNER JOIN Categorias c ON c.Id = s.CategoriaId
              LEFT JOIN Tecnicos t ON t.Id = s.TecnicoId
              LEFT JOIN Usuarios ut ON ut.Id = t.UsuarioId
-             WHERE s.Id = ? AND s.ClienteId = ?
+             WHERE s.Id = ? AND s.ClienteUsuarioId = ?
              LIMIT 1
              FOR UPDATE"
         );
-        $stSol->execute([$solicitudId, $clienteId]);
+        $stSol->execute([$solicitudId, $clienteUsuarioId]);
         $solicitud = $stSol->fetch();
 
         if (!$solicitud) {
@@ -331,9 +329,9 @@ if ($action === 'aprobar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             "UPDATE SolicitudesServicio
              SET Estado = 'Aceptado',
                  Especificaciones = ?
-             WHERE Id = ? AND ClienteId = ? AND LOWER(TRIM(Estado)) = 'cotizado'"
+             WHERE Id = ? AND ClienteUsuarioId = ? AND LOWER(TRIM(Estado)) = 'cotizado'"
         );
-        $stUpd->execute([$especificacionesActualizadas, $solicitudId, $clienteId]);
+        $stUpd->execute([$especificacionesActualizadas, $solicitudId, $clienteUsuarioId]);
 
         if ($stUpd->rowCount() < 1) {
             $pdo->rollBack();

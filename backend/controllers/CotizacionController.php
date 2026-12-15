@@ -121,18 +121,12 @@ if ($action === 'crear' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             ], 403);
         }
 
-        // Verificar que el usuario cuente con un perfil de cliente
-        $stmtCliente = $conexion->prepare('SELECT Id FROM Clientes WHERE UsuarioId = ? LIMIT 1');
-        $stmtCliente->execute([$idUsuario]);
-        $cliente = $stmtCliente->fetch();
-
-        if (!$cliente) {
+        if (strtolower((string)$usuarioDb['Rol']) !== 'cliente') {
             responderJson([
                 'ok' => false,
                 'mensaje' => 'Solo los usuarios con rol de Cliente pueden enviar solicitudes de servicio.'
             ], 403);
         }
-        $clienteId = (int)$cliente['Id'];
 
         $rawInput = file_get_contents('php://input');
         $input = json_decode($rawInput, true);
@@ -206,14 +200,14 @@ if ($action === 'crear' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $stmtInsert = $conexion->prepare(
             'INSERT INTO SolicitudesServicio (
-                ClienteId, TecnicoId, CategoriaId, DescripcionProblema, Especificaciones,
+                ClienteUsuarioId, TecnicoId, CategoriaId, DescripcionProblema, Especificaciones,
                 TipoServicio, Direccion, FechaProgramada, NivelUrgencia, MetodoPago,
                 CostoEstimado, Estado
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "Pendiente")'
         );
 
         $stmtInsert->execute([
-            $clienteId,
+            $idUsuario,
             $idTecnico,
             $categoriaId,
             $descripcionFalla,

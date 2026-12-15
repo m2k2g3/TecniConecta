@@ -97,9 +97,6 @@ function registrarCliente(): void {
         $stUser->execute([$nombre, $email, $hash, $telefono, $direccion, $ciudad]);
         $usuarioId = (int)$conexion->lastInsertId();
 
-        $stCliente = $conexion->prepare('INSERT INTO Clientes (UsuarioId, Rol) VALUES (?, "Cliente")');
-        $stCliente->execute([$usuarioId]);
-
         $conexion->commit();
 
         iniciarSesionSegura();

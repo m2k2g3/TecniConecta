@@ -78,39 +78,47 @@ class Usuario {
         try {
             $conexion->beginTransaction();
 
-            // Obtener Id de perfil Cliente si existe
-            $stCliente = $conexion->prepare('SELECT Id FROM Clientes WHERE UsuarioId = ? LIMIT 1');
-            $stCliente->execute([$usuarioId]);
-            $cliente = $stCliente->fetch();
-
             // Eliminar mensajes de chat donde participe el usuario
             $stChat = $conexion->prepare('DELETE FROM MensajesChat WHERE UsuarioRemitenteId = ? OR UsuarioReceptorId = ?');
             $stChat->execute([$usuarioId, $usuarioId]);
 
-            if ($cliente) {
-                $clienteId = (int)$cliente['Id'];
-
-                // Eliminar notificaciones asociadas a sus solicitudes
-                $stNotifSol = $conexion->prepare(
-                    'DELETE FROM Notificaciones WHERE SolicitudServicioId IN (SELECT Id FROM SolicitudesServicio WHERE ClienteId = ?)'
+            // Eliminar datos auxiliares antes de las solicitudes del usuario.
+            foreach ([
+                'MensajesSolicitud' => 'SolicitudId',
+                'HistorialSolicitudes' => 'SolicitudServicioId',
+            ] as $tabla => $columnaSolicitud) {
+                $stTabla = $conexion->prepare(
+                    'SELECT 1 FROM INFORMATION_SCHEMA.TABLES
+                     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1'
                 );
-                $stNotifSol->execute([$clienteId]);
-
-                // Eliminar reseñas y solicitudes del cliente
-                $stResenas = $conexion->prepare('DELETE FROM Resenas WHERE ClienteId = ?');
-                $stResenas->execute([$clienteId]);
-
-                $stSolicitudes = $conexion->prepare('DELETE FROM SolicitudesServicio WHERE ClienteId = ?');
-                $stSolicitudes->execute([$clienteId]);
+                $stTabla->execute([$tabla]);
+                if ($stTabla->fetchColumn()) {
+                    $stAuxiliar = $conexion->prepare(
+                        "DELETE FROM `{$tabla}` WHERE `{$columnaSolicitud}` IN
+                         (SELECT Id FROM SolicitudesServicio WHERE ClienteUsuarioId = ?)"
+                    );
+                    $stAuxiliar->execute([$usuarioId]);
+                }
             }
 
-            // Eliminar notificaciones directas del usuario
+            $stNotifSol = $conexion->prepare(
+                'DELETE FROM Notificaciones
+                 WHERE SolicitudServicioId IN (
+                     SELECT Id FROM SolicitudesServicio WHERE ClienteUsuarioId = ?
+                 )'
+            );
+            $stNotifSol->execute([$usuarioId]);
+
+            $stResenas = $conexion->prepare('DELETE FROM Resenas WHERE ClienteUsuarioId = ?');
+            $stResenas->execute([$usuarioId]);
+
+            $stSolicitudes = $conexion->prepare(
+                'DELETE FROM SolicitudesServicio WHERE ClienteUsuarioId = ?'
+            );
+            $stSolicitudes->execute([$usuarioId]);
+
             $stNotif = $conexion->prepare('DELETE FROM Notificaciones WHERE UsuarioId = ?');
             $stNotif->execute([$usuarioId]);
-
-            // Eliminar perfil cliente y registro principal de usuario
-            $stDelCliente = $conexion->prepare('DELETE FROM Clientes WHERE UsuarioId = ?');
-            $stDelCliente->execute([$usuarioId]);
 
             $stDelUsuario = $conexion->prepare('DELETE FROM Usuarios WHERE Id = ?');
             $stDelUsuario->execute([$usuarioId]);

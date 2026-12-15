@@ -79,10 +79,9 @@ class CotizacionTecnicoController {
         $estimatedCostRedondeado = round($estimatedCost, 2);
 
         // Verificar que la orden pertenece estrictamente a este técnico
-        $sqlOrden = "SELECT s.Id, s.ClienteId, s.TecnicoId, s.DescripcionProblema, s.Especificaciones, s.Estado,
-                            cl.UsuarioId AS ClienteUsuarioId, t.UsuarioId AS TecnicoUsuarioId
+        $sqlOrden = "SELECT s.Id, s.ClienteUsuarioId, s.TecnicoId, s.DescripcionProblema, s.Especificaciones, s.Estado,
+                            t.UsuarioId AS TecnicoUsuarioId
                      FROM SolicitudesServicio s
-                     JOIN Clientes cl ON s.ClienteId = cl.Id
                      JOIN Tecnicos t ON s.TecnicoId = t.Id
                      WHERE s.Id = :solicitudId AND s.TecnicoId = :tecnicoId
                      LIMIT 1";

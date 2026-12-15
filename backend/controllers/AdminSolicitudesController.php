@@ -40,8 +40,7 @@ if ($action === 'listar' && $_SERVER['REQUEST_METHOD'] === 'GET') {
                     uCli.NombreCompleto AS cliente_nombre,
                     uTec.NombreCompleto AS tecnico_nombre
                 FROM SolicitudesServicio s
-                INNER JOIN Clientes cl ON cl.Id = s.ClienteId
-                INNER JOIN Usuarios uCli ON uCli.Id = cl.UsuarioId
+                INNER JOIN Usuarios uCli ON uCli.Id = s.ClienteUsuarioId
                 INNER JOIN Categorias c ON c.Id = s.CategoriaId
                 LEFT JOIN Tecnicos t ON t.Id = s.TecnicoId
                 LEFT JOIN Usuarios uTec ON uTec.Id = t.UsuarioId
