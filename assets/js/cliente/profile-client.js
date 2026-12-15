@@ -438,7 +438,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 mostrarAlerta(data.mensaje || 'Tu cuenta y datos personales han sido eliminados permanentemente. Redirigiendo...', 'success');
                 setTimeout(() => {
-                    window.location.replace('../login.html');
+                    window.location.replace('../login.html?cuenta_eliminada=1');
                 }, 1500);
             } catch {
                 mostrarAlertaModalEliminar('Error de conexión con el servidor al intentar eliminar la cuenta.');

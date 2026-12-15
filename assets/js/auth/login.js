@@ -7,15 +7,26 @@ const btnSubmit      = document.getElementById('btnSubmit');
 const btnText        = document.getElementById('btnText');
 const btnSpinner     = document.getElementById('btnSpinner');
 
-function mostrarError(texto) {
+function mostrarAlerta(texto, tipo = 'danger') {
   if (!alertContainer) return;
   alertContainer.innerHTML = '';
   const alerta = document.createElement('div');
-  alerta.className = 'alert alert-danger py-2 small';
+  alerta.className = `alert alert-${tipo} py-2 small`;
   alerta.setAttribute('role', 'alert');
   alerta.textContent = texto;
   alertContainer.appendChild(alerta);
 }
+
+function mostrarError(texto) {
+  mostrarAlerta(texto, 'danger');
+}
+
+(() => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('cuenta_eliminada') === '1') {
+    mostrarAlerta('Tu cuenta y datos personales han sido eliminados permanentemente.', 'success');
+  }
+})();
 
 function cargando(activo) {
   if (!btnSubmit) return;
