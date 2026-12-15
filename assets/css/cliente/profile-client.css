@@ -1,6 +1,6 @@
 body {
     background-color: #0b1120;
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-base);
     color: #f1f5f9;
     min-height: 100vh;
 }

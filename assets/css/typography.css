@@ -1,0 +1,119 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
+
+:root {
+  --font-base: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-title: 1.5rem;
+  --font-size-display: 2rem;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+}
+
+html,
+body,
+.modal,
+.modal-content,
+.table,
+.table-wrapper,
+.dropdown-menu,
+.tooltip,
+.tooltip-inner,
+.swal2-popup,
+.swal2-title,
+.swal2-html-container,
+.bootstrap-select,
+.bootstrap-select .dropdown-menu {
+  font-family: var(--font-base) !important;
+}
+
+body {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-regular);
+}
+
+h1,
+.h1 {
+  font-size: var(--font-size-display) !important;
+  font-weight: var(--font-weight-bold) !important;
+}
+
+h2,
+.h2 {
+  font-size: var(--font-size-title) !important;
+  font-weight: var(--font-weight-bold) !important;
+}
+
+h3,
+.h3,
+h4,
+.h4 {
+  font-size: var(--font-size-lg) !important;
+  font-weight: var(--font-weight-semibold) !important;
+}
+
+h5,
+.h5,
+h6,
+.h6 {
+  font-size: var(--font-size-base) !important;
+  font-weight: var(--font-weight-semibold) !important;
+}
+
+p,
+span,
+small,
+.small,
+label,
+.form-label,
+.form-text,
+.badge,
+.btn,
+.dropdown-item,
+th,
+td {
+  font-family: inherit;
+}
+
+small,
+.small,
+.form-text,
+.badge,
+.btn,
+.dropdown-item,
+th,
+td {
+  font-size: var(--font-size-sm);
+}
+
+label,
+.form-label {
+  font-weight: var(--font-weight-medium);
+}
+
+.btn,
+.badge,
+.dropdown-item {
+  font-weight: var(--font-weight-semibold);
+}
+
+input,
+select,
+textarea,
+button,
+.form-control,
+.form-select,
+.btn {
+  font-family: inherit !important;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+}
