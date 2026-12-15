@@ -87,3 +87,10 @@
   font-weight: 600;
   padding: .35rem .85rem;
 }
+
+.footer-tc {
+  background-color: #080f1e;
+  border-top: 1px solid var(--border-subtle);
+  margin-top: 3rem;
+  padding: 2rem 0;
+}

@@ -4,7 +4,7 @@
     if (!navContainer) return;
 
     try {
-      const response = await fetch('_AdminNav.html', {
+      const response = await fetch('_AdminNav.html?v=20261215', {
         credentials: 'same-origin',
         cache: 'no-store'
       });
@@ -12,12 +12,18 @@
 
       navContainer.innerHTML = await response.text();
       const fileName = (window.location.pathname.split('/').pop() || '').toLowerCase();
-      let paginaActual = 'dashboard';
-      if (fileName.includes('validacion')) paginaActual = 'validaciones';
-      else if (fileName.includes('tecnico')) paginaActual = 'tecnicos';
-      else if (fileName.includes('solicitud')) paginaActual = 'solicitudes';
-      else if (fileName.includes('cliente')) paginaActual = 'clientes';
-      else if (fileName.includes('reporte')) paginaActual = 'reportes';
+      const paginasPorArchivo = {
+        'validaciones.html': 'validaciones',
+        'tecnicos.html': 'tecnicos',
+        'solicitudes.html': 'solicitudes',
+        'clientes.html': 'clientes',
+        'reportes.html': 'reportes',
+        'dashboard.html': 'dashboard',
+      };
+      const paginaActual = paginasPorArchivo[fileName] || 'dashboard';
+      navContainer.querySelectorAll('.subnav-pill.active').forEach((link) => {
+        link.classList.remove('active');
+      });
       const activeLink = navContainer.querySelector(`[data-nav="${paginaActual}"]`);
       activeLink?.classList.add('active');
     } catch (error) {
